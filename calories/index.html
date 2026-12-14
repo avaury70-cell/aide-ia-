@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes calories</title>
+<meta name="claude:search" content="Calculateur de calories en français : on saisit son sexe, âge, taille, poids, niveau d'activité et objectif pour obtenir ses besoins caloriques journaliers et ses macronutriments. Un journal alimentaire permet d'ajouter des aliments par repas et un anneau rouge tomate montre les calories consommées face à l'objectif du jour. Équivalent d'un compteur de calories ou d'un tracker nutritionnel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1a0f0c);--ink:light-dark(#1d1512,#fbeee9);--mute:light-dark(#6d5f5a,#c2aca5);
+--tom:light-dark(#ff5a3c,#e5482b);--tomInk:#fff;--sun:#ffd23f;--leaf:#2f9e5b;
+--card:light-dark(#fff4f1,#2a1813);--line:light-dark(#f1d6cf,#45291f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}
+h2{font-size:clamp(26px,3.5vw,34px);margin-bottom:18px}
+p{margin:0}
+.hero{background:var(--tom);color:var(--tomInk)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero p.lead{font-size:18px;margin-top:12px;max-width:34ch;opacity:.95}
+.ring{position:relative;width:min(100%,360px);aspect-ratio:1;margin-inline:auto}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring b{font-size:clamp(44px,9vw,72px);font-weight:800;line-height:1}
+.ring small{font-size:16px;opacity:.92}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:24px}
+.stats div{font-size:15px}
+.stats strong{display:block;font-size:28px;font-weight:800;line-height:1.1}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+form.prof{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:grid;gap:6px;font-weight:500;font-size:15px}
+input,select,button{font:inherit;font-size:16px}
+input,select{min-height:46px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.seg{display:flex;border:2px solid var(--line);border-radius:10px;overflow:hidden;min-height:46px}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink);cursor:pointer;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.full{grid-column:1/-1}
+.res{background:var(--card);border-radius:18px;padding:clamp(18px,3vw,28px)}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.big div{font-size:14px;color:var(--mute)}
+.big strong{display:block;font-size:clamp(24px,4vw,32px);font-weight:800;color:var(--ink);line-height:1.15}
+.big .goal strong{color:var(--tom)}
+.mac{display:grid;gap:12px}
+.mac .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
+.bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:7px}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+.warn{color:var(--tom);font-weight:500}
+.btn{min-height:46px;padding:0 18px;border-radius:10px;border:0;background:var(--tom);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) 6em auto;gap:10px;align-items:end;margin-bottom:10px}
+.custom{display:none;grid-template-columns:minmax(0,2fr) 8em auto;gap:10px;align-items:end;margin-bottom:10px}
+.custom.on{display:grid}
+.meal{border-top:2px solid var(--line);padding-block:12px}
+.meal h3{display:flex;justify-content:space-between;margin:0 0 6px;font-size:18px}
+.meal h3 span{color:var(--tom)}
+.meal ul{list-style:none;margin:0;padding:0}
+.meal li{display:flex;gap:10px;align-items:center;padding:4px 0;font-size:15px}
+.meal li .n{flex:1}
+.meal li .k{font-weight:700;white-space:nowrap}
+.x{width:44px;height:44px;border:0;background:transparent;color:var(--mute);cursor:pointer;border-radius:8px;font-size:20px}
+.x:hover{background:var(--card);color:var(--tom)}
+.empty{color:var(--mute);font-size:15px}
+.week{display:grid;gap:8px}
+.week .row{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:15px}
+.week .bar{height:22px;position:relative;overflow:visible}
+.week .bar i{background:var(--tom)}
+.week .bar i.over{background:var(--ink)}
+.week .bar em{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--sun);border-radius:2px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9}
+.toast.on{display:flex}
+.toast button{min-height:40px;border:0;border-radius:8px;background:var(--sun);color:#1d1512;font-weight:700;padding:0 14px;cursor:pointer}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:760px){.hero .wrap,.grid{grid-template-columns:minmax(0,1fr)}.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.custom{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add .btn,.custom .btn{grid-column:1/-1}}
+@media(max-width:420px){form.prof{grid-template-columns:minmax(0,1fr)}.big{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.ring circle.v,.bar i{transition:stroke-dashoffset .5s,width .5s}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>Mes calories</h1>
+      <p class="lead">Calcule tes besoins du jour, puis note ce que tu manges : l'anneau se remplit au fil des repas.</p>
+      <div class="stats">
+        <div><strong id="sEat">0</strong>mangées</div>
+        <div><strong id="sLeft">0</strong><span id="sLeftL">restantes</span></div>
+        <div><strong id="sGoal">0</strong>objectif</div>
+      </div>
+    </div>
+    <div class="ring" aria-live="polite">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="84" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="22"/>
+        <circle class="v" id="arc" cx="100" cy="100" r="84" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-dasharray="527.8" stroke-dashoffset="527.8"/>
+        <circle id="arc2" cx="100" cy="100" r="84" fill="none" stroke="#ffd23f" stroke-width="22" stroke-linecap="round" stroke-dasharray="527.8" stroke-dashoffset="527.8"/>
+      </svg>
+      <div class="mid"><b id="rPct">0 %</b><small id="rTxt">de ton objectif</small></div>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap grid">
+    <div>
+      <h2>Mon profil</h2>
+      <form class="prof" id="prof">
+        <label class="full">Sexe
+          <div class="seg" id="sex">
+            <button type="button" data-v="f">Femme</button>
+            <button type="button" data-v="h">Homme</button>
+          </div>
+        </label>
+        <label>Âge (ans)<input id="age" type="number" inputmode="numeric" min="14" max="100"></label>
+        <label>Taille (cm)<input id="height" type="number" inputmode="numeric" min="120" max="230"></label>
+        <label>Poids (kg)<input id="weight" type="number" inputmode="decimal" min="30" max="300" step="0.1"></label>
+        <label>Activité
+          <select id="act">
+            <option value="1.2">Sédentaire (bureau, peu de sport)</option>
+            <option value="1.375">Légère (sport 1 à 3 fois/sem.)</option>
+            <option value="1.55">Modérée (sport 3 à 5 fois/sem.)</option>
+            <option value="1.725">Intense (sport 6 à 7 fois/sem.)</option>
+            <option value="1.9">Très intense (métier physique + sport)</option>
+          </select>
+        </label>
+        <label class="full">Objectif
+          <select id="goal">
+            <option value="-500">Perdre du poids (environ −0,5 kg/sem.)</option>
+            <option value="-250">Perdre doucement (environ −0,25 kg/sem.)</option>
+            <option value="0">Garder mon poids</option>
+            <option value="300">Prendre du muscle (+300 kcal)</option>
+          </select>
+        </label>
+      </form>
+    </div>
+    <div class="res">
+      <div class="big">
+        <div>Métabolisme de base<strong id="bmr">–</strong>kcal / jour</div>
+        <div>Dépense totale<strong id="tdee">–</strong>kcal / jour</div>
+        <div class="goal">À manger<strong id="target">–</strong>kcal / jour</div>
+      </div>
+      <div class="mac" id="mac"></div>
+      <p class="note" id="imc"></p>
+      <p class="note">Calcul selon la formule de Mifflin-St Jeor, une estimation : ton corps peut s'écarter de 10 % environ. Pour un régime suivi, demande conseil à un médecin ou un diététicien.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--card)">
+  <div class="wrap grid">
+    <div>
+      <h2 id="jTitle">Journal du jour</h2>
+      <div class="add">
+        <label>Aliment<select id="food"></select></label>
+        <label>Repas<select id="meal"></select></label>
+        <label>Portions<input id="qty" type="number" inputmode="decimal" min="0.25" step="0.25" value="1"></label>
+        <button class="btn" id="addBtn" type="button">Ajouter</button>
+      </div>
+      <div class="custom" id="custom">
+        <label>Nom<input id="cName" type="text" placeholder="Ex. : gâteau maison"></label>
+        <label>Calories<input id="cKcal" type="number" inputmode="numeric" min="0" placeholder="kcal"></label>
+        <button class="btn" id="cBtn" type="button">Ajouter</button>
+      </div>
+      <p class="note" style="margin:0 0 12px">Valeurs moyennes approximatives par portion. Choisis « Autre aliment » pour saisir tes propres calories (elles figurent sur l'emballage).</p>
+      <div id="log"></div>
+      <button class="btn ghost" id="clear" type="button" style="margin-top:12px">Vider la journée</button>
+    </div>
+    <div>
+      <h2>Mes 7 derniers jours</h2>
+      <div class="week" id="week"></div>
+      <p class="note">Barre rouge : calories mangées. Trait jaune : ton objectif. Barre foncée : objectif dépassé.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">Tes données restent dans ce navigateur uniquement.</div></footer>
+
+<div class="toast" id="toast"><span id="tMsg"></span><button id="undo" type="button">Annuler</button></div>
+
+<script>
+{
+const FOODS=[
+["Pomme (1 moyenne)",80],["Banane (1 moyenne)",105],["Orange (1)",60],["Fraises (150 g)",50],["Raisin (150 g)",105],
+["Baguette (1/4, 60 g)",160],["Pain complet (1 tranche)",95],["Croissant (1)",250],["Pain au chocolat (1)",280],["Flocons d'avoine (40 g)",150],["Céréales du petit-déj (40 g)",155],
+["Riz blanc cuit (150 g)",195],["Pâtes cuites (200 g)",300],["Pommes de terre cuites (200 g)",170],["Frites (portion moyenne)",370],["Lentilles cuites (150 g)",175],["Quinoa cuit (150 g)",180],
+["Blanc de poulet cuit (120 g)",200],["Steak haché 5 % (125 g)",165],["Saumon cuit (120 g)",250],["Thon au naturel (100 g)",115],["Jambon blanc (2 tranches)",90],["Œuf (1)",70],
+["Yaourt nature (1 pot)",65],["Fromage blanc 3 % (100 g)",80],["Emmental (30 g)",115],["Camembert (30 g)",85],["Lait demi-écrémé (250 ml)",115],["Beurre (10 g)",75],["Huile d'olive (1 c. à soupe)",90],
+["Avocat (1/2)",115],["Amandes (30 g)",175],["Salade verte (bol)",15],["Tomate (1)",22],["Carottes (100 g)",40],["Brocoli cuit (150 g)",50],["Haricots verts (150 g)",45],["Soupe de légumes (bol)",90],
+["Pizza margherita (1/2)",500],["Hamburger (1)",500],["Sandwich jambon-beurre",430],["Kebab (1)",750],["Sushi (6 pièces)",280],
+["Chocolat noir (2 carreaux)",110],["Biscuits (3)",150],["Glace (2 boules)",200],["Confiture (1 c. à soupe)",50],["Miel (1 c. à soupe)",65],
+["Café noir",2],["Café au lait sucré",60],["Soda (33 cl)",140],["Jus d'orange (20 cl)",90],["Bière (25 cl)",105],["Vin (12 cl)",85]
+];
+const MEALS=["Petit-déjeuner","Déjeuner","Dîner","Collation"];
+const OTHER=-1, C=527.8;
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const dkey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const fmt=n=>Math.round(n).toLocaleString("fr-FR");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let isNew=false;try{isNew=localStorage.getItem("kal.profile")===null}catch(e){}
+let P=load("kal.profile",{sex:"f",age:30,height:168,weight:65,act:"1.375",goal:"-250"});
+let J=load("kal.journal",{});
+let lastDel=null,tTimer=0;
+const today=dkey(new Date());
+if(isNew&&!J[today]){
+  J[today]=[{n:"Flocons d'avoine (40 g)",k:150,q:1,m:0},{n:"Café au lait sucré",k:60,q:1,m:0},{n:"Blanc de poulet cuit (120 g)",k:200,q:1,m:1},{n:"Riz blanc cuit (150 g)",k:195,q:1,m:1},{n:"Pomme (1 moyenne)",k:80,q:1,m:3}];
+  $("jTitle").insertAdjacentHTML("afterend",'<p class="note" id="ex" style="margin:-8px 0 14px">Exemple pré-rempli : supprime ces lignes ou vide la journée pour commencer.</p>');
+}
+
+$("food").innerHTML=FOODS.map((f,i)=>`<option value="${i}">${esc(f[0])} · ${f[1]} kcal</option>`).join("")+`<option value="${OTHER}">Autre aliment…</option>`;
+const h=new Date().getHours();
+$("meal").innerHTML=MEALS.map((m,i)=>`<option value="${i}">${m}</option>`).join("");
+$("meal").value=h<11?0:h<15?1:h<18?3:2;
+
+function calc(){
+  const w=+P.weight,ht=+P.height,a=+P.age;
+  if(!(w>0&&ht>0&&a>0))return null;
+  const bmr=10*w+6.25*ht-5*a+(P.sex==="h"?5:-161);
+  const tdee=bmr*+P.act;
+  const min=P.sex==="h"?1500:1200;
+  let target=tdee+ +P.goal, low=false;
+  if(target<min){target=min;low=true}
+  const prot=w*(+P.goal>0?2:1.8), fat=target*0.28/9, carb=Math.max(0,(target-prot*4-fat*9)/4);
+  return{bmr,tdee,target,low,prot,fat,carb,imc:w/((ht/100)**2)};
+}
+
+function renderProfile(){
+  document.querySelectorAll("#sex button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===P.sex));
+  for(const k of["age","height","weight","act","goal"])if(document.activeElement!==$(k))$(k).value=P[k];
+}
+
+function render(){
+  const r=calc();
+  $("bmr").textContent=r?fmt(r.bmr):"–";
+  $("tdee").textContent=r?fmt(r.tdee):"–";
+  $("target").textContent=r?fmt(r.target):"–";
+  if(r){
+    const M=[["Protéines",r.prot,4,"var(--tom)"],["Glucides",r.carb,4,"var(--sun)"],["Lipides",r.fat,9,"var(--leaf)"]];
+    $("mac").innerHTML=M.map(([n,g,c,col])=>`<div class="row"><span>${n}</span><div class="bar"><i style="width:${Math.round(g*c/r.target*100)}%;background:${col}"></i></div><b>${fmt(g)} g</b></div>`).join("");
+    const i=r.imc, cat=i<18.5?"maigreur":i<25?"corpulence normale":i<30?"surpoids":"obésité";
+    $("imc").innerHTML=`IMC : <b>${i.toFixed(1).replace(".",",")}</b> (${cat}).`+(r.low?` <span class="warn">Objectif remonté au minimum conseillé de ${fmt(r.target)} kcal.</span>`:"");
+  }else{$("mac").innerHTML="";$("imc").textContent="Complète ton âge, ta taille et ton poids."}
+
+  const day=J[today]||[];
+  const eat=day.reduce((s,e)=>s+e.k*e.q,0), goal=r?r.target:0;
+  $("sEat").textContent=fmt(eat);$("sGoal").textContent=goal?fmt(goal):"–";
+  const left=goal-eat;
+  $("sLeft").textContent=goal?fmt(Math.abs(left)):"–";
+  $("sLeftL").textContent=left<0?"en trop":"restantes";
+  const pct=goal?eat/goal:0;
+  $("rPct").textContent=Math.round(pct*100)+" %";
+  $("rTxt").textContent=pct>1?"objectif dépassé":"de ton objectif";
+  $("arc").style.strokeDashoffset=C*(1-Math.min(pct,1));
+  $("arc2").style.strokeDashoffset=C*(1-Math.min(Math.max(pct-1,0),1));
+
+  $("log").innerHTML=MEALS.map((m,mi)=>{
+    const it=day.map((e,i)=>[e,i]).filter(([e])=>e.m===mi);
+    const tot=it.reduce((s,[e])=>s+e.k*e.q,0);
+    return `<div class="meal"><h3>${m}<span>${fmt(tot)} kcal</span></h3>`+(it.length?`<ul>${it.map(([e,i])=>`<li><span class="n">${e.q!==1?String(e.q).replace(".",",")+" × ":""}${esc(e.n)}</span><span class="k">${fmt(e.k*e.q)} kcal</span><button class="x" data-i="${i}" aria-label="Supprimer ${esc(e.n)}">×</button></li>`).join("")}</ul>`:`<p class="empty">Rien pour l'instant.</p>`)+`</div>`;
+  }).join("");
+
+  const days=[];for(let d=6;d>=0;d--){const x=new Date();x.setDate(x.getDate()-d);days.push(x)}
+  const vals=days.map(d=>(J[dkey(d)]||[]).reduce((s,e)=>s+e.k*e.q,0));
+  const max=Math.max(goal*1.25,...vals,1);
+  $("week").innerHTML=days.map((d,i)=>{
+    const v=vals[i], lab=i===6?"Auj.":d.toLocaleDateString("fr-FR",{weekday:"short"});
+    return `<div class="row"><span>${lab}</span><div class="bar"><i class="${goal&&v>goal?"over":""}" style="width:${v/max*100}%"></i>${goal?`<em style="left:${goal/max*100}%"></em>`:""}</div><b>${v?fmt(v):"–"}</b></div>`;
+  }).join("");
+}
+
+function persist(){save("kal.profile",P);save("kal.journal",J);render()}
+
+$("sex").addEventListener("click",e=>{const b=e.target.closest("button");if(b){P.sex=b.dataset.v;renderProfile();persist()}});
+for(const k of["age","height","weight","act","goal"])$(k).addEventListener("input",e=>{P[k]=e.target.value;persist()});
+
+$("food").addEventListener("change",()=>{const o=+$("food").value===OTHER;$("custom").classList.toggle("on",o);$("addBtn").style.visibility=o?"hidden":"";if(o)$("cName").focus()});
+function add(n,k){
+  const q=Math.max(0.25,+$("qty").value||1);
+  (J[today]=J[today]||[]).push({n,k,q,m:+$("meal").value});
+  $("ex")?.remove();persist();
+}
+$("addBtn").addEventListener("click",()=>{const f=FOODS[+$("food").value];if(f)add(f[0],f[1])});
+$("cBtn").addEventListener("click",()=>{
+  const n=$("cName").value.trim()||"Aliment",k=+$("cKcal").value;
+  if(!(k>=0)||$("cKcal").value===""){$("cKcal").focus();return}
+  add(n,k);$("cName").value="";$("cKcal").value="";
+});
+
+function toast(msg){$("tMsg").textContent=msg;$("toast").classList.add("on");clearTimeout(tTimer);tTimer=setTimeout(()=>$("toast").classList.remove("on"),6000)}
+$("log").addEventListener("click",e=>{
+  const b=e.target.closest(".x");if(!b)return;
+  const i=+b.dataset.i, e1=J[today][i];
+  lastDel={list:[[i,e1]]};J[today].splice(i,1);persist();toast(e1.n+" supprimé");
+});
+$("clear").addEventListener("click",()=>{
+  const d=J[today]||[];if(!d.length)return;
+  lastDel={all:d};J[today]=[];$("ex")?.remove();persist();toast("Journée vidée");
+});
+$("undo").addEventListener("click",()=>{
+  if(!lastDel)return;
+  if(lastDel.all)J[today]=lastDel.all;else for(const[i,e]of lastDel.list)(J[today]=J[today]||[]).splice(i,0,e);
+  lastDel=null;$("toast").classList.remove("on");persist();
+});
+
+renderProfile();render();
+}
+</script>
+</body>
+</html>
