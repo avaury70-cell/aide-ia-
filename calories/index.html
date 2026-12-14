@@ -247,7 +247,7 @@ function render(){
   if(r){
     const M=[["Protéines",r.prot,4,"var(--tom)"],["Glucides",r.carb,4,"var(--sun)"],["Lipides",r.fat,9,"var(--leaf)"]];
     $("mac").innerHTML=M.map(([n,g,c,col])=>`<div class="row"><span>${n}</span><div class="bar"><i style="width:${Math.round(g*c/r.target*100)}%;background:${col}"></i></div><b>${fmt(g)} g</b></div>`).join("");
-    const i=r.imc, cat=i<18.5?"maigreur":i<25?"corpulence normale":i<30?"surpoids":"obésité";
+    const i=Math.round(r.imc*10)/10, cat=i<18.5?"maigreur":i<25?"corpulence normale":i<30?"surpoids":"obésité";
     $("imc").innerHTML=`IMC : <b>${i.toFixed(1).replace(".",",")}</b> (${cat}).`+(r.low?` <span class="warn">Objectif remonté au minimum conseillé de ${fmt(r.target)} kcal.</span>`:"");
   }else{$("mac").innerHTML="";$("imc").textContent="Complète ton âge, ta taille et ton poids."}
 
