@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
 import { finSession, resteMinutes, sessionEnCours } from '../../core/minutes';
 import { texteHeure } from '../../core/horaires';
 import { texteDuree } from '../../core/texte';
@@ -61,6 +62,7 @@ export function OngletTemps({ allerAuxJeux }: { allerAuxJeux: () => void }) {
               </Texte>
             </View>
           </View>
+          <Bouton titre="Parent : changer le mode nuit" variante="secondaire" onPress={() => router.push('/espace-parent?onglet=reglages')} />
         </CarteGrise>
       ) : fin !== null ? (
         <Texte centre variante="corpsFort" couleur={Couleurs.succes}>

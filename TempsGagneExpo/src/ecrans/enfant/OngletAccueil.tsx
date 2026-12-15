@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
 import { Activite } from '../../core/exercices';
 import { cleJour } from '../../core/minutes';
 import { INFO_TRANCHE } from '../../core/trancheAge';
@@ -49,6 +50,7 @@ export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) 
               </Texte>
             </View>
           </View>
+          <Bouton titre="Parent : changer le mode nuit" variante="secondaire" onPress={() => router.push('/espace-parent?onglet=reglages')} />
         </CarteGrise>
       ) : (
         <>

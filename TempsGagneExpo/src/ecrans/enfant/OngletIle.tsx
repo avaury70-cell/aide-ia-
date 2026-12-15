@@ -5,6 +5,8 @@ import { INFO_TRANCHE } from '../../core/trancheAge';
 import { TOUS_LES_EXERCICES, activitesDuCycle } from '../../contenu';
 import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
+import { router } from 'expo-router';
+import { Bouton } from '../../ui/Bouton';
 import { MascotteVue } from '../../ui/Mascottes';
 import { CarteGrise } from '../../ui/Pate';
 import { Texte } from '../../ui/Texte';
@@ -36,6 +38,7 @@ export function OngletIle({ jouer }: { jouer: (a: Activite) => void }) {
               </Texte>
             </View>
           </View>
+          <Bouton titre="Parent : changer le mode nuit" variante="secondaire" onPress={() => router.push('/espace-parent?onglet=reglages')} />
         </CarteGrise>
       ) : null}
       <View style={styles.mer}>

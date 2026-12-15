@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Linking, Modal, StyleSheet, Switch, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { PAS_HORAIRE, decalerHeure, texteHeure } from '../core/horaires';
 import { LIBELLE_EVENEMENT } from '../core/journal';
 import { resteMinutes, sessionEnCours } from '../core/minutes';
@@ -62,7 +62,9 @@ function Reglages() {
   const etat = useEtat();
   const prog = useProgression();
   const profil = etat.profil;
-  const [onglet, setOnglet] = useState<Onglet>('resume');
+  // « ?onglet=reglages » : ouvert depuis l'écran du mode nuit de l'enfant.
+  const params = useLocalSearchParams();
+  const [onglet, setOnglet] = useState<Onglet>(params.onglet === 'reglages' ? 'reglages' : 'resume');
   const [fenetre, setFenetre] = useState<'apps' | 'nom' | null>(null);
   const [confirmation, demander] = useConfirmation();
   const pause = etat.configuration.pauseActive;
@@ -183,25 +185,6 @@ function Reglages() {
 
       {onglet === 'reglages' ? (
         <>
-          <TitreSection titre="Pause" />
-          <CarteGrise>
-            <LigneReglage icone="pause-circle" titre="Apps en pause" droite={<Interrupteur valeur={pause} onChange={etat.activerPause} libelle="Apps en pause" />} />
-            <LigneReglage icone="apps" titre="Apps choisies" texte={texteSelection(etat.selection)} onPress={() => setFenetre('apps')} />
-          </CarteGrise>
-
-          <TitreSection titre="Temps gagnable par jour" />
-          <CarteGrise>
-            <Reglette
-              valeur={texteDuree(prog.plafond)}
-              moins={() => prog.modifierReglages((r) => ({ ...r, plafond: Math.max(15, prog.plafond - 15) }))}
-              plus={() => prog.modifierReglages((r) => ({ ...r, plafond: Math.min(240, prog.plafond + 15) }))}
-              libelle="Temps gagnable par jour"
-            />
-            <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-              Par défaut pour {profil ? `${profil.age} ans` : 'cet âge'} : {texteDuree(profil ? INFO_TRANCHE[profil.tranche].plafondParDefautMinutes : 60)}.
-            </Texte>
-          </CarteGrise>
-
           <TitreSection titre="Mode nuit" />
           <CarteGrise>
             <LigneReglage
@@ -216,6 +199,16 @@ function Reglages() {
                 />
               }
             />
+            <Bouton
+              titre={prog.reglages.horaires.modeNuitActif ? 'Désactiver le mode nuit' : 'Activer le mode nuit'}
+              variante={prog.reglages.horaires.modeNuitActif ? 'principal' : 'secondaire'}
+              onPress={() => prog.modifierReglages((r) => ({ ...r, horaires: { ...r.horaires, modeNuitActif: !r.horaires.modeNuitActif } }))}
+            />
+            {prog.nuit ? (
+              <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+                C'est l'heure du mode nuit en ce moment : les jeux et le temps gagné sont bloqués.
+              </Texte>
+            ) : null}
             {prog.reglages.horaires.modeNuitActif ? (
               <>
                 <Texte variante="corpsFort">Coucher</Texte>
@@ -234,6 +227,25 @@ function Reglages() {
                 />
               </>
             ) : null}
+          </CarteGrise>
+
+          <TitreSection titre="Pause" />
+          <CarteGrise>
+            <LigneReglage icone="pause-circle" titre="Apps en pause" droite={<Interrupteur valeur={pause} onChange={etat.activerPause} libelle="Apps en pause" />} />
+            <LigneReglage icone="apps" titre="Apps choisies" texte={texteSelection(etat.selection)} onPress={() => setFenetre('apps')} />
+          </CarteGrise>
+
+          <TitreSection titre="Temps gagnable par jour" />
+          <CarteGrise>
+            <Reglette
+              valeur={texteDuree(prog.plafond)}
+              moins={() => prog.modifierReglages((r) => ({ ...r, plafond: Math.max(15, prog.plafond - 15) }))}
+              plus={() => prog.modifierReglages((r) => ({ ...r, plafond: Math.min(240, prog.plafond + 15) }))}
+              libelle="Temps gagnable par jour"
+            />
+            <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+              Par défaut pour {profil ? `${profil.age} ans` : 'cet âge'} : {texteDuree(profil ? INFO_TRANCHE[profil.tranche].plafondParDefautMinutes : 60)}.
+            </Texte>
           </CarteGrise>
 
           <TitreSection titre="Enfant" />
