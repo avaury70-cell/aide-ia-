@@ -29,14 +29,26 @@ programmes de l'Éducation nationale. Toute l'interface est en français.
 | Localisation | Niveau « dernière position » : carte avec la dernière position + zones (arrivée école, départ maison). Désactivé par défaut ; champs CloudKit chiffrés ; seule la dernière position est gardée, historique effacé après 24 h ; l'enfant voit « Tes parents voient où tu es ». Étape 6. |
 | Persistance | Petits fichiers JSON dans l'App Group (extensions à mémoire limitée) ; CloudKit via `CKSyncEngine` + `CKShare` (zone « Famille ») |
 
-## Points Screen Time à vérifier dans la documentation Apple (avant l'étape 2)
+## Screen Time : ce que dit la documentation Apple (vérifié le 15/12/2026)
 
-- Autorisation `.child` : l'enfant ne peut ni supprimer l'app ni retirer l'autorisation sans le parent. Âge maximum à confirmer.
-- `ManagedSettingsStore().application.denyAppRemoval`, `dateAndTime.requireAutomaticDateAndTime`.
-- L'écran de pause ne peut pas ouvrir l'app : « Gagner du temps » envoie une notification (fait dans `ActionPause`).
-- Les apps choisies sont des jetons opaques : sélection sur l'iPhone de l'enfant (protégée par le code parent).
-- Les données d'usage détaillées ne sortent pas de l'appareil.
-- Entitlement Family Controls (distribution) à demander à Apple ; en attendant, entitlement de développement.
+Source : pages JSON de developer.apple.com (`/tutorials/data/documentation/...json`).
+
+- `requestAuthorization(for: .child)` : « A parent or guardian must authenticate a child's account ».
+  Le compte enfant doit être connecté sur l'appareil. Âge maximum : non précisé.
+- `.individual` : le système lève les restrictions, l'utilisateur peut supprimer l'app. On n'utilise donc que `.child`.
+- Protection contre la suppression de notre app ou le retrait de l'autorisation en mode enfant : **non écrite**
+  dans la doc ; à vérifier sur un vrai iPhone.
+- L'état peut changer hors de l'app (« a child graduating to an adult account, or a parent changing the status
+  in Settings ») : observé via `AuthorizationCenter.$authorizationStatus` → journal `autorisationPerdue`.
+- `application.denyAppRemoval` et `denyAppInstallation` (iOS 15+) : empêchent de supprimer / installer des apps.
+- `dateAndTime.requireAutomaticDateAndTime` (iOS 15+) : empêche de changer la date et l'heure.
+- `ShieldActionResponse.openParentalControlsApp` : ouvre notre app depuis l'écran de pause (disponibilité à confirmer
+  dans le SDK ; sinon notification).
+- `FamilyActivityPicker` sur l'iPhone du parent : affiche les apps des iPhones enfants autorisés. Utiliser ces jetons
+  sur l'iPhone de l'enfant n'est pas documenté → choix des apps fait sur l'iPhone de l'enfant (code parent).
+- DeviceActivity : `intervalDidStart/End` seulement quand l'appareil est utilisé ; limites (durée, nombre) non écrites.
+- Entitlement de distribution : demande sur developer.apple.com/contact/request/family-controls-distribution,
+  **une demande par cible** (app + chacune des 3 extensions).
 - Loi française de 2026 sur les réseaux sociaux avant 15 ans : formulation à valider avec le porteur du projet.
 
 ## Architecture
@@ -50,11 +62,12 @@ TempsGagne/
 ├── Extensions/ShieldAction     bouton « Gagner du temps »
 ├── Packages/TempsGagneKit
 │   ├── TGCore                  logique pure, testable sur Linux
-│   └── TGDesign                charte SwiftUI, polices, mascottes
+│   ├── TGDesign                charte SwiftUI, polices, mascottes
+│   └── TGScreenTime            autorisation, pause, protections (iOS)
 └── Scripts/                    vérifications
 ```
 
-Modules à venir : `TGContent` (exercices JSON), `TGScreenTime`, `TGSync` (CloudKit).
+Modules à venir : `TGContent` (exercices JSON), `TGSync` (CloudKit).
 
 ## Les 4 tranches d'âge
 

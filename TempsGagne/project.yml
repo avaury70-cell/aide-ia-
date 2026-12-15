@@ -38,6 +38,8 @@ targets:
         product: TGCore
       - package: TempsGagneKit
         product: TGDesign
+      - package: TempsGagneKit
+        product: TGScreenTime
       - target: TGMonitor
       - target: TGShieldConfig
       - target: TGShieldAction
@@ -84,6 +86,8 @@ targets:
     dependencies:
       - package: TempsGagneKit
         product: TGCore
+      - package: TempsGagneKit
+        product: TGScreenTime
       - sdk: DeviceActivity.framework
       - sdk: ManagedSettings.framework
     settings:

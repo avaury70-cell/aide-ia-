@@ -148,3 +148,14 @@ extension Result {
         return nil
     }
 }
+
+final class DureeTests: XCTestCase {
+    func testTexte() {
+        XCTAssertEqual(Duree.texte(minutes: 0), "0 min")
+        XCTAssertEqual(Duree.texte(minutes: 30), "30 min")
+        XCTAssertEqual(Duree.texte(minutes: 60), "1 h")
+        XCTAssertEqual(Duree.texte(minutes: 90), "1 h 30")
+        XCTAssertEqual(Duree.texte(minutes: 125), "2 h 5")
+        XCTAssertEqual(Duree.texte(minutes: -5), "0 min")
+    }
+}

@@ -7,17 +7,28 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00EA9FF6884A9BEDF3C3F521 /* AccueilParentVue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673619DA2828CBB0B086D5FC /* AccueilParentVue.swift */; };
 		01387B4EA041D84C18A787F3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 20FA77AACD68657F5899069E /* PrivacyInfo.xcprivacy */; };
 		116D1CB8DE79A3A230BF1F8B /* ConfigurationPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED12AC81F42FFA0DB9146F61 /* ConfigurationPause.swift */; };
 		181A89CB1291FE34281FC252 /* TGShieldConfig.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C5624DBF1C8FA4069BD3E606 /* TGShieldConfig.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		19B0D37FD175E2CA44230129 /* TempsGagneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 189CC7628199791EA2DE8105 /* TempsGagneApp.swift */; };
 		1E34A6E2112EDEF13B5EB7C9 /* TGShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7D00005F90B4DE70BB93577C /* TGShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		2F3511801B6C42468249E0C6 /* EtatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0BCA4691483A2AB9AA97218 /* EtatApp.swift */; };
+		305F3E30C544186232F36052 /* EnTeteEtape.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0D8E2A58322BB2CA8CA56B0 /* EnTeteEtape.swift */; };
 		308CC3A444DBCAB1F182BD13 /* MoniteurActivite.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7E2BBA2593356B2075344F /* MoniteurActivite.swift */; };
 		3DEF4DCFA985624E03FE0B29 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B2AC7CD3809C7831EF53AFBE /* ManagedSettings.framework */; };
 		3F48633637311C4AEF7B561A /* RacineVue.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70B81F76DA20AD1CB9A6B7A /* RacineVue.swift */; };
+		4161DD4B5A02A7E4C1D19633 /* Notifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E0A5C1E1E5A3EFB7D231BA5 /* Notifications.swift */; };
 		49CF916A409EB54B6C9E6999 /* TGCore in Frameworks */ = {isa = PBXBuildFile; productRef = 519A07677F2D5ACC9D69CF5C /* TGCore */; };
+		502161FC714DAC2ED6B431DB /* TGScreenTime in Frameworks */ = {isa = PBXBuildFile; productRef = E12B64BB4C1C84C9CCFF9DA9 /* TGScreenTime */; };
+		649BC7F3F4679528B1BC9B4D /* ChoixModeVue.swift in Sources */ = {isa = PBXBuildFile; fileRef = E99169344B60312650934B22 /* ChoixModeVue.swift */; };
+		6508A762E5DACAA3ACC7DF34 /* EspaceParentEnfantVue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70DFA2B5B22A1967154157F3 /* EspaceParentEnfantVue.swift */; };
 		6BDA216E2737A2FD6D9C5E5F /* TGCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5C582FB35FCF510516CB5407 /* TGCore */; };
+		711673FD23262A820372D365 /* ConfigurationEnfantVue.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6EBDD492A9BEFDB294033CF /* ConfigurationEnfantVue.swift */; };
 		7F4E7F1163A154AD635BE8D0 /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 79F05C4AB3C262704D64B4EF /* ManagedSettingsUI.framework */; };
+		82F10C4F333C6125E40F9B5F /* CoffreCodeParent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDCCBB8339A8273A9F4A7777 /* CoffreCodeParent.swift */; };
+		906CB40E00DB3F34AFFCF98A /* TGScreenTime in Frameworks */ = {isa = PBXBuildFile; productRef = 4767ECAE0B54CB3A278FDFE2 /* TGScreenTime */; };
+		9532CD41D32C00D88FF97023 /* AccueilEnfantVue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D384A1616603B7E86FFABF2 /* AccueilEnfantVue.swift */; };
 		9C85CA2F21CF9390CCDF494B /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DE119C47B62881E488807AA0 /* DeviceActivity.framework */; };
 		A51C94E26B47464CC78D0BEF /* TGCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5C41FF32A7948ECCEBB1B339 /* TGCore */; };
 		B27E0313AF18E183A4C929D9 /* TGMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 65762998237D834D46B668CD /* TGMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -27,7 +38,9 @@
 		DA6E8C08D1DA4DBEA09A75CB /* CatalogueCharteVue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24DC26CE53C8826E7A0EEE15 /* CatalogueCharteVue.swift */; };
 		E29842C991C6AF683B5AF53F /* TGDesign in Frameworks */ = {isa = PBXBuildFile; productRef = 70D9CD4870D6A10DEFD9F98F /* TGDesign */; };
 		E9BF184DB5A87BB0CCDA1E4A /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B2AC7CD3809C7831EF53AFBE /* ManagedSettings.framework */; };
+		E9DBC98EFADDB0B3527FD56E /* ClavierCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79A50FC162AF885095086DD0 /* ClavierCode.swift */; };
 		EB8C06646ACCD0C3DCFD5271 /* ActionPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444A61F6EBB890FF67921BA1 /* ActionPause.swift */; };
+		F070231BCEFE03A47534F1D4 /* NommerMascotteVue.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC7DF479C3EA55F741625607 /* NommerMascotteVue.swift */; };
 		F1C74C4918B403D8082156F0 /* TGCore in Frameworks */ = {isa = PBXBuildFile; productRef = 53163DBE48790CBF1E2D2933 /* TGCore */; };
 /* End PBXBuildFile section */
 
@@ -74,26 +87,37 @@
 /* Begin PBXFileReference section */
 		0FD1EA7269B8B02EC22750F5 /* TempsGagneKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TempsGagneKit; path = Packages/TempsGagneKit; sourceTree = SOURCE_ROOT; };
 		189CC7628199791EA2DE8105 /* TempsGagneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempsGagneApp.swift; sourceTree = "<group>"; };
+		1D384A1616603B7E86FFABF2 /* AccueilEnfantVue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccueilEnfantVue.swift; sourceTree = "<group>"; };
 		20FA77AACD68657F5899069E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		24DC26CE53C8826E7A0EEE15 /* CatalogueCharteVue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogueCharteVue.swift; sourceTree = "<group>"; };
+		3E0A5C1E1E5A3EFB7D231BA5 /* Notifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notifications.swift; sourceTree = "<group>"; };
 		3F1EBBCD5BCEDDEB846BB1C0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		444A61F6EBB890FF67921BA1 /* ActionPause.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionPause.swift; sourceTree = "<group>"; };
 		65762998237D834D46B668CD /* TGMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TGMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		673619DA2828CBB0B086D5FC /* AccueilParentVue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccueilParentVue.swift; sourceTree = "<group>"; };
+		70DFA2B5B22A1967154157F3 /* EspaceParentEnfantVue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EspaceParentEnfantVue.swift; sourceTree = "<group>"; };
 		757615144E2F0356D6312AF2 /* TGShieldAction.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TGShieldAction.entitlements; sourceTree = "<group>"; };
+		79A50FC162AF885095086DD0 /* ClavierCode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClavierCode.swift; sourceTree = "<group>"; };
 		79F05C4AB3C262704D64B4EF /* ManagedSettingsUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettingsUI.framework; path = System/Library/Frameworks/ManagedSettingsUI.framework; sourceTree = SDKROOT; };
 		7D00005F90B4DE70BB93577C /* TGShieldAction.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TGShieldAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		97AFCC64305053058B8257D3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		A0BCA4691483A2AB9AA97218 /* EtatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EtatApp.swift; sourceTree = "<group>"; };
 		A3E56FD8DD7DBC63C8AAD432 /* TGShieldConfig.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TGShieldConfig.entitlements; sourceTree = "<group>"; };
 		B2AC7CD3809C7831EF53AFBE /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettings.framework; path = System/Library/Frameworks/ManagedSettings.framework; sourceTree = SDKROOT; };
+		BDCCBB8339A8273A9F4A7777 /* CoffreCodeParent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoffreCodeParent.swift; sourceTree = "<group>"; };
 		C5624DBF1C8FA4069BD3E606 /* TGShieldConfig.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TGShieldConfig.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CD7E2BBA2593356B2075344F /* MoniteurActivite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoniteurActivite.swift; sourceTree = "<group>"; };
+		DC7DF479C3EA55F741625607 /* NommerMascotteVue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NommerMascotteVue.swift; sourceTree = "<group>"; };
 		DE119C47B62881E488807AA0 /* DeviceActivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = DeviceActivity.framework; path = System/Library/Frameworks/DeviceActivity.framework; sourceTree = SDKROOT; };
 		DE16C28195C3D1225F3C0A0A /* TempsGagne.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TempsGagne.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E3DF012A0F5661D0BDF674C7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		E6EBDD492A9BEFDB294033CF /* ConfigurationEnfantVue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationEnfantVue.swift; sourceTree = "<group>"; };
 		E70B81F76DA20AD1CB9A6B7A /* RacineVue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RacineVue.swift; sourceTree = "<group>"; };
+		E99169344B60312650934B22 /* ChoixModeVue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoixModeVue.swift; sourceTree = "<group>"; };
 		ED12AC81F42FFA0DB9146F61 /* ConfigurationPause.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationPause.swift; sourceTree = "<group>"; };
 		EFE0D3562AF4BF3444214247 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F0CDA46855AAC9971C26C591 /* TGMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TGMonitor.entitlements; sourceTree = "<group>"; };
+		F0D8E2A58322BB2CA8CA56B0 /* EnTeteEtape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnTeteEtape.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -102,6 +126,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				6BDA216E2737A2FD6D9C5E5F /* TGCore in Frameworks */,
+				502161FC714DAC2ED6B431DB /* TGScreenTime in Frameworks */,
 				9C85CA2F21CF9390CCDF494B /* DeviceActivity.framework in Frameworks */,
 				CF7F071380245E11B8C73AA7 /* ManagedSettings.framework in Frameworks */,
 			);
@@ -113,6 +138,7 @@
 			files = (
 				F1C74C4918B403D8082156F0 /* TGCore in Frameworks */,
 				E29842C991C6AF683B5AF53F /* TGDesign in Frameworks */,
+				906CB40E00DB3F34AFFCF98A /* TGScreenTime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -139,6 +165,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		024B73A6C51644728D30A4D7 /* Parent */ = {
+			isa = PBXGroup;
+			children = (
+				673619DA2828CBB0B086D5FC /* AccueilParentVue.swift */,
+			);
+			path = Parent;
+			sourceTree = "<group>";
+		};
 		0C66D200D0BFF1A00E947F20 /* ShieldAction */ = {
 			isa = PBXGroup;
 			children = (
@@ -149,9 +183,19 @@
 			path = ShieldAction;
 			sourceTree = "<group>";
 		};
+		2469D1E3231B752ABD50630E /* Composants */ = {
+			isa = PBXGroup;
+			children = (
+				79A50FC162AF885095086DD0 /* ClavierCode.swift */,
+				F0D8E2A58322BB2CA8CA56B0 /* EnTeteEtape.swift */,
+			);
+			path = Composants;
+			sourceTree = "<group>";
+		};
 		27D0E1BE713EAE2A6813C801 /* Racine */ = {
 			isa = PBXGroup;
 			children = (
+				E99169344B60312650934B22 /* ChoixModeVue.swift */,
 				E70B81F76DA20AD1CB9A6B7A /* RacineVue.swift */,
 			);
 			path = Racine;
@@ -204,6 +248,14 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		6CAC72006C08EF62D8E61078 /* Etat */ = {
+			isa = PBXGroup;
+			children = (
+				A0BCA4691483A2AB9AA97218 /* EtatApp.swift */,
+			);
+			path = Etat;
+			sourceTree = "<group>";
+		};
 		7502E87AC58ACE7EE61C7967 /* App */ = {
 			isa = PBXGroup;
 			children = (
@@ -211,6 +263,14 @@
 				AC05127BFCBDA72F7BCB395E /* Sources */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		75C3B54A775CDB8CC5E6D92A /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				E6EBDD492A9BEFDB294033CF /* ConfigurationEnfantVue.swift */,
+			);
+			path = Configuration;
 			sourceTree = "<group>";
 		};
 		8DC67FB47F9907453F932A53 = {
@@ -247,7 +307,12 @@
 			isa = PBXGroup;
 			children = (
 				40D0513EFB0197B318105B3A /* Charte */,
+				2469D1E3231B752ABD50630E /* Composants */,
+				FD76658475F5BFD82A3C8912 /* Enfant */,
+				6CAC72006C08EF62D8E61078 /* Etat */,
+				024B73A6C51644728D30A4D7 /* Parent */,
 				27D0E1BE713EAE2A6813C801 /* Racine */,
+				D340B358276B521F264650C1 /* Services */,
 				189CC7628199791EA2DE8105 /* TempsGagneApp.swift */,
 			);
 			path = Sources;
@@ -261,6 +326,34 @@
 				A3E56FD8DD7DBC63C8AAD432 /* TGShieldConfig.entitlements */,
 			);
 			path = ShieldConfig;
+			sourceTree = "<group>";
+		};
+		D0C0F7B6C441DAA5DB3D50EC /* EspaceParent */ = {
+			isa = PBXGroup;
+			children = (
+				70DFA2B5B22A1967154157F3 /* EspaceParentEnfantVue.swift */,
+			);
+			path = EspaceParent;
+			sourceTree = "<group>";
+		};
+		D340B358276B521F264650C1 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				BDCCBB8339A8273A9F4A7777 /* CoffreCodeParent.swift */,
+				3E0A5C1E1E5A3EFB7D231BA5 /* Notifications.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		FD76658475F5BFD82A3C8912 /* Enfant */ = {
+			isa = PBXGroup;
+			children = (
+				75C3B54A775CDB8CC5E6D92A /* Configuration */,
+				D0C0F7B6C441DAA5DB3D50EC /* EspaceParent */,
+				1D384A1616603B7E86FFABF2 /* AccueilEnfantVue.swift */,
+				DC7DF479C3EA55F741625607 /* NommerMascotteVue.swift */,
+			);
+			path = Enfant;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -306,6 +399,7 @@
 			packageProductDependencies = (
 				53163DBE48790CBF1E2D2933 /* TGCore */,
 				70D9CD4870D6A10DEFD9F98F /* TGDesign */,
+				4767ECAE0B54CB3A278FDFE2 /* TGScreenTime */,
 			);
 			productName = TempsGagne;
 			productReference = DE16C28195C3D1225F3C0A0A /* TempsGagne.app */;
@@ -325,6 +419,7 @@
 			name = TGMonitor;
 			packageProductDependencies = (
 				5C582FB35FCF510516CB5407 /* TGCore */,
+				E12B64BB4C1C84C9CCFF9DA9 /* TGScreenTime */,
 			);
 			productName = TGMonitor;
 			productReference = 65762998237D834D46B668CD /* TGMonitor.appex */;
@@ -424,7 +519,18 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9532CD41D32C00D88FF97023 /* AccueilEnfantVue.swift in Sources */,
+				00EA9FF6884A9BEDF3C3F521 /* AccueilParentVue.swift in Sources */,
 				DA6E8C08D1DA4DBEA09A75CB /* CatalogueCharteVue.swift in Sources */,
+				649BC7F3F4679528B1BC9B4D /* ChoixModeVue.swift in Sources */,
+				E9DBC98EFADDB0B3527FD56E /* ClavierCode.swift in Sources */,
+				82F10C4F333C6125E40F9B5F /* CoffreCodeParent.swift in Sources */,
+				711673FD23262A820372D365 /* ConfigurationEnfantVue.swift in Sources */,
+				305F3E30C544186232F36052 /* EnTeteEtape.swift in Sources */,
+				6508A762E5DACAA3ACC7DF34 /* EspaceParentEnfantVue.swift in Sources */,
+				2F3511801B6C42468249E0C6 /* EtatApp.swift in Sources */,
+				F070231BCEFE03A47534F1D4 /* NommerMascotteVue.swift in Sources */,
+				4161DD4B5A02A7E4C1D19633 /* Notifications.swift in Sources */,
 				3F48633637311C4AEF7B561A /* RacineVue.swift in Sources */,
 				19B0D37FD175E2CA44230129 /* TempsGagneApp.swift in Sources */,
 			);
@@ -802,6 +908,10 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = TGDesign;
 		};
+		4767ECAE0B54CB3A278FDFE2 /* TGScreenTime */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TGScreenTime;
+		};
 		519A07677F2D5ACC9D69CF5C /* TGCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = TGCore;
@@ -821,6 +931,10 @@
 		70D9CD4870D6A10DEFD9F98F /* TGDesign */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = TGDesign;
+		};
+		E12B64BB4C1C84C9CCFF9DA9 /* TGScreenTime */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TGScreenTime;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
