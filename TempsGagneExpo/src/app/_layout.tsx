@@ -1,0 +1,42 @@
+import { useEffect } from 'react';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
+import { useFonts } from 'expo-font';
+import { Quicksand_500Medium, Quicksand_600SemiBold, Quicksand_700Bold } from '@expo-google-fonts/quicksand';
+import { Baloo2_500Medium, Baloo2_600SemiBold, Baloo2_700Bold, Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { FournisseurEtat } from '../etat/EtatApp';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+export default function Racine() {
+  const [policesChargees, erreur] = useFonts({
+    Quicksand_500Medium,
+    Quicksand_600SemiBold,
+    Quicksand_700Bold,
+    Baloo2_500Medium,
+    Baloo2_600SemiBold,
+    Baloo2_700Bold,
+    Baloo2_800ExtraBold,
+  });
+
+  useEffect(() => {
+    if (policesChargees || erreur) SplashScreen.hideAsync().catch(() => {});
+  }, [policesChargees, erreur]);
+
+  if (!policesChargees && !erreur) return null;
+
+  return (
+    <SafeAreaProvider>
+      <FournisseurEtat>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="charte" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="espace-parent" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        </Stack>
+      </FournisseurEtat>
+    </SafeAreaProvider>
+  );
+}

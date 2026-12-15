@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "Temps Gagné",
+    "slug": "temps-gagne",
+    "scheme": "tempsgagne",
+    "version": "0.2.0",
+    "orientation": "portrait",
+    "icon": "./assets/icone.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#EEE8FF",
+    "ios": {
+      "bundleIdentifier": "fr.tempsgagne.app",
+      "supportsTablet": false,
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "fr",
+        "CFBundleAllowMixedLocalizations": false
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": []
+      }
+    },
+    "android": {
+      "package": "fr.tempsgagne.app"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icone.png",
+          "imageWidth": 160,
+          "backgroundColor": "#EEE8FF"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": { "deploymentTarget": "17.0" }
+        }
+      ],
+      [
+        "react-native-device-activity",
+        {
+          "appleTeamId": "A_REMPLIR",
+          "appGroup": "group.fr.tempsgagne.shared"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

@@ -1,0 +1,32 @@
+name: Temps Gagné (Expo)
+
+on:
+  push:
+    paths: ['TempsGagneExpo/**', '.github/workflows/temps-gagne-expo.yml']
+  pull_request:
+    paths: ['TempsGagneExpo/**', '.github/workflows/temps-gagne-expo.yml']
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: TempsGagneExpo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: TempsGagneExpo/package-lock.json
+      - run: npm ci
+      - name: Confidentialité (pas de caméra, micro, pub, traceur)
+        run: npm run verifier
+      - name: Typage TypeScript
+        run: npm run typecheck
+      - name: Tests
+        run: npm test -- --ci
+      - name: Construction du bundle iOS
+        run: npx expo export --platform ios --output-dir /tmp/export
+        env:
+          CI: 1

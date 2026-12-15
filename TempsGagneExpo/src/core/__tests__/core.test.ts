@@ -1,0 +1,139 @@
+import { INFO_TRANCHE, TRANCHES, nomLibreAutorise, trancheDepuisAge, trancheSuivante } from '../trancheAge';
+import { INFO_MASCOTTE, nomMascotte } from '../mascotte';
+import { choisirIdee, estInapproprie, ideesNoms, nomMarmotteAffiche, proposerNom } from '../nomMarmotte';
+import { rendreGabarit } from '../gabarit';
+import { ContrasteAA, Couleurs, CouleursAbonnement, contraste } from '../charte';
+import { texteDuree } from '../texte';
+
+const erreur = <T, E>(r: { ok: true; valeur: T } | { ok: false; erreur: E }) => (r.ok ? null : r.erreur);
+
+describe('tranches d’âge', () => {
+  test('tranche selon l’âge', () => {
+    expect(trancheDepuisAge(2)).toBeNull();
+    expect([3, 5].map(trancheDepuisAge)).toEqual(['cabane', 'cabane']);
+    expect([6, 8].map(trancheDepuisAge)).toEqual(['ile', 'ile']);
+    expect([9, 11].map(trancheDepuisAge)).toEqual(['soleil', 'soleil']);
+    expect([12, 14].map(trancheDepuisAge)).toEqual(['discussion', 'discussion']);
+    expect(trancheDepuisAge(15)).toBeNull();
+  });
+
+  test('plafonds et noms par défaut', () => {
+    expect(TRANCHES.map((t) => INFO_TRANCHE[t].plafondParDefautMinutes)).toEqual([30, 60, 90, 120]);
+    expect(TRANCHES.map((t) => INFO_TRANCHE[t].nomMarmotteParDefaut)).toEqual(['Pompon', 'Nino', 'Chrono', 'Zeph']);
+  });
+
+  test('classes et tranche suivante', () => {
+    expect(INFO_TRANCHE.soleil.classes).toEqual(['CM1', 'CM2', '6e']);
+    expect(trancheSuivante('cabane')).toBe('ile');
+    expect(trancheSuivante('discussion')).toBeNull();
+    expect(nomLibreAutorise('cabane')).toBe(false);
+    expect(nomLibreAutorise('ile')).toBe(true);
+  });
+});
+
+describe('nom de la marmotte', () => {
+  test('nom valide, en attente du parent', () => {
+    expect(proposerNom('  biscuit  ')).toEqual({ ok: true, valeur: { valeur: 'Biscuit', etat: 'enAttenteParent' } });
+    expect(erreur(proposerNom('Élise-Rose'))).toBeNull();
+    const r = proposerNom('Petit   Loup');
+    expect(r.ok && r.valeur.valeur).toBe('Petit Loup');
+  });
+
+  test('longueur, vide et caractères', () => {
+    expect(erreur(proposerNom('Abcdefghijkl'))).toBeNull();
+    expect(erreur(proposerNom('Abcdefghijklm'))).toBe('tropLong');
+    expect(erreur(proposerNom('Élodieéééééé'))).toBeNull();
+    expect(erreur(proposerNom('   '))).toBe('vide');
+    expect(erreur(proposerNom('Robot3000'))).toBe('caracteresInterdits');
+    expect(erreur(proposerNom('Momo!'))).toBe('caracteresInterdits');
+    expect(erreur(proposerNom('--'))).toBe('caracteresInterdits');
+  });
+
+  test('filtre des mots inappropriés', () => {
+    for (const nom of ['Merde', 'MÈRRRDE', 'Gros Connard', 'con', 'Petit con']) {
+      expect(erreur(proposerNom(nom))).toBe('inapproprie');
+    }
+    expect(estInapproprie('m3rde')).toBe(true);
+  });
+
+  test('pas de faux positifs courants', () => {
+    for (const nom of ['Conan', 'Constance', 'Biscotte', 'Culbuto', 'Gros Câlin', 'Bitoune', 'Pompon']) {
+      expect(erreur(proposerNom(nom))).toBeNull();
+    }
+  });
+
+  test('idées par tranche', () => {
+    for (const t of TRANCHES) {
+      const idees = ideesNoms(t);
+      expect(idees).toHaveLength(4);
+      expect(idees[0]).toBe(INFO_TRANCHE[t].nomMarmotteParDefaut);
+      idees.forEach((i) => expect(erreur(proposerNom(i))).toBeNull());
+    }
+    expect(choisirIdee('Noisette', 'cabane')?.etat).toBe('valide');
+    expect(choisirIdee('Noisette', 'discussion')).toBeNull();
+  });
+
+  test('nom affiché', () => {
+    expect(nomMarmotteAffiche(null, 'ile')).toBe('Nino');
+    expect(nomMarmotteAffiche({ valeur: 'Biscuit', etat: 'enAttenteParent' }, 'ile')).toBe('Nino');
+    expect(nomMarmotteAffiche({ valeur: 'Biscuit', etat: 'refuse' }, 'ile')).toBe('Nino');
+    expect(nomMarmotteAffiche({ valeur: 'Biscuit', etat: 'valide' }, 'ile')).toBe('Biscuit');
+  });
+});
+
+describe('gabarits', () => {
+  test('remplacement et élision', () => {
+    expect(rendreGabarit('Compte avec {marmotte}', 'Nino')).toBe('Compte avec Nino');
+    expect(rendreGabarit('La dictée {de marmotte}', 'Nino')).toBe('La dictée de Nino');
+    expect(rendreGabarit('La dictée {de marmotte}', 'Éclair')).toBe("La dictée d'Éclair");
+    expect(rendreGabarit('Plus vite {que marmotte} !', 'Orion')).toBe("Plus vite qu'Orion !");
+    expect(rendreGabarit('Plus vite {que marmotte} !', 'Zeph')).toBe('Plus vite que Zeph !');
+  });
+});
+
+describe('mascottes', () => {
+  test('noms', () => {
+    expect(nomMascotte('marmotte', 'Biscuit')).toBe('Biscuit');
+    expect(nomMascotte('pixel', 'Biscuit')).toBe('Pixel');
+    expect(Object.values(INFO_MASCOTTE).map((m) => m.nomFixe).filter(Boolean)).toEqual(['Pixel', 'Tic', 'Lumi', 'Lenti']);
+  });
+});
+
+describe('charte', () => {
+  test('contrastes extrêmes', () => {
+    expect(contraste('#000000', '#FFFFFF')).toBeCloseTo(21, 2);
+    expect(contraste('#6A47F5', '#6A47F5')).toBeCloseTo(1, 3);
+  });
+
+  test('accessibilité : contraste AA du texte', () => {
+    const paires: [string, string, string][] = [
+      ['encre sur fond', Couleurs.encre, Couleurs.fond],
+      ['encre sur fond parent', Couleurs.encre, Couleurs.fondParent],
+      ['encre sur carte blanche', Couleurs.encre, Couleurs.blanc],
+      ['texte secondaire sur fond', Couleurs.texteSecondaire, Couleurs.fond],
+      ['texte secondaire sur blanc', Couleurs.texteSecondaire, Couleurs.blanc],
+      ['blanc sur violet', Couleurs.blanc, Couleurs.violet],
+      ['blanc sur violet pressé', Couleurs.blanc, Couleurs.violetPresse],
+      ['encre sur pêche', Couleurs.encre, Couleurs.peche],
+      ['encre sur menthe', Couleurs.encre, Couleurs.menthe],
+      ['encre sur soleil', Couleurs.encre, Couleurs.soleil],
+      ['encre sur cabane', Couleurs.encre, Couleurs.cabane],
+      ['encre sur île', Couleurs.encre, Couleurs.ile],
+      ['encre sur soleil (tranche)', Couleurs.encre, Couleurs.soleilTranche],
+      ['blanc sur discussion', Couleurs.blanc, Couleurs.discussionHaut],
+      ['blanc sur bleu nuit', Couleurs.blanc, CouleursAbonnement.bleuNuit],
+      ['bleu nuit sur blanc', CouleursAbonnement.bleuNuit, CouleursAbonnement.fond],
+    ];
+    for (const [nom, texte, fond] of paires) {
+      expect({ nom, ok: contraste(texte, fond) >= ContrasteAA.texte }).toEqual({ nom, ok: true });
+    }
+    // Le bouton orange de l'abonnement n'atteint AA qu'en grand texte gras.
+    expect(contraste(Couleurs.blanc, CouleursAbonnement.orange)).toBeGreaterThanOrEqual(ContrasteAA.grandTexte);
+  });
+});
+
+describe('durées', () => {
+  test('texte', () => {
+    expect([0, 30, 60, 90, 125, -5].map(texteDuree)).toEqual(['0 min', '30 min', '1 h', '1 h 30', '2 h 5', '0 min']);
+  });
+});
