@@ -137,6 +137,8 @@ describe('charte', () => {
       ['blanc sur défi violet', Couleurs.blanc, Couleurs.violet],
       ['blanc sur défi bleu', Couleurs.blanc, Couleurs.bleuDefi],
       ['blanc sur défi vert', Couleurs.blanc, Couleurs.vertDefi],
+      ['encre sur la mer', Couleurs.encre, Couleurs.mer],
+      ['encre sur le sable', Couleurs.encre, Couleurs.sable],
       ['bleu nuit sur blanc', CouleursAbonnement.bleuNuit, CouleursAbonnement.fond],
     ];
     for (const [nom, texte, fond] of paires) {

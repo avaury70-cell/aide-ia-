@@ -11,7 +11,9 @@
     "ios": {
       "bundleIdentifier": "fr.tempsgagne.app",
       "supportsTablet": false,
-      "config": { "usesNonExemptEncryption": false },
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "CFBundleDevelopmentRegion": "fr",
         "CFBundleAllowMixedLocalizations": false
@@ -30,6 +32,14 @@
       "expo-secure-store",
       "expo-font",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Si ton parent l'active, Temps Gagné lui montre ta dernière position quand tu te déplaces. Rien d'autre n'est gardé.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/icone.png",
@@ -40,7 +50,9 @@
       [
         "expo-build-properties",
         {
-          "ios": { "deploymentTarget": "17.0" }
+          "ios": {
+            "deploymentTarget": "17.0"
+          }
         }
       ],
       [

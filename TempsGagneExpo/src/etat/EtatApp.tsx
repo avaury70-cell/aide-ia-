@@ -30,6 +30,8 @@ type EtatApp = {
   attenteCodeParent(): Promise<number>;
   enregistrerSelection(s: ResumeSelection): void;
   activerPause(active: boolean): void;
+  /** Ajoute un événement au journal du parent. */
+  noter(genre: GenreEvenement): void;
   terminerConfiguration(): void;
 };
 
@@ -178,6 +180,7 @@ export function FournisseurEtat({ children }: { children: ReactNode }) {
     },
 
     activerPause,
+    noter,
 
     terminerConfiguration() {
       modifier((c) => ({ ...c, configurationTerminee: true }));

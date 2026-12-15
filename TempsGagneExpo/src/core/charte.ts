@@ -33,6 +33,9 @@ export const Couleurs = {
   /** Cartes de défis colorées (texte blanc dessus). */
   bleuDefi: '#2A68CF',
   vertDefi: '#0F7A53',
+  /** L'île aux jeux : la mer et le sable. */
+  mer: '#CDEBFF',
+  sable: '#FFE7B3',
   /** Couleur des ombres (utilisée avec une faible opacité). */
   ombreSombre: '#3B2C86',
   ombreClaire: '#FFFFFF',

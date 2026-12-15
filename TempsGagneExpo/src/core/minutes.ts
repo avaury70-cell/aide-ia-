@@ -1,0 +1,83 @@
+/**
+ * Moteur des minutes (étape 3) : l'enfant gagne des minutes en réussissant des défis, jusqu'au plafond
+ * du jour, puis les utilise quand il veut (les apps en pause s'ouvrent le temps de la session).
+ * Tout repart à zéro chaque jour. Logique pure, testée.
+ */
+
+export type BilanJour = {
+  /** Jour concerné, au format « 2026-12-15 » (heure de l'iPhone). */
+  jour: string;
+  /** Minutes gagnées aujourd'hui (jamais plus que le plafond). */
+  gagnees: number;
+  /** Temps déjà utilisé aujourd'hui, en millisecondes (sessions terminées). */
+  utiliseMs: number;
+  /** Début de la session en cours (horodatage), ou null si les apps sont en pause. */
+  sessionDebut: number | null;
+};
+
+export function cleJour(date: number): string {
+  const d = new Date(date);
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const jj = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${jj}`;
+}
+
+export function bilanVide(maintenant: number): BilanJour {
+  return { jour: cleJour(maintenant), gagnees: 0, utiliseMs: 0, sessionDebut: null };
+}
+
+/** Le bilan d'aujourd'hui : si le bilan enregistré date d'un autre jour, on repart de zéro. */
+export function bilanDuJour(bilan: BilanJour | null, maintenant: number): BilanJour {
+  if (!bilan || bilan.jour !== cleJour(maintenant)) return bilanVide(maintenant);
+  return bilan;
+}
+
+/** Temps utilisé, session en cours comprise (ms). */
+export function utiliseMs(bilan: BilanJour, maintenant: number): number {
+  const enCours = bilan.sessionDebut === null ? 0 : Math.max(0, maintenant - bilan.sessionDebut);
+  return bilan.utiliseMs + enCours;
+}
+
+/** Temps qu'il reste à utiliser (ms, jamais négatif). */
+export function resteMs(bilan: BilanJour, maintenant: number): number {
+  return Math.max(0, bilan.gagnees * 60000 - utiliseMs(bilan, maintenant));
+}
+
+/** Minutes restantes, arrondies au-dessus (« 1 min » tant qu'il reste quelques secondes). */
+export function resteMinutes(bilan: BilanJour, maintenant: number): number {
+  return Math.ceil(resteMs(bilan, maintenant) / 60000);
+}
+
+/** Minutes encore gagnables aujourd'hui avant le plafond. */
+export function gagnablesRestantes(bilan: BilanJour, plafond: number): number {
+  return Math.max(0, plafond - bilan.gagnees);
+}
+
+/** Ajoute des minutes gagnées, sans dépasser le plafond. Renvoie aussi combien ont vraiment été ajoutées. */
+export function gagner(bilan: BilanJour, minutes: number, plafond: number): { bilan: BilanJour; ajoutees: number } {
+  const ajoutees = Math.max(0, Math.min(Math.round(minutes), gagnablesRestantes(bilan, plafond)));
+  return { bilan: { ...bilan, gagnees: bilan.gagnees + ajoutees }, ajoutees };
+}
+
+export function sessionEnCours(bilan: BilanJour): boolean {
+  return bilan.sessionDebut !== null;
+}
+
+/** Ouvre les apps : démarre une session s'il reste du temps. */
+export function demarrerSession(bilan: BilanJour, maintenant: number): BilanJour {
+  if (bilan.sessionDebut !== null || resteMs(bilan, maintenant) <= 0) return bilan;
+  return { ...bilan, sessionDebut: maintenant };
+}
+
+/** Remet la pause : le temps de la session est décompté (sans dépasser ce qui avait été gagné). */
+export function arreterSession(bilan: BilanJour, maintenant: number): BilanJour {
+  if (bilan.sessionDebut === null) return bilan;
+  const utilise = Math.min(bilan.gagnees * 60000, utiliseMs(bilan, maintenant));
+  return { ...bilan, utiliseMs: utilise, sessionDebut: null };
+}
+
+/** Heure à laquelle la session en cours se termine d'elle-même (horodatage), ou null. */
+export function finSession(bilan: BilanJour, maintenant: number): number | null {
+  if (bilan.sessionDebut === null) return null;
+  return maintenant + resteMs(bilan, maintenant);
+}

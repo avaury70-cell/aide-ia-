@@ -38,7 +38,49 @@ async function lireListe<T>(cle: string): Promise<T[]> {
   }
 }
 
+/** Clés des données de jeu (minutes, tâches, badges, horaires…). */
+export const CLES_JEU = {
+  bilan: 'tg.bilan-jour',
+  taches: 'tg.taches',
+  stats: 'tg.statistiques',
+  niveaux: 'tg.niveaux',
+  dejaFaits: 'tg.deja-faits',
+  reglages: 'tg.reglages-jeu',
+  position: 'tg.derniere-position',
+};
+
 export const Stockage = {
+  /** Lit une donnée de jeu (valeur par défaut si absente ou illisible). */
+  async lireJeu<T>(cle: string, defaut: T): Promise<T> {
+    try {
+      const brut = await AsyncStorage.getItem(cle);
+      return brut ? (JSON.parse(brut) as T) : defaut;
+    } catch {
+      return defaut;
+    }
+  },
+  ecrireJeu: (cle: string, valeur: unknown) => AsyncStorage.setItem(cle, JSON.stringify(valeur)).catch(() => {}),
+
+  /** Dernière position de l'enfant : chiffrée dans le trousseau d'iOS (stockage ordinaire dans l'aperçu web). */
+  async lirePosition(): Promise<string | null> {
+    try {
+      return trousseauAbsent ? await AsyncStorage.getItem(CLES_JEU.position) : await SecureStore.getItemAsync(CLES_JEU.position);
+    } catch {
+      return null;
+    }
+  },
+  async ecrirePosition(valeur: string | null) {
+    try {
+      if (valeur === null) {
+        if (trousseauAbsent) await AsyncStorage.removeItem(CLES_JEU.position);
+        else await SecureStore.deleteItemAsync(CLES_JEU.position);
+      } else if (trousseauAbsent) await AsyncStorage.setItem(CLES_JEU.position, valeur);
+      else await SecureStore.setItemAsync(CLES_JEU.position, valeur, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+    } catch {
+      // Rien de grave : la position sera reprise au prochain déplacement.
+    }
+  },
+
   lireConfiguration: () => lire<ConfigurationAppareil>(CLES.configuration, CONFIGURATION_INITIALE),
   ecrireConfiguration: (c: ConfigurationAppareil) => AsyncStorage.setItem(CLES.configuration, JSON.stringify(c)),
 
@@ -66,7 +108,8 @@ export const Stockage = {
       : SecureStore.setItemAsync(CLES.codeParent, JSON.stringify(c), { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
 
   async toutEffacer() {
-    await AsyncStorage.multiRemove([CLES.configuration, CLES.verrou, CLES.journal, CLES.selection]);
+    await AsyncStorage.multiRemove([CLES.configuration, CLES.verrou, CLES.journal, CLES.selection, ...Object.values(CLES_JEU)]);
+    if (!trousseauAbsent) await SecureStore.deleteItemAsync(CLES_JEU.position).catch(() => {});
     if (trousseauAbsent) await AsyncStorage.removeItem(CLES.codeParent);
     else await SecureStore.deleteItemAsync(CLES.codeParent).catch(() => {});
   },

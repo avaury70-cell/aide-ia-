@@ -14,8 +14,7 @@ import { Couleurs } from '../ui/theme';
 export function AccueilParent() {
   const etat = useEtat();
   const [confirmation, demander] = useConfirmation();
-  const bientot = (titre: string) =>
-    demander({ titre, texte: "Cette partie arrive à l'étape 6 (espace parent et synchronisation).", confirmer: "D'accord", annuler: null, onConfirmer: () => {} });
+  const surIPhoneEnfant = (titre: string, texte: string) => demander({ titre, texte, confirmer: "D'accord", annuler: null, onConfirmer: () => {} });
 
   return (
     <PageVive
@@ -35,8 +34,20 @@ export function AccueilParent() {
           actif={0}
           onglets={[
             { icone: 'home', libelle: 'Accueil' },
-            { icone: 'calendar', libelle: 'Horaires', onPress: () => bientot('Les horaires arrivent bientôt') },
-            { icone: 'location', libelle: 'Position', onPress: () => bientot('La position arrive bientôt') },
+            {
+              icone: 'moon',
+              libelle: 'Horaires',
+              onPress: () => surIPhoneEnfant('Horaires et mode nuit', "Pour l'instant, règle le mode nuit dans l'espace parent de l'iPhone de ton enfant (cadenas, puis Réglages)."),
+            },
+            {
+              icone: 'location',
+              libelle: 'Position',
+              onPress: () =>
+                surIPhoneEnfant(
+                  'Position de ton enfant',
+                  "Pour l'instant, active-la et consulte-la dans l'espace parent de l'iPhone de ton enfant (cadenas, puis Position). La voir depuis ton iPhone viendra avec la liaison des deux iPhones.",
+                ),
+            },
             { icone: 'ellipsis-horizontal', libelle: 'Plus', onPress: () => router.push('/charte') },
           ]}
         />
@@ -49,11 +60,15 @@ export function AccueilParent() {
         <LigneReglage icone="shield-checkmark" titre="Laisse-toi guider" texte="Autorisation, code parent, choix des apps à mettre en pause." />
       </CarteGrise>
 
-      <TitreSection titre="Bientôt ici" compteur="Étape 6" />
+      <TitreSection titre="Déjà sur l'iPhone de ton enfant" />
       <CarteGrise>
-        <LigneReglage icone="time" titre="Temps gagné" texte="Le temps gagné par chaque enfant, jour par jour." />
-        <LigneReglage icone="checkbox" titre="Tâches à valider" texte="Tu vérifies en personne, puis tu valides." />
-        <LigneReglage icone="moon" titre="Horaires et mode nuit" texte="Les moments où tout reste en pause." />
+        <LigneReglage icone="time" titre="Temps gagné" texte="Cadenas, puis Résumé : le temps gagné aujourd'hui et le journal." />
+        <LigneReglage icone="checkbox" titre="Tâches à valider" texte="Tu vérifies en personne, puis tu valides avec ton code." />
+        <LigneReglage icone="moon" titre="Mode nuit et position" texte="Cadenas, puis Réglages ou Position." />
+      </CarteGrise>
+      <TitreSection titre="Bientôt sur ton iPhone" compteur="Étape 6" />
+      <CarteGrise>
+        <LigneReglage icone="link" titre="Liaison des deux iPhones" texte="Tout suivre d'ici, sans prendre l'iPhone de ton enfant." />
       </CarteGrise>
 
       <Bouton titre="Voir la charte et la bande" variante="secondaire" onPress={() => router.push('/charte')} />

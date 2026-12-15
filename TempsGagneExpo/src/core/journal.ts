@@ -6,7 +6,14 @@ export type GenreEvenement =
   | 'autorisationRetrouvee'
   | 'pauseActivee'
   | 'pauseSuspendue'
-  | 'codeParentBloque';
+  | 'codeParentBloque'
+  | 'partieTerminee'
+  | 'tempsOuvert'
+  | 'tempsTermine'
+  | 'tacheTerminee'
+  | 'tacheValidee'
+  | 'positionActivee'
+  | 'positionDesactivee';
 
 export type EvenementJournal = { genre: GenreEvenement; date: number };
 
@@ -20,6 +27,13 @@ export const LIBELLE_EVENEMENT: Record<GenreEvenement, string> = {
   pauseActivee: 'Pause activée ou apps modifiées',
   pauseSuspendue: 'Pause suspendue par le parent',
   codeParentBloque: "Trop d'essais de code parent",
+  partieTerminee: 'A fini une partie de jeu',
+  tempsOuvert: 'A ouvert ses apps avec son temps gagné',
+  tempsTermine: 'Temps gagné terminé : les apps sont de nouveau en pause',
+  tacheTerminee: 'A fini une tâche : à vérifier',
+  tacheValidee: 'Tâche validée par le parent',
+  positionActivee: 'Position activée par le parent',
+  positionDesactivee: 'Position désactivée par le parent',
 };
 
 /** Ajoute un événement en gardant les 200 derniers. */

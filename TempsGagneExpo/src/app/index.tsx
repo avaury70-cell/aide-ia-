@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { router } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { useEtat } from '../etat/EtatApp';
-import { AccueilEnfant } from '../ecrans/AccueilEnfant';
+import { EspaceEnfant } from '../ecrans/enfant/EspaceEnfant';
 import { AccueilParent } from '../ecrans/AccueilParent';
 import { ChoixMode } from '../ecrans/ChoixMode';
 import { ConfigurationEnfant } from '../ecrans/configuration/ConfigurationEnfant';
@@ -11,7 +11,7 @@ import { ConfigurationEnfant } from '../ecrans/configuration/ConfigurationEnfant
 export default function Accueil() {
   const etat = useEtat();
 
-  // Toucher une notification ramène à l'accueil (les défis arrivent à l'étape 4).
+  // Toucher une notification ramène à l'accueil.
   useEffect(() => {
     const abonnement = Notifications.addNotificationResponseReceivedListener(() => router.replace('/'));
     return () => abonnement.remove();
@@ -24,6 +24,6 @@ export default function Accueil() {
     case 'parent':
       return <AccueilParent />;
     case 'enfant':
-      return etat.configuration.configurationTerminee ? <AccueilEnfant /> : <ConfigurationEnfant />;
+      return etat.configuration.configurationTerminee ? <EspaceEnfant /> : <ConfigurationEnfant />;
   }
 }
