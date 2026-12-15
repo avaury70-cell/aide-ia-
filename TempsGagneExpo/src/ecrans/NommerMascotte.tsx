@@ -53,7 +53,7 @@ export function NommerMascotte({ surTermine }: { surTermine: () => void }) {
         </Texte>
         {nomLibreAutorise(tranche) ? (
           <Texte centre couleur={Couleurs.texteSecondaire}>
-            Choisis une idée ou invente son nom !
+            Choisis une idée ou invente son nom !
           </Texte>
         ) : null}
       </View>
@@ -152,5 +152,5 @@ const styles = StyleSheet.create({
   case: { width: '47%' },
   carteImage: { alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 140, padding: 12 },
   ligneChamp: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, minHeight: 56, gap: 8 },
-  champ: { flex: 1, fontFamily: Polices.semiBold, fontSize: 20, color: Couleurs.encre, minHeight: 56 },
+  champ: { flex: 1, minWidth: 0, fontFamily: Polices.semiBold, fontSize: 20, color: Couleurs.encre, minHeight: 56 },
 });
