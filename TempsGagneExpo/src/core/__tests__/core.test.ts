@@ -122,6 +122,13 @@ describe('charte', () => {
       ['encre sur soleil (tranche)', Couleurs.encre, Couleurs.soleilTranche],
       ['blanc sur discussion', Couleurs.blanc, Couleurs.discussionHaut],
       ['blanc sur bleu nuit', Couleurs.blanc, CouleursAbonnement.bleuNuit],
+      ['violet sur violet clair', Couleurs.violet, Couleurs.violetClair],
+      ['blanc sur pastille temps', Couleurs.blanc, Couleurs.temps],
+      ['succès sur menthe', Couleurs.succes, Couleurs.menthe],
+      ['blanc sur succès', Couleurs.blanc, Couleurs.succes],
+      ['encre sur violet clair', Couleurs.encre, Couleurs.violetClair],
+      ['texte secondaire sur cabane', Couleurs.texteSecondaire, Couleurs.cabane],
+      ['texte secondaire sur île', Couleurs.texteSecondaire, Couleurs.ile],
       ['bleu nuit sur blanc', CouleursAbonnement.bleuNuit, CouleursAbonnement.fond],
     ];
     for (const [nom, texte, fond] of paires) {

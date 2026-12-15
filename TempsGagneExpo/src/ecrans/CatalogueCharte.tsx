@@ -9,7 +9,7 @@ import { Bouton } from '../ui/Bouton';
 import { Fond } from '../ui/Fond';
 import { MascotteVue } from '../ui/Mascottes';
 import { Carte, Pate } from '../ui/Pate';
-import { Pastille } from '../ui/Pastille';
+import { BarreProgression, EtiquetteMinutes, Pastille, PastilleTemps, Validation } from '../ui/Pastille';
 import { Texte } from '../ui/Texte';
 import { TrancheContexte } from '../ui/TrancheContexte';
 import { CouleursAbonnement, Polices, fondDeTranche } from '../ui/theme';
@@ -134,7 +134,7 @@ export function CatalogueCharte() {
               <Texte variante="corpsFort">Ranger sa chambre</Texte>
               <View style={styles.puces}>
                 <Pastille texte="À valider" couleur={C.peche} />
-                <Pastille texte="+20 min" />
+                <EtiquetteMinutes minutes={20} />
               </View>
             </View>
           </View>
@@ -142,6 +142,11 @@ export function CatalogueCharte() {
         <Carte couleur={C.soleil}>
           <Texte variante="corpsFort">Aujourd'hui : 35 min gagnées sur 60</Texte>
         </Carte>
+        <View style={styles.puces}>
+          <PastilleTemps minutes={25} plafond={60} />
+          <Validation texte="Tâche validée" />
+        </View>
+        <BarreProgression valeur={35 / 60} libelle="35 minutes gagnées sur 60" />
       </Section>
 
       <Section titre="Les 4 interfaces">

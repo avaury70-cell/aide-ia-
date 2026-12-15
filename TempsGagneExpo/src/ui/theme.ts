@@ -4,11 +4,12 @@ import { INFO_TRANCHE, TrancheAge } from '../core/trancheAge';
 
 export { Couleurs, CouleursAbonnement, Formes, alpha } from '../core/charte';
 
-/** Polices chargées dans app/_layout.tsx (Quicksand pour l'app, Baloo 2 pour l'abonnement). */
+/** Polices chargées dans app/_layout.tsx (Nunito pour l'app, Baloo 2 pour l'abonnement). */
 export const Polices = {
-  medium: 'Quicksand_500Medium',
-  semiBold: 'Quicksand_600SemiBold',
-  bold: 'Quicksand_700Bold',
+  medium: 'Nunito_500Medium',
+  semiBold: 'Nunito_600SemiBold',
+  bold: 'Nunito_700Bold',
+  extraBold: 'Nunito_800ExtraBold',
   balooMedium: 'Baloo2_500Medium',
   balooSemiBold: 'Baloo2_600SemiBold',
   balooBold: 'Baloo2_700Bold',
@@ -19,14 +20,14 @@ export type StyleTexte = 'grandTitre' | 'titre' | 'sousTitre' | 'corps' | 'corps
 
 /** Styles de texte. La taille suit le réglage de taille de texte de l'iPhone (allowFontScaling). */
 export const Textes: Record<StyleTexte, TextStyle> = {
-  grandTitre: { fontFamily: Polices.bold, fontSize: 34, lineHeight: 40 },
-  titre: { fontFamily: Polices.bold, fontSize: 26, lineHeight: 32 },
-  sousTitre: { fontFamily: Polices.semiBold, fontSize: 20, lineHeight: 26 },
+  grandTitre: { fontFamily: Polices.extraBold, fontSize: 32, lineHeight: 38 },
+  titre: { fontFamily: Polices.extraBold, fontSize: 24, lineHeight: 30 },
+  sousTitre: { fontFamily: Polices.bold, fontSize: 19, lineHeight: 25 },
   corps: { fontFamily: Polices.medium, fontSize: 17, lineHeight: 24 },
   corpsFort: { fontFamily: Polices.semiBold, fontSize: 17, lineHeight: 24 },
   legende: { fontFamily: Polices.medium, fontSize: 14, lineHeight: 19 },
-  bouton: { fontFamily: Polices.bold, fontSize: 19, lineHeight: 24 },
-  grandChiffre: { fontFamily: Polices.bold, fontSize: 56, lineHeight: 64 },
+  bouton: { fontFamily: Polices.bold, fontSize: 18, lineHeight: 24 },
+  grandChiffre: { fontFamily: Polices.extraBold, fontSize: 52, lineHeight: 60 },
 };
 
 export function fondDeTranche(t: TrancheAge): string {

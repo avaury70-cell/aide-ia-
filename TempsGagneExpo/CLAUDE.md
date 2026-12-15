@@ -134,11 +134,18 @@ Difficulté : monte après 3 réussites, baisse après 2 échecs. Au moins 30 ex
 
 ## Charte
 
-- Police Quicksand 500/600/700 (`@expo-google-fonts/quicksand`). Fond `#EEE8FF`, encre `#2A2145`, texte secondaire `#5E5480`,
-  violet `#6A47F5` (pressé `#4C2FD1`), pêche `#FFD7C2`, menthe `#C9F0DE`, soleil `#FFE69A`.
-- « Pâte à modeler » : ombres 8/8/16 `#D2C8EE` et -8/-8/16 `#FFFFFF`, rayons 22–36, boutons ≥ 60 pt chez les petits.
-- Tranches : cabane `#FFE0B8`, île `#CDEBFF`, soleil `#FFE6B0`, discussion `#241B45 → #1A1433`, accent `#8B6BFF → #FF8FB8`.
-- Parent : fond `#F6F3FF`, cartes blanches.
+- Charte v2 (15/12/2026) : style « appli familiale » clair et doux, **inspiré** du style de Kids360 à la demande du porteur
+  du projet. On ne reprend **ni** leur logo, **ni** leur police maison, **ni** leurs photos, **ni** leurs écrans à l'identique
+  (marque d'un tiers : risque de refus App Store et de litige). Nos mascottes restent les nôtres.
+- Police Nunito 500/600/700/800 (`@expo-google-fonts/nunito`), titres en 800.
+- Fond `#F6F4FB`, encre `#2D3157`, texte secondaire `#646A8E`, violet `#6A4BD8` (pressé `#5435BF`, clair `#ECE7FB`),
+  bordure `#E3DDF5`, pêche `#FFE4D4`, menthe `#DDF4E9`, soleil `#FFEFBF`, temps (orange) `#CC4A12`, succès `#127650`.
+- Cartes plates blanches (`Pate`) : rayon 20–28, ombre douce `#3B2C86` à 8 %, décalage 6, flou 18.
+- Boutons en pilule : principal violet avec halo, secondaire blanc bordé ; ≥ 60 pt chez les 3–8 ans.
+- Pastilles (`src/ui/Pastille.tsx`) : `PastilleTemps` (orange, « 25 min / 1 h »), `EtiquetteMinutes` (« + 15 min »),
+  `Validation` (menthe, coche), `BarreProgression`.
+- Tranches : cabane `#FFF1E0`, île `#E5F3FF`, soleil `#FFF5D9`, discussion `#232647 → #171932`, accent `#8C72FF → #FF8FB8`.
+- Parent : même fond, cartes blanches.
 - Abonnement : orange `#FF5A1F` (ombre `#E8430A`), jaune `#FFB21E`, bleu nuit `#1E2A4A`, fond blanc, vagues, Baloo 2 (500–800).
 - Accessibilité : Dynamic Type, VoiceOver sur tous les boutons, contraste AA (testé dans `src/core/__tests__`).
 

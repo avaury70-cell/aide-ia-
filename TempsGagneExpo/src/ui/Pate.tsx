@@ -6,7 +6,7 @@ type Props = {
   children?: ReactNode;
   rayon?: number;
   couleur?: string;
-  /** Relief « enfoncé » (champ de saisie, bouton pressé). */
+  /** Aspect « appuyé » (bouton pressé, champ de saisie) : ombre presque effacée. */
   enfonce?: boolean;
   surFondSombre?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -14,46 +14,31 @@ type Props = {
 };
 
 /**
- * Relief « pâte à modeler » : ombre sombre en bas à droite (#D2C8EE), claire en haut à gauche (#FFFFFF).
- * iOS ne dessine qu'une ombre par vue : on superpose donc deux vues.
+ * Surface de la charte : carte plate aux coins arrondis, posée sur une ombre douce et diffuse.
+ * (Le nom « Pate » est historique : la charte 1 imitait la pâte à modeler.)
  */
 export function Pate({ children, rayon = Formes.rayonMoyen, couleur = Couleurs.blanc, enfonce, surFondSombre, style, styleInterieur }: Props) {
-  const d = enfonce ? Formes.ombreDecalage / 3 : Formes.ombreDecalage;
-  const flou = (enfonce ? Formes.ombreFlou / 3 : Formes.ombreFlou) / 2;
   return (
     <View
       style={[
         {
           borderRadius: rayon,
+          backgroundColor: couleur,
           shadowColor: surFondSombre ? '#000000' : Couleurs.ombreSombre,
-          shadowOpacity: surFondSombre ? 0.45 : 1,
-          shadowRadius: flou,
-          shadowOffset: { width: d, height: d },
+          shadowOpacity: surFondSombre ? 0.35 : enfonce ? Formes.ombreOpacite / 2 : Formes.ombreOpacite,
+          shadowRadius: enfonce ? Formes.ombreFlou / 3 : Formes.ombreFlou,
+          shadowOffset: { width: 0, height: enfonce ? 2 : Formes.ombreDecalage },
+          elevation: enfonce ? 1 : 3,
         },
         style,
       ]}
     >
-      <View
-        style={[
-          styles.interieur,
-          {
-            borderRadius: rayon,
-            backgroundColor: couleur,
-            shadowColor: surFondSombre ? '#FFFFFF' : Couleurs.ombreClaire,
-            shadowOpacity: surFondSombre ? 0.06 : 1,
-            shadowRadius: flou,
-            shadowOffset: { width: -d, height: -d },
-          },
-          styleInterieur,
-        ]}
-      >
-        {children}
-      </View>
+      <View style={[styles.interieur, { borderRadius: rayon }, styleInterieur]}>{children}</View>
     </View>
   );
 }
 
-/** Carte blanche en relief, avec une marge intérieure. */
+/** Carte blanche avec une marge intérieure. */
 export function Carte({ children, couleur, style }: { children?: ReactNode; couleur?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <Pate couleur={couleur} style={style} styleInterieur={styles.carte}>

@@ -1,24 +1,37 @@
-/** Valeurs de la charte « Temps Gagné ». Source unique, testée pour le contraste AA. */
+/**
+ * Valeurs de la charte « Temps Gagné » (version 2, décembre 2026) : style clair et aéré —
+ * fonds lavande très pâle, cartes blanches plates à ombre douce, boutons pilule violets,
+ * pastilles de temps orange et étiquettes de récompense. Source unique, testée pour le contraste AA.
+ */
 export const Couleurs = {
-  fond: '#EEE8FF',
-  fondParent: '#F6F3FF',
+  fond: '#F6F4FB',
+  fondParent: '#F6F4FB',
   blanc: '#FFFFFF',
-  encre: '#2A2145',
-  texteSecondaire: '#5E5480',
-  violet: '#6A47F5',
-  violetPresse: '#4C2FD1',
-  peche: '#FFD7C2',
-  menthe: '#C9F0DE',
-  soleil: '#FFE69A',
-  ombreSombre: '#D2C8EE',
+  encre: '#2D3157',
+  texteSecondaire: '#646A8E',
+  violet: '#6A4BD8',
+  violetPresse: '#5435BF',
+  /** Fond des puces et des éléments sélectionnés. */
+  violetClair: '#ECE7FB',
+  /** Bordure discrète des boutons secondaires et des champs. */
+  bordure: '#E3DDF5',
+  peche: '#FFE4D4',
+  menthe: '#DDF4E9',
+  soleil: '#FFEFBF',
+  /** Pastille du temps d'écran (texte blanc dessus). */
+  temps: '#CC4A12',
+  /** Réussite : « Tâche validée », coches (texte blanc dessus, ou sur menthe). */
+  succes: '#127650',
+  /** Couleur des ombres (utilisée avec une faible opacité). */
+  ombreSombre: '#3B2C86',
   ombreClaire: '#FFFFFF',
   // Tranches d'âge
-  cabane: '#FFE0B8',
-  ile: '#CDEBFF',
-  soleilTranche: '#FFE6B0',
-  discussionHaut: '#241B45',
-  discussionBas: '#1A1433',
-  discussionAccentDebut: '#8B6BFF',
+  cabane: '#FFF1E0',
+  ile: '#E5F3FF',
+  soleilTranche: '#FFF5D9',
+  discussionHaut: '#232647',
+  discussionBas: '#171932',
+  discussionAccentDebut: '#8C72FF',
   discussionAccentFin: '#FF8FB8',
 };
 
@@ -32,11 +45,13 @@ export const CouleursAbonnement = {
 };
 
 export const Formes = {
-  rayonPetit: 22,
-  rayonMoyen: 28,
-  rayonGrand: 36,
-  ombreDecalage: 8,
-  ombreFlou: 16,
+  rayonPetit: 14,
+  rayonMoyen: 20,
+  rayonGrand: 28,
+  ombreDecalage: 6,
+  ombreFlou: 18,
+  /** Opacité de l'ombre douce des cartes. */
+  ombreOpacite: 0.08,
   /** Hauteur minimale des boutons chez les petits (3–8 ans). */
   hauteurBoutonPetits: 60,
   /** Hauteur minimale des boutons ailleurs (au-dessus des 44 pt recommandés par Apple). */

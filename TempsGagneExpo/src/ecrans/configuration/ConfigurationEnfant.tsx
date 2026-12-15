@@ -225,7 +225,7 @@ function EtapeAutorisation({ suivant }: { suivant: () => void }) {
 
       {etat.autorisation === 'accordee' ? (
         <>
-          <Pastille texte="Autorisation accordée" />
+          <Pastille texte="Autorisation accordée" couleur={Couleurs.menthe} couleurTexte={Couleurs.succes} />
           <Bouton titre="Continuer" onPress={suivant} />
         </>
       ) : (
