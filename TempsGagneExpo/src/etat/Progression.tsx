@@ -6,7 +6,10 @@ import {
   BilanJour, arreterSession, bilanDuJour, cleJour, demarrerSession, gagner, resteMs,
 } from '../core/minutes';
 import { DernierePosition, doitEnregistrer, estPerimee } from '../core/position';
-import { Tache, refuserTache, remettreAZero, tachesParDefaut, terminerTache, validerTache } from '../core/taches';
+import { ReglageJeu, reglageDuJeu } from '../core/reglagesJeux';
+import {
+  Tache, ajouterTache, changerMinutesTache, refuserTache, remettreAZero, supprimerTache, tachesParDefaut, terminerTache, validerTache,
+} from '../core/taches';
 import { INFO_TRANCHE, TrancheAge } from '../core/trancheAge';
 import * as ScreenTime from '../screentime';
 import { useEtat } from './EtatApp';
@@ -19,9 +22,22 @@ export type ReglagesJeu = {
   plafond: number | null;
   horaires: Horaires;
   positionActive: boolean;
+  /** Réglage de chaque jeu (par identifiant d'activité) : actif, minutes par partie. */
+  jeux: Record<string, ReglageJeu>;
+  /** Difficulté imposée (1, 2 ou 3) ; null = automatique (elle s'adapte aux réponses). */
+  difficulte: number | null;
+  /** Bonnes réponses exigées sur 5 pour gagner le temps ; 0 = au prorata des bonnes réponses. */
+  seuil: number;
 };
 
-const REGLAGES_INITIAUX: ReglagesJeu = { plafond: null, horaires: HORAIRES_PAR_DEFAUT, positionActive: false };
+const REGLAGES_INITIAUX: ReglagesJeu = {
+  plafond: null,
+  horaires: HORAIRES_PAR_DEFAUT,
+  positionActive: false,
+  jeux: {},
+  difficulte: null,
+  seuil: 0,
+};
 
 type TachesEnregistrees = { tranche: TrancheAge | null; jour: string; liste: Tache[] };
 
@@ -36,7 +52,10 @@ type Progression = {
   stats: Statistiques;
   position: DernierePosition | null;
 
+  /** Niveau de l'activité ; la difficulté est celle imposée par le parent s'il l'a choisie. */
   niveau(activite: string): Niveau;
+  /** Réglage du parent pour un jeu (actif, minutes par partie). */
+  reglageJeu(activite: string, cycle: number): ReglageJeu;
   dejaFaits(activite: string): string[];
   /** Après chaque réponse : la difficulté de l'activité s'adapte. */
   repondre(activite: string, exerciceId: string, juste: boolean): void;
@@ -47,6 +66,9 @@ type Progression = {
   terminerTache(id: string): void;
   validerTache(id: string): void;
   refuserTache(id: string): void;
+  ajouterTache(titre: string, minutes: number, emoji: string): void;
+  supprimerTache(id: string): void;
+  changerMinutesTache(id: string, minutes: number): void;
   modifierReglages(f: (r: ReglagesJeu) => ReglagesJeu): void;
   activerPosition(active: boolean): Promise<boolean>;
 };
@@ -96,7 +118,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
         Stockage.lirePosition(),
       ]);
       setBilan(bilanDuJour(b, Date.now()));
-      setReglages({ ...REGLAGES_INITIAUX, ...r, horaires: { ...HORAIRES_PAR_DEFAUT, ...r.horaires } });
+      setReglages({ ...REGLAGES_INITIAUX, ...r, horaires: { ...HORAIRES_PAR_DEFAUT, ...r.horaires }, jeux: { ...r.jeux } });
       setTachesEnr(t);
       setStats({ ...STATS_VIDES, ...s });
       setNiveaux(n);
@@ -166,7 +188,8 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
   const jour = cleJour(maintenant);
   useEffect(() => {
     if (!pret || !tranche) return;
-    if (tachesEnr.tranche !== tranche || tachesEnr.liste.length === 0) {
+    // Liste par défaut au premier lancement ou si l'âge change ; ensuite, c'est la liste du parent (même vide).
+    if (tachesEnr.tranche !== tranche) {
       const t = { tranche, jour, liste: tachesParDefaut(tranche) };
       setTachesEnr(t);
       Stockage.ecrireJeu(CLES_JEU.taches, t);
@@ -222,7 +245,11 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
     stats,
     position,
 
-    niveau: (a) => niveaux[a] ?? NIVEAU_INITIAL,
+    niveau: (a) => {
+      const n = niveaux[a] ?? NIVEAU_INITIAL;
+      return reglages.difficulte === null ? n : { ...n, difficulte: reglages.difficulte };
+    },
+    reglageJeu: (a, cycle) => reglageDuJeu(reglages.jeux, a, cycle),
     dejaFaits: (a) => faits[a] ?? [],
 
     repondre(activite, exerciceId, juste) {
@@ -287,6 +314,18 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
 
     refuserTache(id) {
       changerTaches(refuserTache(tachesEnr.liste, id));
+    },
+
+    ajouterTache(titre, minutes, emoji) {
+      changerTaches(ajouterTache(tachesEnr.liste, titre, minutes, emoji, `perso-${Date.now()}`));
+    },
+
+    supprimerTache(id) {
+      changerTaches(supprimerTache(tachesEnr.liste, id));
+    },
+
+    changerMinutesTache(id, minutes) {
+      changerTaches(changerMinutesTache(tachesEnr.liste, id, minutes));
     },
 
     modifierReglages,

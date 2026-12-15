@@ -70,3 +70,24 @@ export function refuserTache(taches: Tache[], id: string): Tache[] {
 export function remettreAZero(taches: Tache[]): Tache[] {
   return taches.map((t) => ({ ...t, etat: 'aFaire' }));
 }
+
+/** Emojis proposés pour une tâche ajoutée par le parent. */
+export const EMOJIS_TACHE: string[] = ['⭐', '🧹', '🛏️', '🍽️', '🧺', '📚', '🪴', '🐶', '🎒', '🧸'];
+
+/** Le parent ajoute une tâche (titre de 1 à 40 caractères, minutes de 1 à 60). Renvoie la liste inchangée si le titre est vide. */
+export function ajouterTache(taches: Tache[], titre: string, minutes: number, emoji: string, id: string): Tache[] {
+  const t = titre.trim().slice(0, 40);
+  if (!t) return taches;
+  const m = Math.max(1, Math.min(60, Math.round(minutes)));
+  return [...taches, { id, titre: t, emoji: emoji || '⭐', minutes: m, etat: 'aFaire' }];
+}
+
+export function supprimerTache(taches: Tache[], id: string): Tache[] {
+  return taches.filter((t) => t.id !== id);
+}
+
+/** Change les minutes d'une tâche (1 à 60). */
+export function changerMinutesTache(taches: Tache[], id: string, minutes: number): Tache[] {
+  const m = Math.max(1, Math.min(60, Math.round(minutes)));
+  return taches.map((t) => (t.id === id ? { ...t, minutes: m } : t));
+}

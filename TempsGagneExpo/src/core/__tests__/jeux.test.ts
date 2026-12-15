@@ -5,7 +5,8 @@ import {
   arreterSession, bilanDuJour, bilanVide, demarrerSession, finSession, gagner, resteMinutes, resteMs, utiliseMs,
 } from '../minutes';
 import { distanceMetres, doitEnregistrer, estPerimee, texteIlYA } from '../position';
-import { refuserTache, tachesParDefaut, terminerTache, validerTache } from '../taches';
+import { minutesGagnees, decalerMinutesJeu, minutesParDefaut, reglageDuJeu } from '../reglagesJeux';
+import { ajouterTache, changerMinutesTache, refuserTache, supprimerTache, tachesParDefaut, terminerTache, validerTache } from '../taches';
 import { TRANCHES, INFO_TRANCHE } from '../trancheAge';
 import { TOUS_LES_EXERCICES, activitesDuCycle, exercicesDuCycle } from '../../contenu';
 
@@ -124,6 +125,16 @@ describe('contenu pédagogique', () => {
     }
   });
 
+  test('chaque âge à partir de 6 ans a du français, des maths et de la culture (monde, histoire, géographie, sciences)', () => {
+    for (const cycle of [2, 3, 4]) {
+      const matieres = activitesDuCycle(cycle).map((a) => a.matiere);
+      expect({ cycle, francais: matieres.includes('Français') }).toEqual({ cycle, francais: true });
+      expect({ cycle, maths: matieres.includes('Mathématiques') }).toEqual({ cycle, maths: true });
+      const culture = matieres.filter((m) => /monde|Histoire|Géographie|Sciences/.test(m)).length;
+      expect({ cycle, culture: culture >= 1 }).toEqual({ cycle, culture: true });
+    }
+  });
+
   test('aucun sport ni exercice physique dans les défis', () => {
     const interdit = /sport|courir|cours autour|saute|sauts|pompes|squat|abdos|gainage|étirement/i;
     const textes = TOUS_LES_EXERCICES.map((e) => e.consigne);
@@ -142,6 +153,49 @@ describe('tâches', () => {
     expect(r.taches[0].etat).toBe('validee');
     expect(r.minutes).toBe(t[0].minutes);
     expect(validerTache(r.taches, id).minutes).toBe(0);
+  });
+});
+
+describe('tâches personnalisées par le parent', () => {
+  test('ajouter, changer le temps, supprimer', () => {
+    let t = tachesParDefaut('soleil');
+    const n = t.length;
+    expect(ajouterTache(t, '   ', 10, '⭐', 'x')).toHaveLength(n);
+    t = ajouterTache(t, ' Plier mon linge ', 90, '🧺', 'perso-1');
+    expect(t).toHaveLength(n + 1);
+    expect(t[n]).toEqual({ id: 'perso-1', titre: 'Plier mon linge', emoji: '🧺', minutes: 60, etat: 'aFaire' });
+    t = changerMinutesTache(t, 'perso-1', 0);
+    expect(t[n].minutes).toBe(1);
+    expect(supprimerTache(t, 'perso-1')).toHaveLength(n);
+  });
+});
+
+describe('réglages des jeux', () => {
+  test('minutes par défaut selon l’âge, réglage du parent', () => {
+    expect(minutesParDefaut(1)).toBe(5);
+    expect(minutesParDefaut(2)).toBe(10);
+    expect(minutesParDefaut(4)).toBe(15);
+    expect(reglageDuJeu(undefined, 'c2-calcul', 2)).toEqual({ actif: true, minutes: 10 });
+    expect(reglageDuJeu({ 'c2-calcul': { actif: false, minutes: 20 } }, 'c2-calcul', 2)).toEqual({ actif: false, minutes: 20 });
+    expect(reglageDuJeu({ 'c2-calcul': { actif: true, minutes: 0 } }, 'c2-calcul', 2).minutes).toBe(10);
+  });
+
+  test('réglette des minutes', () => {
+    expect(decalerMinutesJeu(10, 1)).toBe(15);
+    expect(decalerMinutesJeu(10, -1)).toBe(5);
+    expect(decalerMinutesJeu(1, -1)).toBe(1);
+    expect(decalerMinutesJeu(60, 1)).toBe(60);
+    expect(decalerMinutesJeu(7, 1)).toBe(10);
+  });
+
+  test('minutes gagnées : prorata, seuil, 3–5 ans', () => {
+    expect(minutesGagnees(10, 5, 5, false, 0)).toBe(10);
+    expect(minutesGagnees(10, 3, 5, false, 0)).toBe(6);
+    expect(minutesGagnees(10, 0, 5, false, 0)).toBe(0);
+    expect(minutesGagnees(10, 3, 5, false, 4)).toBe(0);
+    expect(minutesGagnees(10, 4, 5, false, 4)).toBe(10);
+    expect(minutesGagnees(5, 0, 5, true, 5)).toBe(5);
+    expect(minutesGagnees(10, 0, 0, false, 0)).toBe(0);
   });
 });
 

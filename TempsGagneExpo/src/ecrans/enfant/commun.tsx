@@ -22,10 +22,3 @@ export function EnteteEnfant() {
     />
   );
 }
-
-/** Minutes qu'une partie peut rapporter au plus (5 exercices). */
-export function minutesMaxPartie(minutesParExercice: number[]): number {
-  if (minutesParExercice.length === 0) return 0;
-  const tries = [...minutesParExercice].sort((a, b) => b - a);
-  return tries.slice(0, 5).reduce((s, m) => s + m, 0);
-}

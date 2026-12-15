@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Activite } from '../../core/exercices';
 import { texteDuree } from '../../core/texte';
 import { INFO_TRANCHE } from '../../core/trancheAge';
-import { TOUS_LES_EXERCICES, activitesDuCycle } from '../../contenu';
+import { activitesDuCycle } from '../../contenu';
 import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
 import { router } from 'expo-router';
@@ -11,14 +11,14 @@ import { MascotteVue } from '../../ui/Mascottes';
 import { CarteGrise } from '../../ui/Pate';
 import { Texte } from '../../ui/Texte';
 import { Couleurs, Polices, alpha } from '../../ui/theme';
-import { minutesMaxPartie } from './commun';
 
 /** L'île aux jeux : un chemin d'étapes, une étape par jeu ; la prochaine étape est mise en avant. */
 export function OngletIle({ jouer }: { jouer: (a: Activite) => void }) {
   const etat = useEtat();
   const prog = useProgression();
   const cycle = INFO_TRANCHE[etat.profil?.tranche ?? 'ile'].cycle;
-  const activites = activitesDuCycle(cycle);
+  // Seulement les jeux laissés actifs par le parent.
+  const activites = activitesDuCycle(cycle).filter((a) => prog.reglageJeu(a.id, a.cycle).actif);
   // Prochaine étape : le jeu le moins joué récemment.
   const prochaine = [...activites].sort((a, b) => prog.dejaFaits(a.id).length - prog.dejaFaits(b.id).length)[0];
 
@@ -41,6 +41,12 @@ export function OngletIle({ jouer }: { jouer: (a: Activite) => void }) {
           <Bouton titre="Parent : changer le mode nuit" variante="secondaire" onPress={() => router.push('/espace-parent?onglet=reglages')} />
         </CarteGrise>
       ) : null}
+      {activites.length === 0 ? (
+        <CarteGrise>
+          <Texte variante="corpsFort">Aucun jeu pour l'instant.</Texte>
+          <Texte variante="legende" couleur={Couleurs.texteSecondaire}>Ton parent peut en activer : cadenas, puis Réglages, puis Jeux.</Texte>
+        </CarteGrise>
+      ) : null}
       <View style={styles.mer}>
         <Texte style={[styles.deco, { top: 10, left: 14 }]} allowFontScaling={false}>⛵</Texte>
         <Texte style={[styles.deco, { bottom: 12, right: 16 }]} allowFontScaling={false}>🐚</Texte>
@@ -54,7 +60,7 @@ export function OngletIle({ jouer }: { jouer: (a: Activite) => void }) {
       </View>
 
       {activites.map((a) => {
-        const max = minutesMaxPartie(TOUS_LES_EXERCICES.filter((e) => e.activite === a.id).map((e) => e.minutes));
+        const max = prog.reglageJeu(a.id, a.cycle).minutes;
         const niveau = prog.niveau(a.id).difficulte;
         return (
           <Pressable

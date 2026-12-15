@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Activite } from '../../core/exercices';
 import { cleJour } from '../../core/minutes';
 import { INFO_TRANCHE } from '../../core/trancheAge';
-import { TOUS_LES_EXERCICES, activitesDuCycle } from '../../contenu';
+import { activitesDuCycle } from '../../contenu';
 import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
 import { Bouton } from '../../ui/Bouton';
@@ -13,7 +13,6 @@ import { Carte, CarteGrise } from '../../ui/Pate';
 import { Pastille } from '../../ui/Pastille';
 import { Texte } from '../../ui/Texte';
 import { Couleurs } from '../../ui/theme';
-import { minutesMaxPartie } from './commun';
 
 const COULEURS_DEFIS = [Couleurs.violet, Couleurs.bleuDefi, Couleurs.vertDefi];
 
@@ -22,11 +21,12 @@ export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) 
   const etat = useEtat();
   const prog = useProgression();
   const cycle = INFO_TRANCHE[etat.profil?.tranche ?? 'ile'].cycle;
-  const activites = activitesDuCycle(cycle);
+  // Seulement les jeux laissés actifs par le parent.
+  const activites = activitesDuCycle(cycle).filter((a) => prog.reglageJeu(a.id, a.cycle).actif);
   // Défis du jour : on décale la liste d'un cran chaque jour.
   const nombreJour = Number(cleJour(prog.maintenant).replace(/-/g, ''));
   const jour = Number.isFinite(nombreJour) ? nombreJour : 0;
-  const defis = activites.map((_, i) => activites[(i + jour) % activites.length]).slice(0, 3);
+  const defis = activites.length > 0 ? activites.map((_, i) => activites[(i + jour) % activites.length]).slice(0, 3) : [];
   const aFaire = prog.taches.filter((t) => t.etat === 'aFaire').length;
   const aValider = prog.taches.filter((t) => t.etat === 'aValider').length;
 
@@ -62,7 +62,7 @@ export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) 
               mascotte={a.mascotte}
               titre={a.titre}
               texte={a.texte}
-              minutes={minutesMaxPartie(TOUS_LES_EXERCICES.filter((e) => e.activite === a.id).map((e) => e.minutes))}
+              minutes={prog.reglageJeu(a.id, a.cycle).minutes}
               onPress={() => jouer(a)}
             />
           ))}

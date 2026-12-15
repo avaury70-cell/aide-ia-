@@ -25,6 +25,9 @@ import { Texte } from '../ui/Texte';
 import { Couleurs } from '../ui/theme';
 import { EtapeChoixApps } from './configuration/ConfigurationEnfant';
 import { NommerMascotte } from './NommerMascotte';
+import { Interrupteur, Reglette } from './parent/Commandes';
+import { ReglagesDesJeux } from './parent/ReglagesDesJeux';
+import { TachesParent } from './parent/TachesParent';
 
 /** Espace parent sur l'iPhone de l'enfant, protégé par le code parent. */
 export function EspaceParentEnfant() {
@@ -43,21 +46,6 @@ export function EspaceParentEnfant() {
 type Onglet = 'resume' | 'taches' | 'position' | 'reglages';
 const ORDRE: Onglet[] = ['resume', 'taches', 'position', 'reglages'];
 
-function Interrupteur({ valeur, onChange, libelle }: { valeur: boolean; onChange: (v: boolean) => void; libelle: string }) {
-  return (
-    <Switch
-      value={valeur}
-      onValueChange={onChange}
-      trackColor={{ true: Couleurs.violet, false: Couleurs.bordure }}
-      thumbColor={Couleurs.blanc}
-      ios_backgroundColor={Couleurs.bordure}
-      // Aperçu web : même rond blanc que sur iPhone.
-      {...({ activeThumbColor: Couleurs.blanc } as object)}
-      accessibilityLabel={libelle}
-    />
-  );
-}
-
 function Reglages() {
   const etat = useEtat();
   const prog = useProgression();
@@ -72,9 +60,9 @@ function Reglages() {
 
   const reinitialiser = () =>
     demander({
-      titre: 'Réinitialiser cet iPhone ?',
-      texte: 'Les apps ne seront plus en pause. Il faudra tout reconfigurer.',
-      confirmer: 'Réinitialiser',
+      titre: 'Revenir au choix parent / enfant ?',
+      texte: "Tout est effacé sur cet iPhone (profil, temps gagné, réglages) et les apps ne sont plus en pause. Tu pourras choisir à nouveau si c'est l'iPhone du parent ou de l'enfant.",
+      confirmer: 'Tout effacer et revenir',
       onConfirmer: async () => {
         await etat.reinitialiser();
         router.back();
@@ -150,36 +138,7 @@ function Reglages() {
         </>
       ) : null}
 
-      {onglet === 'taches' ? (
-        <>
-          <Texte variante="titre" accessibilityRole="header">
-            Tâches de la maison
-          </Texte>
-          <Texte couleur={Couleurs.texteSecondaire}>
-            Va vérifier en personne avec {profil?.prenom ?? 'ton enfant'}, puis valide. Les minutes sont ajoutées tout de suite.
-          </Texte>
-          {prog.taches.map((t) => (
-            <CarteGrise key={t.id}>
-              <View style={styles.ligne}>
-                <Texte allowFontScaling={false} style={{ fontSize: 30, lineHeight: 38 }}>{t.emoji}</Texte>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Texte variante="corpsFort">{t.titre}</Texte>
-                  <Texte variante="legende" couleur={Couleurs.texteSecondaire}>+ {texteDuree(t.minutes)}</Texte>
-                </View>
-              </View>
-              {t.etat === 'aFaire' ? <Pastille texte="Pas encore faite" /> : null}
-              {t.etat === 'validee' ? <Validation texte="Validée" /> : null}
-              {t.etat === 'aValider' ? (
-                <>
-                  <Pastille texte="À vérifier" couleur={Couleurs.peche} />
-                  <Bouton titre={`J'ai vérifié : valider (+ ${texteDuree(t.minutes)})`} onPress={() => prog.validerTache(t.id)} />
-                  <Bouton titre="Pas encore fini" variante="secondaire" onPress={() => prog.refuserTache(t.id)} />
-                </>
-              ) : null}
-            </CarteGrise>
-          ))}
-        </>
-      ) : null}
+      {onglet === 'taches' ? <TachesParent /> : null}
 
       {onglet === 'position' ? <OngletPosition /> : null}
 
@@ -229,6 +188,8 @@ function Reglages() {
             ) : null}
           </CarteGrise>
 
+          <ReglagesDesJeux />
+
           <TitreSection titre="Pause" />
           <CarteGrise>
             <LigneReglage icone="pause-circle" titre="Apps en pause" droite={<Interrupteur valeur={pause} onChange={etat.activerPause} libelle="Apps en pause" />} />
@@ -266,7 +227,15 @@ function Reglages() {
             ) : null}
           </CarteGrise>
 
-          <Bouton titre="Réinitialiser cet iPhone" variante="secondaire" onPress={reinitialiser} />
+          <TitreSection titre="Cet iPhone" />
+          <CarteGrise>
+            <LigneReglage
+              icone="swap-horizontal"
+              titre="Revenir au choix parent / enfant"
+              texte="Efface tout sur cet iPhone et recommence la configuration."
+              onPress={reinitialiser}
+            />
+          </CarteGrise>
         </>
       ) : null}
 
@@ -277,10 +246,12 @@ function Reglages() {
         {fenetre === 'apps' ? (
           <Fond parent>
             <EtapeChoixApps suivant={() => setFenetre(null)} titreBouton="Terminé" />
+            <Bouton titre="Fermer" variante="secondaire" onPress={() => setFenetre(null)} />
           </Fond>
         ) : fenetre === 'nom' ? (
           <Fond tranche={profil?.tranche === 'discussion' ? null : profil?.tranche} trancheBoutons={profil?.tranche ?? null}>
             <NommerMascotte surTermine={() => setFenetre(null)} />
+            <Bouton titre="Fermer sans changer" variante="secondaire" onPress={() => setFenetre(null)} />
           </Fond>
         ) : null}
       </Modal>
@@ -351,27 +322,6 @@ function OngletPosition() {
   );
 }
 
-function Reglette({ valeur, moins, plus, libelle }: { valeur: string; moins: () => void; plus: () => void; libelle: string }) {
-  return (
-    <View style={styles.reglette} accessible accessibilityLabel={`${libelle} : ${valeur}`} accessibilityRole="adjustable"
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'increment' ? plus() : moins())}
-    >
-      <BoutonRegle icone="remove" libelle={`Diminuer : ${libelle}`} onPress={moins} />
-      <Texte variante="titre" centre style={{ flex: 1 }}>{valeur}</Texte>
-      <BoutonRegle icone="add" libelle={`Augmenter : ${libelle}`} onPress={plus} />
-    </View>
-  );
-}
-
-function BoutonRegle({ icone, libelle, onPress }: { icone: string; libelle: string; onPress: () => void }) {
-  return (
-    <View style={styles.boutonRegle}>
-      <Bouton titre={icone === 'add' ? '+' : '−'} variante="secondaire" onPress={onPress} indice={libelle} />
-    </View>
-  );
-}
-
 function Info({ libelle, valeur }: { libelle: string; valeur: string }) {
   return (
     <View style={styles.info} accessible accessibilityLabel={`${libelle} : ${valeur}`}>
@@ -386,6 +336,4 @@ function Info({ libelle, valeur }: { libelle: string; valeur: string }) {
 const styles = StyleSheet.create({
   info: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  reglette: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  boutonRegle: { width: 72 },
 });

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Activite, Exercice, choisirExercices } from '../../core/exercices';
+import { minutesGagnees } from '../../core/reglagesJeux';
 import { texteDuree } from '../../core/texte';
 import { TOUS_LES_EXERCICES } from '../../contenu';
 import { useEtat } from '../../etat/EtatApp';
@@ -44,11 +45,16 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
     // 3–5 ans : aucune erreur n'est punie, chaque exercice terminé rapporte ses minutes.
     const gagne = juste || bienveillant;
     const nb = bonnes + (gagne ? 1 : 0);
-    const mn = minutes + (gagne ? exercice.minutes : 0);
     setBonnes(nb);
+    if (index + 1 < exercices.length) {
+      setIndex(index + 1);
+      return;
+    }
+    // Les minutes de la partie sont celles choisies par le parent pour ce jeu (au prorata ou avec un seuil).
+    const reglage = prog.reglageJeu(activite.id, activite.cycle);
+    const mn = minutesGagnees(reglage.minutes, nb, exercices.length, bienveillant, prog.reglages.seuil);
     setMinutes(mn);
-    if (index + 1 < exercices.length) setIndex(index + 1);
-    else setAjoutees(prog.finirPartie(mn, nb));
+    setAjoutees(prog.finirPartie(mn, nb));
   };
 
   const rejouer = () => {
@@ -99,8 +105,8 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
 
       {fini ? (
         <View style={styles.bravo}>
- <View style={{ alignItems: 'center' }}>
-          <MascotteVue mascotte="marmotte" pose="bravo" nomMarmotte={etat.profil ? nomMarmotteDuProfil(etat.profil) : undefined} taille={150} />
+          <View style={{ alignItems: 'center' }}>
+            <MascotteVue mascotte="marmotte" pose="bravo" nomMarmotte={etat.profil ? nomMarmotteDuProfil(etat.profil) : undefined} taille={150} />
           </View>
           <Texte variante="grandTitre" centre>
             {bonnes === exercices.length ? 'Parfait !' : bonnes > 0 ? 'Bien joué !' : 'Tu progresses !'}
@@ -113,6 +119,11 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
               + {texteDuree(ajoutees ?? 0)}
             </Texte>
           </View>
+          {ajoutees === 0 && minutes === 0 && prog.reglages.seuil > 0 && !bienveillant ? (
+            <Texte centre variante="corpsFort">
+              Il faut {Math.min(prog.reglages.seuil, exercices.length)} bonnes réponses sur {exercices.length} pour gagner du temps. Tu vas y arriver !
+            </Texte>
+          ) : null}
           {ajoutees === 0 && minutes > 0 ? (
             <Texte centre variante="corpsFort">Tu as déjà gagné tout ton temps pour aujourd'hui. Reviens demain !</Texte>
           ) : null}

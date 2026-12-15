@@ -62,6 +62,9 @@ L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC)
 | Navigation | Espace enfant à 5 onglets en bas (Accueil, Île aux jeux, Temps avec le cercle, Tâches, Moi) ; espace parent sur l'iPhone de l'enfant à 4 onglets (Résumé, Tâches, Position, Réglages) ; onglets faits main (`BarreOnglets`), pas de navigation à onglets d'Expo Router |
 | Contenu | `src/contenu/cycle1.ts`…`cycle4.ts` : même forme que les JSON prévus, mais en TypeScript pour que Snack les charge sans réglage |
 | Minutes | `src/core/minutes.ts` : gagnées jusqu'au plafond (réglable par le parent, 15 min à 4 h), utilisées par sessions (les apps s'ouvrent), remise à zéro chaque jour. En mode démo, la fin de session n'est contrôlée que si l'app est ouverte ; le vrai blocage à la fin du temps (DeviceActivity) est à faire avec le development build |
+| Réglages des jeux (15/12/2026) | `src/core/reglagesJeux.ts` : pour chaque jeu, le parent choisit actif / caché et les minutes d'une partie réussie (par défaut 5 / 10 / 10 / 15 min selon le cycle, de 1 min à 1 h). Difficulté automatique ou imposée (facile, moyen, difficile). Récompense au prorata des bonnes réponses, ou « tout ou rien » avec un seuil (3, 4 ou 5 sur 5). Les 3–5 ans gagnent toujours tout. Le champ `minutes` de chaque exercice ne sert plus à la récompense. |
+| Tâches personnalisées (15/12/2026) | Le parent ajoute (titre + image + minutes), supprime et change le temps des tâches (onglet Tâches, « Modifier »). La liste par défaut ne revient que si l'âge change. |
+| Retour en arrière (15/12/2026) | Chaque écran a un retour : choix parent / enfant depuis la configuration (bienvenue), l'accueil parent (flèche en haut) et l'espace parent de l'enfant (Réglages › Cet iPhone, efface tout) ; les fenêtres ont un bouton Fermer. |
 | Mode nuit | `src/core/horaires.ts` : par défaut 20 h 30 → 7 h, réglable par pas de 15 min ; tout reste en pause et les jeux dorment |
 | Localisation | Niveau « dernière position » : carte avec la dernière position + zones (arrivée école, départ maison). Désactivé par défaut ; données chiffrées ; seule la dernière position est gardée, historique effacé après 24 h ; l'enfant voit « Tes parents voient où tu es ». **Fait (15/12/2026)** : `expo-location`, mise à jour seulement après un déplacement de 200 m (pas de suivi permanent), stockée dans le trousseau, lisible dans l'espace parent de l'iPhone de l'enfant, bouton « Ouvrir dans Plans » (aucun service de carte tiers). Reste : mises à jour app fermée (development build) et affichage sur l'iPhone du parent (synchronisation, étape 6). Les zones (école, maison) restent à faire. |
 
@@ -142,9 +145,9 @@ Une partie = 5 exercices ; chaque bonne réponse du premier coup rapporte ses mi
 Jeu des ombres : l'emoji est affiché en silhouette (texte transparent + ombre) ; rendu à vérifier sur iPhone.
 
 - 3–5 ans (images, 3 choix max, aucune erreur punie) : trier les couleurs, jeu des ombres, paires d'images, compter jusqu'à 10 avec la marmotte, histoire en images.
-- 6–8 ans : phrase mystère, dictée (l'app lit), marché aux fruits, memory des compléments à 10, chasse aux lettres.
-- 9–11 ans : quiz chrono (tables), mot mystère, fractions-pizza, conjugaison avec Lumi, 10 pages de lecture (validées par le parent).
-- 12–14 ans : vrai ou fake ?, énigmes de maths, budget de poche, le bon mot, le bon argument, projet perso (validé par le parent).
+- 6–8 ans (niveau relevé le 15/12/2026, jugé trop enfantin) : calcul mental chrono (doubles, moitiés, tables), grammaire, problèmes (monnaie, heures, mesures), conjugaison, Questionner le monde, dictée de mots fréquents, memory des calculs, ranger des nombres et des mesures.
+- 9–11 ans : quiz chrono (tables), mot mystère, fractions-pizza, conjugaison, grammaire, calcul expert (décimaux, divisions, conversions), histoire, géographie, sciences ; 10 pages de lecture (validées par le parent).
+- 12–14 ans : vrai ou fake ?, énigmes de maths (dont Pythagore, équations, probabilités), budget de poche, le bon mot, le bon argument, histoire, géographie, sciences ; projet perso (validé par le parent).
 
 ## Charte
 
@@ -181,7 +184,7 @@ Jeu des ombres : l'emoji est affiché en silhouette (texte transparent + ombre) 
 4. ✅ Moteur d'exercices + contenu des 4 cycles (à relire par un enseignant), île aux jeux (commune aux 4 âges pour l'instant).
 5. Les 3 autres interfaces.
 6. Espace parent, synchronisation, notifications, alertes, localisation.
-7. 🟡 Tâches maison validées en personne : faites sur l'iPhone de l'enfant (le parent valide avec son code) ; reste : tâches personnalisées par le parent.
+7. ✅ Tâches maison validées en personne : faites sur l'iPhone de l'enfant (le parent valide avec son code), tâches personnalisées par le parent (ajout, suppression, minutes).
 8. Abonnement, essai, paywall.
 9. Tests, accessibilité, textes App Store, étiquette de confidentialité.
 

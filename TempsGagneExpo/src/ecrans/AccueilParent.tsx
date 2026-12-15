@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEtat } from '../etat/EtatApp';
 import { Bouton } from '../ui/Bouton';
 import { useConfirmation } from '../ui/Confirmation';
-import { BarreOnglets, CarteVive, EnteteProfil, LigneReglage, PageVive, TitreSection } from '../ui/PageVive';
+import { BarreOnglets, BoutonRond, CarteVive, EnteteProfil, LigneReglage, PageVive, TitreSection } from '../ui/PageVive';
 import { CarteGrise } from '../ui/Pate';
 import { Texte } from '../ui/Texte';
 import { Couleurs } from '../ui/theme';
@@ -14,13 +14,25 @@ import { Couleurs } from '../ui/theme';
 export function AccueilParent() {
   const etat = useEtat();
   const [confirmation, demander] = useConfirmation();
+  const revenirAuChoix = () =>
+    demander({
+      titre: 'Revenir au choix parent / enfant ?',
+      texte: 'Tu pourras choisir à nouveau si cet iPhone est le tien ou celui de ton enfant.',
+      confirmer: 'Revenir au choix',
+      onConfirmer: () => etat.reinitialiser(),
+    });
   const surIPhoneEnfant = (titre: string, texte: string) => demander({ titre, texte, confirmer: "D'accord", annuler: null, onConfirmer: () => {} });
 
   return (
     <PageVive
       entete={
         <>
-          <EnteteProfil mascotte="lumi" titre="Bienvenue !" sousTitre="Espace parent" />
+          <EnteteProfil
+            mascotte="lumi"
+            titre="Bienvenue !"
+            sousTitre="Espace parent"
+            droite={<BoutonRond icone="arrow-back" libelle="Revenir au choix parent / enfant" onPress={revenirAuChoix} />}
+          />
           <CarteVive>
             <Texte variante="sousTitre" couleur={Couleurs.blanc}>
               Aucun enfant relié pour l'instant
@@ -72,13 +84,7 @@ export function AccueilParent() {
       </CarteGrise>
 
       <Bouton titre="Voir la charte et la bande" variante="secondaire" onPress={() => router.push('/charte')} />
-      <Bouton
-        titre="Ce n'est pas mon iPhone"
-        variante="secondaire"
-        onPress={() =>
-          demander({ titre: 'Revenir au choix de l’iPhone ?', confirmer: 'Revenir au choix', onConfirmer: () => etat.reinitialiser() })
-        }
-      />
+      <Bouton titre="Revenir au choix parent / enfant" variante="secondaire" onPress={revenirAuChoix} />
       {confirmation}
     </PageVive>
   );
