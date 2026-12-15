@@ -184,25 +184,18 @@ final class StockagePartageTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dossier) }
         let stockage = StockagePartage(dossier: dossier)
 
-        XCTAssertNil(stockage.lire(ModeAppareil.self, cle: CleStockage.mode))
-        try stockage.ecrire(ModeAppareil.enfant, cle: CleStockage.mode)
-        XCTAssertEqual(stockage.lire(ModeAppareil.self, cle: CleStockage.mode), .enfant)
-        stockage.supprimer(cle: CleStockage.mode)
-        XCTAssertNil(stockage.lire(ModeAppareil.self, cle: CleStockage.mode))
+        XCTAssertNil(stockage.lire(ModeAppareil.self, cle: CleStockage.configuration))
+        try stockage.ecrire(ModeAppareil.enfant, cle: CleStockage.configuration)
+        XCTAssertEqual(stockage.lire(ModeAppareil.self, cle: CleStockage.configuration), .enfant)
+        stockage.supprimer(cle: CleStockage.configuration)
+        XCTAssertNil(stockage.lire(ModeAppareil.self, cle: CleStockage.configuration))
     }
 
     func testJournalLimiteA200() {
         let dossier = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dossier) }
         let stockage = StockagePartage(dossier: dossier)
-        for _ in 0..<205 { stockage.noter(EvenementPause(genre: .demandeGagnerDuTemps)) }
-        XCTAssertEqual(stockage.lire([EvenementPause].self, cle: CleStockage.journalPause)?.count, 200)
-    }
-}
-
-private extension Result {
-    var erreur: Failure? {
-        if case .failure(let e) = self { return e }
-        return nil
+        for _ in 0..<205 { stockage.noter(EvenementJournal(genre: .demandeGagnerDuTemps)) }
+        XCTAssertEqual(stockage.journal().count, 200)
     }
 }

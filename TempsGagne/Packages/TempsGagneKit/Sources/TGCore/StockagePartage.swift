@@ -1,7 +1,7 @@
 import Foundation
 
 /// Mode choisi au premier lancement.
-public enum ModeAppareil: String, Codable, Sendable {
+public enum ModeAppareil: String, Codable, Sendable, CaseIterable {
     /// « Je suis le parent »
     case parent
     /// « C'est le téléphone de mon enfant »
@@ -50,17 +50,30 @@ public struct StockagePartage: Sendable {
 
 /// Clés des fichiers partagés.
 public enum CleStockage {
-    public static let mode = "mode"
-    public static let journalPause = "journal-pause"
+    public static let configuration = "configuration"
+    public static let selectionApps = "selection-apps"
+    public static let verrouCodeParent = "verrou-code-parent"
+    public static let journal = "journal"
 }
 
-/// Événement noté par les extensions, relu par l'app (puis synchronisé vers le parent à l'étape 6).
-public struct EvenementPause: Codable, Equatable, Sendable {
+/// Événement noté par l'app ou les extensions, affiché dans le journal du parent
+/// (synchronisé vers le téléphone du parent à l'étape 6).
+public struct EvenementJournal: Codable, Equatable, Sendable {
     public enum Genre: String, Codable, Sendable {
         /// L'enfant a touché « Gagner du temps » sur l'écran de pause.
         case demandeGagnerDuTemps
         /// L'enfant a fermé l'écran de pause.
         case fermeturePause
+        /// L'autorisation Screen Time a disparu : le blocage ne fonctionne plus.
+        case autorisationPerdue
+        /// L'autorisation est revenue.
+        case autorisationRetrouvee
+        /// Le parent a mis les apps en pause ou modifié la liste.
+        case pauseActivee
+        /// Le parent a suspendu la pause depuis l'espace parent.
+        case pauseSuspendue
+        /// Mauvais code parent saisi plusieurs fois.
+        case codeParentBloque
     }
 
     public let genre: Genre
@@ -73,11 +86,15 @@ public struct EvenementPause: Codable, Equatable, Sendable {
 }
 
 public extension StockagePartage {
-    /// Ajoute un événement au journal de la pause (les 200 derniers sont gardés).
-    func noter(_ evenement: EvenementPause) {
-        var journal = lire([EvenementPause].self, cle: CleStockage.journalPause) ?? []
+    /// Ajoute un événement au journal (les 200 derniers sont gardés).
+    func noter(_ evenement: EvenementJournal) {
+        var journal = lire([EvenementJournal].self, cle: CleStockage.journal) ?? []
         journal.append(evenement)
-        try? ecrire(Array(journal.suffix(200)), cle: CleStockage.journalPause)
+        try? ecrire(Array(journal.suffix(200)), cle: CleStockage.journal)
+    }
+
+    func journal() -> [EvenementJournal] {
+        lire([EvenementJournal].self, cle: CleStockage.journal) ?? []
     }
 }
 

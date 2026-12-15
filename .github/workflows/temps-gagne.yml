@@ -34,6 +34,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Version de Xcode
         run: xcodebuild -version
+      - name: Disponibilité des API Screen Time dans le SDK
+        run: |
+          sdk=$(xcrun --sdk iphoneos --show-sdk-path)
+          for f in ManagedSettings FamilyControls DeviceActivity; do
+            find "$sdk/System/Library/Frameworks/$f.framework" -name "arm64e-apple-ios.swiftinterface" -o -name "arm64-apple-ios.swiftinterface" | head -1
+          done > interfaces.txt
+          for motcle in openParentalControlsApp denyAppRemoval requireAutomaticDateAndTime; do
+            ligne=$(cat interfaces.txt | xargs grep -h -B3 "$motcle" | grep -E "@available|case |var " | tr -s ' ' | tr '\n' ' ' | head -c 400)
+            echo "::notice title=SDK $motcle::$ligne"
+          done
       - name: Projet Xcode à jour avec project.yml
         continue-on-error: true
         run: |

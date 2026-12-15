@@ -25,10 +25,10 @@ final class ActionPause: ShieldActionDelegate {
     private func traiter(_ action: ShieldAction, _ terminer: @escaping (ShieldActionResponse) -> Void) {
         switch action {
         case .primaryButtonPressed:
-            stockage.noter(EvenementPause(genre: .demandeGagnerDuTemps))
+            stockage.noter(EvenementJournal(genre: .demandeGagnerDuTemps))
             envoyerNotificationDefis { terminer(.close) }
         case .secondaryButtonPressed:
-            stockage.noter(EvenementPause(genre: .fermeturePause))
+            stockage.noter(EvenementJournal(genre: .fermeturePause))
             terminer(.close)
         @unknown default:
             terminer(.close)
