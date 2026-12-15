@@ -22,6 +22,8 @@ jobs:
       - run: npm ci
       - name: Confidentialité (pas de caméra, micro, pub, traceur)
         run: npm run verifier
+      - name: Compatibilité Expo Snack
+        run: npm run verifier:snack
       - name: Typage TypeScript
         run: npm run typecheck
       - name: Tests

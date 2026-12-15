@@ -20,7 +20,7 @@ export const Couleurs = {
   discussionBas: '#1A1433',
   discussionAccentDebut: '#8B6BFF',
   discussionAccentFin: '#FF8FB8',
-} as const;
+};
 
 /** Charte « orange » des écrans d'abonnement. */
 export const CouleursAbonnement = {
@@ -29,7 +29,7 @@ export const CouleursAbonnement = {
   jaune: '#FFB21E',
   bleuNuit: '#1E2A4A',
   fond: '#FFFFFF',
-} as const;
+};
 
 export const Formes = {
   rayonPetit: 22,
@@ -41,10 +41,10 @@ export const Formes = {
   hauteurBoutonPetits: 60,
   /** Hauteur minimale des boutons ailleurs (au-dessus des 44 pt recommandés par Apple). */
   hauteurBoutonStandard: 52,
-} as const;
+};
 
 /** Seuils de contraste WCAG niveau AA. */
-export const ContrasteAA = { texte: 4.5, grandTexte: 3 } as const;
+export const ContrasteAA = { texte: 4.5, grandTexte: 3 };
 
 export function rvb(hex: string): [number, number, number] {
   const h = hex.replace('#', '').trim();

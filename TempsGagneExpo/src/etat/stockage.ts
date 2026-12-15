@@ -11,7 +11,7 @@ const CLES = {
   journal: 'tg.journal',
   selection: 'tg.selection',
   codeParent: 'tg.code-parent',
-} as const;
+};
 
 async function lire<T>(cle: string, defaut: T): Promise<T> {
   try {

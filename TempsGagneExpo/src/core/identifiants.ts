@@ -4,4 +4,4 @@ export const Identifiants = {
   appGroup: 'group.fr.tempsgagne.shared',
   conteneurCloudKit: 'iCloud.fr.tempsgagne',
   schema: 'tempsgagne',
-} as const;
+};

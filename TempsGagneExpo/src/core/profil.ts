@@ -1,6 +1,6 @@
 import { estLettre, longueur, majusculeInitiale, nettoyerEspaces } from './texte';
 import { NomMarmotte, nomMarmotteAffiche, Resultat } from './nomMarmotte';
-import { TrancheAge, trancheDepuisAge } from './trancheAge';
+import { AGE_MAX, AGE_MIN, TrancheAge, estAgeValide, estTrancheValide, trancheDepuisAge } from './trancheAge';
 
 /** Ce que l'app sait de l'enfant : son prénom et son âge, rien d'autre (et, plus tard, sa position si le parent l'active). */
 export type ProfilEnfant = {
@@ -12,7 +12,7 @@ export type ProfilEnfant = {
   nomMarmotte: NomMarmotte | null;
 };
 
-export const AGES_POSSIBLES = Array.from({ length: 12 }, (_, i) => i + 3);
+export const AGES_POSSIBLES: number[] = Array.from({ length: AGE_MAX - AGE_MIN + 1 }, (_, i) => i + AGE_MIN);
 export const LONGUEUR_PRENOM_MAX = 20;
 
 export function nouveauProfil(prenom: string, age: number, tranche?: TrancheAge, id = identifiant()): ProfilEnfant {
@@ -23,6 +23,14 @@ export function nouveauProfil(prenom: string, age: number, tranche?: TrancheAge,
     tranche: tranche ?? trancheDepuisAge(age) ?? (age < 3 ? 'cabane' : 'discussion'),
     nomMarmotte: null,
   };
+}
+
+/**
+ * Vérifie un profil (par exemple relu depuis le téléphone) : prénom non vide,
+ * âge entre 3 et 14 ans, tranche connue.
+ */
+export function profilValide(profil: ProfilEnfant): boolean {
+  return typeof profil.prenom === 'string' && profil.prenom.length > 0 && estAgeValide(profil.age) && estTrancheValide(profil.tranche);
 }
 
 export function nomMarmotteDuProfil(profil: ProfilEnfant): string {
@@ -80,8 +88,9 @@ export const CONFIGURATION_INITIALE: ConfigurationAppareil = {
 
 // ——— Étapes de configuration de l'iPhone de l'enfant ———
 
-export const ETAPES_CONFIGURATION = ['bienvenue', 'profil', 'autorisation', 'codeParent', 'choixApps', 'nomMascotte', 'termine'] as const;
-export type EtapeConfiguration = (typeof ETAPES_CONFIGURATION)[number];
+export type EtapeConfiguration = 'bienvenue' | 'profil' | 'autorisation' | 'codeParent' | 'choixApps' | 'nomMascotte' | 'termine';
+
+export const ETAPES_CONFIGURATION: EtapeConfiguration[] = ['bienvenue', 'profil', 'autorisation', 'codeParent', 'choixApps', 'nomMascotte', 'termine'];
 
 /** Étapes numérotées pour la barre de progression (« Étape 2 sur 5 »). */
 export const ETAPES_NUMEROTEES: EtapeConfiguration[] = ['profil', 'autorisation', 'codeParent', 'choixApps', 'nomMascotte'];

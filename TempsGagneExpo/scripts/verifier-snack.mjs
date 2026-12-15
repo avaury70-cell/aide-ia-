@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+// Vérifie que le code reste compatible avec Expo Snack (règle du projet) :
+//  1. pas de syntaxes TypeScript à risque (types de nombres précis, as const, satisfies, enum,
+//     readonly, override, accessor, décorateurs) ;
+//  2. chaque fichier passe dans le même transformateur que Snack (@react-native/babel-preset 0.75).
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const babel = require('@babel/core');
+const racine = new URL('..', import.meta.url).pathname;
+
+const INTERDITS = [
+  [/:\s*-?\d+(\.\d+)?\s*\|\s*-?\d+/, 'type de nombres précis (utiliser number + vérification)'],
+  [/\|\s*-?\d+(\.\d+)?\s*[;,)>\]]/, 'type de nombres précis (utiliser number + vérification)'],
+  [/\bas const\b/, '« as const »'],
+  [/\bsatisfies\b/, '« satisfies »'],
+  [/\b(const\s+)?enum\s+[A-Z]/, '« enum »'],
+  [/\breadonly\b/, '« readonly »'],
+  [/^\s*(public |private |protected )?override\b/m, '« override »'],
+  [/\baccessor\s+\w/, '« accessor »'],
+  [/^\s*@[A-Za-z]\w*(\(|\s*$)/m, 'décorateur'],
+];
+
+function fichiers(dossier) {
+  return readdirSync(dossier).flatMap((nom) => {
+    const chemin = join(dossier, nom);
+    if (statSync(chemin).isDirectory()) return nom === '__tests__' ? [] : fichiers(chemin);
+    return /\.tsx?$/.test(nom) ? [chemin] : [];
+  });
+}
+
+const erreurs = [];
+const sources = fichiers(join(racine, 'src'));
+for (const fichier of sources) {
+  const nom = relative(racine, fichier);
+  const lignes = readFileSync(fichier, 'utf8').split('\n');
+  lignes.forEach((ligne, i) => {
+    const code = ligne.replace(/\/\/.*$/, '').replace(/'[^']*'|"[^"]*"|`[^`]*`/g, "''");
+    if (/^\s*\*|^\s*\/\*/.test(code)) return; // commentaires de documentation
+    for (const [motif, quoi] of INTERDITS) {
+      if (motif.test(code)) erreurs.push(`${nom}:${i + 1} ${quoi} → ${ligne.trim()}`);
+    }
+  });
+  try {
+    babel.transformSync(lignes.join('\n'), {
+      filename: nom.replace(/^src\//, ''),
+      presets: ['@react-native/babel-preset'],
+      babelrc: false,
+      configFile: false,
+    });
+  } catch (e) {
+    erreurs.push(`${nom} : refusé par le transformateur de Snack → ${e.message.split('\n')[0]}`);
+  }
+}
+
+if (erreurs.length) {
+  console.error('❌ Code incompatible avec Expo Snack :');
+  for (const e of erreurs) console.error(`  - ${e}`);
+  process.exit(1);
+}
+console.log(`✅ Compatible Snack : ${sources.length} fichiers vérifiés.`);

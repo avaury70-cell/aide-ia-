@@ -1,7 +1,7 @@
 /** Les 4 tranches d'âge. Chacune a sa propre interface côté enfant. */
 export type TrancheAge = 'cabane' | 'ile' | 'soleil' | 'discussion';
 
-export const TRANCHES: readonly TrancheAge[] = ['cabane', 'ile', 'soleil', 'discussion'];
+export const TRANCHES: TrancheAge[] = ['cabane', 'ile', 'soleil', 'discussion'];
 
 export type Classe =
   | 'PS' | 'MS' | 'GS'
@@ -11,7 +11,8 @@ export type Classe =
 
 type InfoTranche = {
   ages: [number, number];
-  cycle: 1 | 2 | 3 | 4;
+  /** Cycle de l'Éducation nationale : 1, 2, 3 ou 4 (voir estCycleValide). */
+  cycle: number;
   classes: Classe[];
   nomInterface: string;
   /** Plafond par défaut des minutes gagnables par jour (modifiable par le parent). */
@@ -26,6 +27,26 @@ export const INFO_TRANCHE: Record<TrancheAge, InfoTranche> = {
   soleil: { ages: [9, 11], cycle: 3, classes: ['CM1', 'CM2', '6e'], nomInterface: 'Le soleil', plafondParDefautMinutes: 90, nomMarmotteParDefaut: 'Chrono' },
   discussion: { ages: [12, 14], cycle: 4, classes: ['5e', '4e', '3e'], nomInterface: 'La discussion', plafondParDefautMinutes: 120, nomMarmotteParDefaut: 'Zeph' },
 };
+
+// ——— Vérifications à l'exécution (remplacent les types de nombres précis) ———
+
+export const AGE_MIN = 3;
+export const AGE_MAX = 14;
+
+/** Le cycle doit être 1, 2, 3 ou 4. */
+export function estCycleValide(cycle: number): boolean {
+  return Number.isInteger(cycle) && cycle >= 1 && cycle <= 4;
+}
+
+/** L'âge doit être un nombre entier entre 3 et 14 ans. */
+export function estAgeValide(age: number): boolean {
+  return Number.isInteger(age) && age >= AGE_MIN && age <= AGE_MAX;
+}
+
+/** Vrai si le texte est une des 4 tranches (utile pour relire des données enregistrées). */
+export function estTrancheValide(t: string): boolean {
+  return TRANCHES.indexOf(t as TrancheAge) !== -1;
+}
 
 /** Tranche correspondant à un âge, ou `null` hors de l'app (moins de 3 ans, plus de 14 ans). */
 export function trancheDepuisAge(age: number): TrancheAge | null {

@@ -2,6 +2,7 @@ import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, 
 import { CodeParent, ResultatEssai, VerrouCode, VERROU_INITIAL, attenteRestante, essayerCode } from '../core/codeParent';
 import { EvenementJournal, GenreEvenement, ajouterEvenement } from '../core/journal';
 import { NomMarmotte } from '../core/nomMarmotte';
+import { AGE_MAX, AGE_MIN, estAgeValide } from '../core/trancheAge';
 import { CONFIGURATION_INITIALE, ConfigurationAppareil, ModeAppareil, ProfilEnfant, nouveauProfil } from '../core/profil';
 import { ResumeSelection, SELECTION_VIDE } from '../core/selection';
 import { TrancheAge } from '../core/trancheAge';
@@ -130,11 +131,14 @@ export function FournisseurEtat({ children }: { children: ReactNode }) {
       setCodeParentExiste(false);
     },
 
-    enregistrerProfil: (prenom, age, tranche) =>
-      modifier((c) => ({
+    enregistrerProfil: (prenom, age, tranche) => {
+      // L'écran ne propose que 3 à 14 ans ; on refuse tout autre âge par sécurité.
+      if (!estAgeValide(age)) throw new Error(`Âge impossible : ${age} (de ${AGE_MIN} à ${AGE_MAX} ans).`);
+      return modifier((c) => ({
         ...c,
         enfant: c.enfant ? { ...c.enfant, prenom, age, tranche } : nouveauProfil(prenom, age, tranche),
-      })),
+      }));
+    },
 
     enregistrerNomMarmotte: (nom) => modifier((c) => (c.enfant ? { ...c, enfant: { ...c.enfant, nomMarmotte: nom } } : c)),
 

@@ -137,3 +137,37 @@ describe('durées', () => {
     expect([0, 30, 60, 90, 125, -5].map(texteDuree)).toEqual(['0 min', '30 min', '1 h', '1 h 30', '2 h 5', '0 min']);
   });
 });
+
+import { AGE_MAX, AGE_MIN, estAgeValide, estCycleValide, estTrancheValide } from '../trancheAge';
+import { nouveauProfil, profilValide } from '../profil';
+
+describe('vérifications à l’exécution', () => {
+  test('chaque tranche a un cycle entre 1 et 4, dans l’ordre', () => {
+    TRANCHES.forEach((t, i) => {
+      expect(estCycleValide(INFO_TRANCHE[t].cycle)).toBe(true);
+      expect(INFO_TRANCHE[t].cycle).toBe(i + 1);
+    });
+    expect(estCycleValide(0)).toBe(false);
+    expect(estCycleValide(5)).toBe(false);
+    expect(estCycleValide(2.5)).toBe(false);
+  });
+
+  test('âge entre 3 et 14 ans, nombre entier', () => {
+    expect(AGE_MIN).toBe(3);
+    expect(AGE_MAX).toBe(14);
+    expect(estAgeValide(3)).toBe(true);
+    expect(estAgeValide(14)).toBe(true);
+    expect(estAgeValide(2)).toBe(false);
+    expect(estAgeValide(15)).toBe(false);
+    expect(estAgeValide(7.5)).toBe(false);
+    expect(estAgeValide(NaN)).toBe(false);
+  });
+
+  test('tranche et profil', () => {
+    expect(estTrancheValide('ile')).toBe(true);
+    expect(estTrancheValide('plage')).toBe(false);
+    expect(profilValide(nouveauProfil('Léo', 7))).toBe(true);
+    expect(profilValide({ ...nouveauProfil('Léo', 7), age: 20 })).toBe(false);
+    expect(profilValide({ ...nouveauProfil('Léo', 7), prenom: '' })).toBe(false);
+  });
+});

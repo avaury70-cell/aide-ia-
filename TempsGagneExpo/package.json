@@ -27,6 +27,7 @@
     "react-native-svg": "15.16.0"
   },
   "devDependencies": {
+    "@react-native/babel-preset": "^0.75.4",
     "@react-native/jest-preset": "^0.88.2",
     "@types/jest": "^29.5.14",
     "@types/react": "~19.3.0",
@@ -39,7 +40,8 @@
     "start:tunnel": "expo start --tunnel",
     "test": "jest",
     "typecheck": "tsc --noEmit",
-    "verifier": "node scripts/verifier-confidentialite.mjs"
+    "verifier": "node scripts/verifier-confidentialite.mjs",
+    "verifier:snack": "node scripts/verifier-snack.mjs"
   },
   "private": true,
   "jest": {

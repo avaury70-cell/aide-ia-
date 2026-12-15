@@ -23,6 +23,17 @@ Lire aussi `AGENTS.md` (règles Expo : Expo Router dans `src/app`, `npx expo ins
 - Les tâches de la maison sont validées en personne par le parent (pas de photo).
 - `npm run verifier` (`scripts/verifier-confidentialite.mjs`) vérifie ces règles à chaque envoi (CI).
 
+## TypeScript simple, compatible Expo Snack (règle du 15/12/2026)
+
+L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC). Donc :
+- pas de types de nombres précis (`1 | 2 | 3`) → `number` + commentaire + fonction de vérification
+  (ex. `estCycleValide`, `estAgeValide` dans `src/core/trancheAge.ts`) ;
+- pas de `as const`, `satisfies`, `enum` / `const enum`, `readonly`, `override`, `accessor`, décorateurs ;
+- les types qui listent des textes (`'parent' | 'enfant'`) sont permis ;
+- pas de `react-native-reanimated` (animations avec `Animated` de React Native) ;
+- `npm run verifier:snack` contrôle tout ça (CI), y compris le passage dans le transformateur de Snack ;
+- `node scripts/lien-snack.mjs` fabrique le lien Snack (après avoir poussé sur GitHub).
+
 ## Décisions prises
 
 | Sujet | Décision |
@@ -147,5 +158,5 @@ Difficulté : monte après 3 réussites, baisse après 2 échecs. Au moins 30 ex
 
 - Installer : `npm install`
 - Lancer (Expo Go) : `npx expo start` (ou `npm run start:tunnel` si le téléphone n'est pas sur le même Wi-Fi)
-- Tests : `npm test` — Typage : `npm run typecheck` — Règles : `npm run verifier`
+- Tests : `npm test` — Typage : `npm run typecheck` — Règles : `npm run verifier` — Snack : `npm run verifier:snack`
 - Ajouter un paquet : `npx expo install <paquet>`

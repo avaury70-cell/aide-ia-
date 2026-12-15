@@ -13,7 +13,7 @@ export const Polices = {
   balooSemiBold: 'Baloo2_600SemiBold',
   balooBold: 'Baloo2_700Bold',
   balooExtraBold: 'Baloo2_800ExtraBold',
-} as const;
+};
 
 export type StyleTexte = 'grandTitre' | 'titre' | 'sousTitre' | 'corps' | 'corpsFort' | 'legende' | 'bouton' | 'grandChiffre';
 

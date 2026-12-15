@@ -14,6 +14,13 @@ import { Texte } from '../ui/Texte';
 import { TrancheContexte } from '../ui/TrancheContexte';
 import { CouleursAbonnement, Polices, fondDeTranche } from '../ui/theme';
 
+/** Couleurs montrées dans le catalogue : [nom, code couleur]. */
+const NUANCES: [string, string][] = [
+  ['Fond', C.fond], ['Encre', C.encre], ['Texte secondaire', C.texteSecondaire],
+  ['Violet', C.violet], ['Violet pressé', C.violetPresse], ['Pêche', C.peche],
+  ['Menthe', C.menthe], ['Soleil', C.soleil], ['Fond parent', C.fondParent],
+];
+
 const POSES: { pose: PoseMarmotte; libelle: string }[] = [
   { pose: 'repos', libelle: 'Repos' },
   { pose: 'chrono', libelle: 'Chrono' },
@@ -82,13 +89,7 @@ export function CatalogueCharte() {
 
       <Section titre="Couleurs">
         <View style={styles.grille}>
-          {(
-            [
-              ['Fond', C.fond], ['Encre', C.encre], ['Texte secondaire', C.texteSecondaire],
-              ['Violet', C.violet], ['Violet pressé', C.violetPresse], ['Pêche', C.peche],
-              ['Menthe', C.menthe], ['Soleil', C.soleil], ['Fond parent', C.fondParent],
-            ] as const
-          ).map(([nomCouleur, hex]) => (
+          {NUANCES.map(([nomCouleur, hex]) => (
             <View key={nomCouleur} style={styles.nuance} accessible accessibilityLabel={`${nomCouleur}, ${hex}`}>
               <Pate rayon={22} couleur={hex} style={{ height: 64 }} />
               <Texte variante="legende">{nomCouleur}</Texte>
