@@ -32,6 +32,18 @@ function fichiers(dossier) {
   });
 }
 
+// Modules interdits : cherchés dans la ligne d'origine (les noms sont entre guillemets).
+const MODULES_INTERDITS = [
+  [/(from|require\(|import)\s*['"]react-native-svg['"]/, 'react-native-svg (plante dans Snack sur iPhone : dessiner avec des View)'],
+  [/(from|require\(|import)\s*['"]react-native-reanimated['"]/, 'react-native-reanimated (utiliser Animated de React Native)'],
+];
+
+// Chaque module importé doit être déclaré dans package.json : Snack ne connaît que ceux-là
+// (plus ceux qu'il fournit lui-même). Un module seulement présent « par ricochet » plante sur iPhone.
+const pkg = JSON.parse(readFileSync(join(racine, 'package.json'), 'utf8'));
+const declares = new Set([...Object.keys(pkg.dependencies), 'react', 'react-native', 'expo']);
+const nomPaquet = (chemin) => (chemin.startsWith('@') ? chemin.split('/').slice(0, 2).join('/') : chemin.split('/')[0]);
+
 const erreurs = [];
 const sources = fichiers(join(racine, 'src'));
 for (const fichier of sources) {
@@ -40,6 +52,13 @@ for (const fichier of sources) {
   lignes.forEach((ligne, i) => {
     const code = ligne.replace(/\/\/.*$/, '').replace(/'[^']*'|"[^"]*"|`[^`]*`/g, "''");
     if (/^\s*\*|^\s*\/\*/.test(code)) return; // commentaires de documentation
+    for (const m of ligne.matchAll(/(?:from|require\(|import)\s*['"]([^'"./][^'"]*)['"]/g)) {
+      const paquet = nomPaquet(m[1]);
+      if (!declares.has(paquet)) erreurs.push(`${nom}:${i + 1} module « ${paquet} » absent de package.json (Snack ne le trouvera pas)`);
+    }
+    for (const [motif, quoi] of MODULES_INTERDITS) {
+      if (motif.test(ligne)) erreurs.push(`${nom}:${i + 1} ${quoi} → ${ligne.trim()}`);
+    }
     for (const [motif, quoi] of INTERDITS) {
       if (motif.test(code)) erreurs.push(`${nom}:${i + 1} ${quoi} → ${ligne.trim()}`);
     }

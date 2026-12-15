@@ -5,7 +5,7 @@
  * pour qu'on puisse voir et essayer tous les écrans. La vraie pause demande un development build
  * (EAS) et l'entitlement Family Controls d'Apple.
  */
-import { requireOptionalNativeModule } from 'expo-modules-core';
+import { requireOptionalNativeModule } from 'expo';
 import type * as RNDA from 'react-native-device-activity';
 import { Couleurs, rvb } from '../core/charte';
 

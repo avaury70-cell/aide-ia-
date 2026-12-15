@@ -23,8 +23,7 @@
     "react-native": "0.88.2",
     "react-native-device-activity": "^0.6.1",
     "react-native-safe-area-context": "~5.11.1",
-    "react-native-screens": "~4.31.0",
-    "react-native-svg": "15.16.0"
+    "react-native-screens": "~4.31.0"
   },
   "devDependencies": {
     "@react-native/babel-preset": "^0.75.4",
@@ -41,7 +40,8 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "verifier": "node scripts/verifier-confidentialite.mjs",
-    "verifier:snack": "node scripts/verifier-snack.mjs"
+    "verifier:snack": "node scripts/verifier-snack.mjs",
+    "verifier:paquets-snack": "node scripts/verifier-paquets-snack.mjs"
   },
   "private": true,
   "jest": {

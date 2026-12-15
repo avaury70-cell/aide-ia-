@@ -31,8 +31,13 @@ L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC)
 - pas de `as const`, `satisfies`, `enum` / `const enum`, `readonly`, `override`, `accessor`, décorateurs ;
 - les types qui listent des textes (`'parent' | 'enfant'`) sont permis ;
 - pas de `react-native-reanimated` (animations avec `Animated` de React Native) ;
+- pas de `react-native-svg` : dans Snack sur iPhone, son paquet embarque une copie de React Native et plante
+  (« PlatformConstants could not be found ») ; les mascottes sont dessinées avec des `View` ;
 - pas de `Alert.alert` (rien ne s'affiche dans l'aperçu web) : utiliser `useConfirmation` (`src/ui/Confirmation.tsx`) ;
+- chaque module importé doit être déclaré dans `package.json` (sinon Snack ne le trouve pas sur iPhone) ;
 - `npm run verifier:snack` contrôle tout ça (CI), y compris le passage dans le transformateur de Snack ;
+- `npm run verifier:paquets-snack` télécharge le paquet iPhone que Snack prépare pour chaque dépendance et refuse
+  ceux qui embarquent une copie de React Native (ils plantent dans Expo Go alors que l'aperçu web marche) ;
 - `node scripts/lien-snack.mjs` fabrique le lien Snack (après avoir poussé sur GitHub).
 
 ## Décisions prises
@@ -47,7 +52,7 @@ L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC)
 | Identifiants | `fr.tempsgagne.app`, `group.fr.tempsgagne.shared` ; Team ID Apple à remplir dans `app.json` (`A_REMPLIR`) |
 | Temps par défaut par âge | C'est le **plafond** de minutes gagnables par jour (30 / 60 / 90 / 120 min) |
 | Nom de la marmotte | Le nom choisi par l'enfant remplace partout le nom par défaut (y compris « Compte avec Momo ») ; balises `{marmotte}`, `{de marmotte}`, `{que marmotte}` (`src/core/gabarit.ts`) |
-| Mascottes | Dessins provisoires en SVG (`src/ui/Mascottes.tsx`) en attendant ceux de `design/` |
+| Mascottes | Dessins provisoires en formes React Native (`src/ui/Mascottes.tsx`) en attendant ceux de `design/` (à importer en images PNG) |
 | Code parent | Salé + étiré (SHA-256 × 2000, en TypeScript pur), stocké dans `expo-secure-store` ; blocage progressif après 5 erreurs |
 | Persistance | `AsyncStorage` (configuration, journal, sélection) ; synchronisation parent ↔ enfant à décider à l'étape 6 (CloudKit n'est pas directement accessible depuis Expo) |
 | Localisation | Niveau « dernière position » : carte avec la dernière position + zones (arrivée école, départ maison). Désactivé par défaut ; données chiffrées ; seule la dernière position est gardée, historique effacé après 24 h ; l'enfant voit « Tes parents voient où tu es ». Étape 6. |

@@ -24,6 +24,8 @@ jobs:
         run: npm run verifier
       - name: Compatibilité Expo Snack
         run: npm run verifier:snack
+      - name: Paquets Snack compatibles iPhone (Expo Go)
+        run: npm run verifier:paquets-snack
       - name: Typage TypeScript
         run: npm run typecheck
       - name: Tests

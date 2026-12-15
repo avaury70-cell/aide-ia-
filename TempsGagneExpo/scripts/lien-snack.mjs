@@ -4,6 +4,7 @@
 // Usage : node scripts/lien-snack.mjs [commit]   (par défaut : HEAD, qui doit être poussé)
 import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dependancesSnack, versionSdk } from './snack-commun.mjs';
 
 const DEPOT = 'avaury70-cell/aide-ia-';
 const DOSSIER = 'TempsGagneExpo';
@@ -38,21 +39,11 @@ for (const f of fichiers) {
   }
 }
 
-const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-// Exclus : fournis par Snack lui-même (screens, worklets) ou inutiles / impossibles dans Expo Go.
-const exclus = new Set([
-  'expo', 'react', 'react-native', 'react-dom', 'expo-build-properties', 'react-native-device-activity',
-  'react-native-screens', 'react-native-worklets',
-]);
-// Versions que le préparateur de Snack sait construire (la 15.16 de react-native-svg échoue).
-const versionsSnack = { 'react-native-svg': '15.12.1' };
-const dependencies = Object.keys(pkg.dependencies)
-  .filter((d) => !exclus.has(d))
-  .map((d) => (versionsSnack[d] ? `${d}@${versionsSnack[d]}` : d));
+const dependencies = dependancesSnack();
 
 const params = new URLSearchParams({
   name: 'Temps Gagné',
-  sdkVersion: `${pkg.dependencies.expo.replace(/[~^]/, '').split('.')[0]}.0.0`,
+  sdkVersion: versionSdk(),
   platform: 'mydevice',
   dependencies: dependencies.join(','),
   files: JSON.stringify(files),

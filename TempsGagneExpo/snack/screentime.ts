@@ -6,7 +6,7 @@
  * pour qu'on puisse voir et essayer tous les écrans. La vraie pause demande un development build
  * (EAS) et l'entitlement Family Controls d'Apple.
  */
-import { requireOptionalNativeModule } from 'expo-modules-core';
+import { requireOptionalNativeModule } from 'expo';
 declare const RNDA: any;
 import { Couleurs, rvb } from '../core/charte';
 
