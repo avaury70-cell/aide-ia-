@@ -1,16 +1,5 @@
-import { useEffect } from 'react';
-import { StyleProp, ViewStyle } from 'react-native';
-import Animated, {
-  ReduceMotion,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withSpring,
-  withTiming,
-  Easing,
-} from 'react-native-reanimated';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, StyleProp, ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Line, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { INFO_MASCOTTE, Mascotte, PoseMarmotte, nomMascotte } from '../core/mascotte';
 import { Couleurs } from './theme';
@@ -254,42 +243,56 @@ type Props = {
  * Une mascotte de la bande, animée : respiration douce au repos, petits sauts au « bravo ».
  * Les animations s'arrêtent si « Réduire les animations » est activé sur l'iPhone.
  */
+/** Suit le réglage « Réduire les animations » de l'iPhone. */
+function useReduireAnimations(): boolean {
+  const [reduire, setReduire] = useState(false);
+  useEffect(() => {
+    let actif = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => actif && setReduire(v)).catch(() => {});
+    const abonnement = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduire);
+    return () => {
+      actif = false;
+      abonnement.remove();
+    };
+  }, []);
+  return reduire;
+}
+
 export function MascotteVue({ mascotte, taille = 120, pose = 'repos', nomMarmotte = 'Nino', lumiere = 0.6, anime = true, style, decorative }: Props) {
-  const reduire = useReducedMotion();
+  const reduire = useReduireAnimations();
   const actif = anime && !reduire;
-  const respiration = useSharedValue(0);
-  const saut = useSharedValue(0);
+  const respiration = useRef(new Animated.Value(0)).current;
+  const saut = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (!actif) {
-      respiration.value = 0;
-      saut.value = 0;
-      return;
-    }
-    if (pose === 'bravo') {
-      respiration.value = 0;
-      saut.value = withRepeat(
-        withSequence(
-          withSpring(-1, { damping: 6, stiffness: 220, reduceMotion: ReduceMotion.System }),
-          withSpring(0, { damping: 8, stiffness: 220, reduceMotion: ReduceMotion.System }),
-          withTiming(0, { duration: 500 }),
-        ),
-        -1,
-      );
-    } else {
-      saut.value = 0;
-      respiration.value = withRepeat(withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.ease), reduceMotion: ReduceMotion.System }), -1, true);
-    }
+    respiration.setValue(0);
+    saut.setValue(0);
+    if (!actif) return;
+    const boucle =
+      pose === 'bravo'
+        ? Animated.loop(
+            Animated.sequence([
+              Animated.spring(saut, { toValue: -1, damping: 6, stiffness: 220, useNativeDriver: true }),
+              Animated.spring(saut, { toValue: 0, damping: 8, stiffness: 220, useNativeDriver: true }),
+              Animated.delay(500),
+            ]),
+          )
+        : Animated.loop(
+            Animated.sequence([
+              Animated.timing(respiration, { toValue: 1, duration: 1800, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+              Animated.timing(respiration, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+            ]),
+          );
+    boucle.start();
+    return () => boucle.stop();
   }, [actif, pose, respiration, saut]);
 
-  const styleAnime = useAnimatedStyle(() => {
-    // Gonflement ancré en bas (les pieds restent au sol).
-    const sy = 1 + respiration.value * 0.035 + Math.abs(saut.value) * 0.05;
-    const sx = 1 + respiration.value * 0.015;
-    return {
-      transform: [{ translateY: saut.value * 18 + (taille * (1 - sy)) / 2 }, { scaleX: sx }, { scaleY: sy }],
-    };
-  });
+  // Gonflement ancré en bas (les pieds restent au sol) : sy = 1 + 0,035·r + 0,05·|s|.
+  const sautAbs = saut.interpolate({ inputRange: [-1, 0, 1], outputRange: [1, 0, 1] });
+  const sy = Animated.add(1, Animated.add(Animated.multiply(respiration, 0.035), Animated.multiply(sautAbs, 0.05)));
+  const sx = Animated.add(1, Animated.multiply(respiration, 0.015));
+  const ty = Animated.add(Animated.multiply(saut, 18), Animated.multiply(Animated.add(sy, -1), -taille / 2));
+  const styleAnime = { transform: [{ translateY: ty }, { scaleX: sx }, { scaleY: sy }] };
 
   const nom = nomMascotte(mascotte, nomMarmotte);
   const base = `${nom}, ${INFO_MASCOTTE[mascotte].espece}`;
