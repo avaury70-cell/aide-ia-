@@ -10,7 +10,8 @@ import { Bouton } from '../ui/Bouton';
 import { VerificationCode } from '../ui/ClavierCode';
 import { useConfirmation } from '../ui/Confirmation';
 import { Fond } from '../ui/Fond';
-import { Carte } from '../ui/Pate';
+import { BarreTemps, BoutonRond, CarteVive, EnteteProfil, LigneReglage, PageVive, TitreSection } from '../ui/PageVive';
+import { CarteGrise } from '../ui/Pate';
 import { Texte } from '../ui/Texte';
 import { Couleurs } from '../ui/theme';
 import { EtapeChoixApps } from './configuration/ConfigurationEnfant';
@@ -48,53 +49,84 @@ function Reglages() {
       },
     });
 
-  return (
-    <Fond parent>
-      <Texte variante="titre" accessibilityRole="header">
-        Espace parent
-      </Texte>
+  const pause = etat.configuration.pauseActive;
+  const plafond = profil ? INFO_TRANCHE[profil.tranche].plafondParDefautMinutes : 60;
 
-      <Carte>
-        <Texte variante="sousTitre">Enfant</Texte>
+  return (
+    <PageVive
+      entete={
+        <>
+          <EnteteProfil
+            mascotte="marmotte"
+            nomMarmotte={profil ? nomMarmotteDuProfil(profil) : undefined}
+            titre={profil?.prenom ?? 'Espace parent'}
+            sousTitre={profil ? `Espace parent · ${profil.age} ans` : 'Espace parent'}
+            droite={<BoutonRond icone="close" libelle="Fermer l'espace parent" onPress={() => router.back()} />}
+          />
+          <CarteVive>
+            <Texte variante="corpsFort" couleur={Couleurs.blanc}>
+              Temps gagné aujourd'hui
+            </Texte>
+            {/* Le moteur des minutes arrive à l'étape 3. */}
+            <BarreTemps minutes={0} plafond={plafond} />
+            <Bouton
+              titre={pause ? 'Ouvrir les apps' : 'Remettre la pause'}
+              variante="blanc"
+              onPress={() => etat.activerPause(!pause)}
+            />
+            <Texte variante="legende" couleur={Couleurs.blanc} centre>
+              {pause ? 'Les apps choisies sont en pause.' : "Toutes les apps sont ouvertes jusqu'à ce que tu remettes la pause."}
+            </Texte>
+          </CarteVive>
+        </>
+      }
+    >
+      <TitreSection titre="Enfant" />
+      <CarteGrise>
         <Info libelle="Prénom" valeur={profil?.prenom ?? '—'} />
         <Info libelle="Âge" valeur={profil ? `${profil.age} ans` : '—'} />
         <Info libelle="Interface" valeur={profil ? INFO_TRANCHE[profil.tranche].nomInterface : '—'} />
-        <Info libelle="Mascotte" valeur={profil ? nomMarmotteDuProfil(profil) : '—'} />
-        <Bouton titre="Changer le nom de la mascotte" variante="secondaire" onPress={() => setFenetre('nom')} />
-      </Carte>
+        <LigneReglage
+          icone="happy"
+          titre="Mascotte"
+          texte={profil ? nomMarmotteDuProfil(profil) : '—'}
+          onPress={() => setFenetre('nom')}
+        />
+      </CarteGrise>
 
-      <Carte>
-        <Texte variante="sousTitre">Pause</Texte>
-        <View style={styles.interrupteur}>
-          <Texte variante="corpsFort" style={{ flex: 1 }}>
-            Apps en pause
-          </Texte>
-          <Switch
-            value={etat.configuration.pauseActive}
-            onValueChange={etat.activerPause}
-            trackColor={{ true: Couleurs.violet }}
-            accessibilityLabel="Apps en pause"
-          />
-        </View>
-        <Info libelle="Apps choisies" valeur={texteSelection(etat.selection)} />
-        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-          Suspendre la pause ouvre toutes les apps jusqu'à ce que tu la remettes.
-        </Texte>
-        <Bouton titre="Modifier les apps en pause" variante="secondaire" onPress={() => setFenetre('apps')} />
-      </Carte>
+      <TitreSection titre="Pause" />
+      <CarteGrise>
+        <LigneReglage
+          icone="pause-circle"
+          titre="Apps en pause"
+          droite={
+            <Switch
+              value={pause}
+              onValueChange={etat.activerPause}
+              trackColor={{ true: Couleurs.violet }}
+              accessibilityLabel="Apps en pause"
+            />
+          }
+        />
+        <LigneReglage icone="apps" titre="Apps choisies" texte={texteSelection(etat.selection)} onPress={() => setFenetre('apps')} />
+      </CarteGrise>
 
-      <Carte>
-        <Texte variante="sousTitre">Protections</Texte>
-        <Info libelle="Autorisation Temps d'écran" valeur={etat.autorisation === 'accordee' ? 'Accordée' : 'Retirée'} />
+      <TitreSection titre="Protections" />
+      <CarteGrise>
+        <LigneReglage
+          icone="shield-checkmark"
+          titre="Autorisation Temps d'écran"
+          texte={etat.autorisation === 'accordee' ? 'Accordée' : 'Retirée'}
+        />
         {!etat.screenTimeDisponible ? (
           <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
             Mode démo (Expo Go) : la pause est simulée.
           </Texte>
         ) : null}
-      </Carte>
+      </CarteGrise>
 
-      <Carte>
-        <Texte variante="sousTitre">Journal</Texte>
+      <TitreSection titre="Journal" compteur={etat.journal.length > 0 ? String(etat.journal.length) : undefined} />
+      <CarteGrise>
         {etat.journal.length === 0 ? <Texte couleur={Couleurs.texteSecondaire}>Rien pour le moment.</Texte> : null}
         {[...etat.journal]
           .reverse()
@@ -107,11 +139,11 @@ function Reglages() {
               </Texte>
             </View>
           ))}
-      </Carte>
+      </CarteGrise>
 
       <Bouton titre="Réinitialiser cet iPhone" variante="secondaire" onPress={reinitialiser} />
-      {confirmation}
       <Bouton titre="Fermer" onPress={() => router.back()} />
+      {confirmation}
 
       <Modal visible={fenetre !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setFenetre(null)}>
         {fenetre === 'apps' ? (
@@ -124,7 +156,7 @@ function Reglages() {
           </Fond>
         ) : null}
       </Modal>
-    </Fond>
+    </PageVive>
   );
 }
 
@@ -140,6 +172,5 @@ function Info({ libelle, valeur }: { libelle: string; valeur: string }) {
 }
 
 const styles = StyleSheet.create({
-  interrupteur: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   info: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
 });

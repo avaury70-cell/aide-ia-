@@ -1,13 +1,13 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Mascotte } from '../core/mascotte';
 import { useEtat } from '../etat/EtatApp';
-import { EnTete, Icone } from '../ui/Elements';
+import { Icone } from '../ui/Elements';
 import { useConfirmation } from '../ui/Confirmation';
-import { Fond } from '../ui/Fond';
+import { PageVive, TitreSection } from '../ui/PageVive';
 import { MascotteVue } from '../ui/Mascottes';
 import { Pate } from '../ui/Pate';
 import { Texte } from '../ui/Texte';
-import { Couleurs } from '../ui/theme';
+import { Couleurs, Formes } from '../ui/theme';
 
 /** Premier lancement : « Je suis le parent » ou « C'est le téléphone de mon enfant ». */
 export function ChoixMode() {
@@ -23,16 +23,20 @@ export function ChoixMode() {
     });
 
   return (
-    <Fond>
-      <EnTete
-        mascotte="marmotte"
-        pose="chrono"
-        titre="Bienvenue dans Temps Gagné"
-        texte="Les jeux et les réseaux sont en pause. Ton enfant gagne des minutes d'écran en réussissant des défis."
-      />
-      <Texte variante="sousTitre" centre>
-        Sur quel iPhone es-tu ?
-      </Texte>
+    <PageVive
+      entete={
+        <View style={styles.accueil}>
+          <MascotteVue mascotte="marmotte" pose="chrono" taille={130} />
+          <Texte variante="grandTitre" centre couleur={Couleurs.blanc} accessibilityRole="header">
+            Bienvenue dans Temps Gagné
+          </Texte>
+          <Texte centre couleur={Couleurs.blanc}>
+            Les jeux et les réseaux sont en pause. Ton enfant gagne des minutes d'écran en réussissant des défis.
+          </Texte>
+        </View>
+      }
+    >
+      <TitreSection titre="Sur quel iPhone es-tu ?" />
       <CarteChoix
         mascotte="lumi"
         titre="Je suis le parent"
@@ -46,7 +50,7 @@ export function ChoixMode() {
         onPress={confirmerEnfant}
       />
       {confirmation}
-    </Fond>
+    </PageVive>
   );
 }
 
@@ -54,15 +58,19 @@ function CarteChoix({ mascotte, titre, texte, onPress }: { mascotte: Mascotte; t
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={titre} accessibilityHint={texte}>
       {({ pressed }) => (
-        <Pate enfonce={pressed} styleInterieur={styles.carte}>
-          <MascotteVue mascotte={mascotte} taille={64} anime={false} decorative />
+        <Pate couleur={pressed ? Couleurs.violetClair : Couleurs.carteGrise} plat rayon={Formes.rayonGrand} styleInterieur={styles.carte}>
+          <View style={styles.bulle}>
+            <MascotteVue mascotte={mascotte} taille={56} anime={false} decorative />
+          </View>
           <View style={styles.textes}>
             <Texte variante="sousTitre">{titre}</Texte>
             <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
               {texte}
             </Texte>
           </View>
-          <Icone nom="chevron-forward" />
+          <View style={styles.fleche}>
+            <Icone nom="chevron-forward" couleur={Couleurs.blanc} />
+          </View>
         </Pate>
       )}
     </Pressable>
@@ -70,6 +78,9 @@ function CarteChoix({ mascotte, titre, texte, onPress }: { mascotte: Mascotte; t
 }
 
 const styles = StyleSheet.create({
-  carte: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 20 },
+  accueil: { alignItems: 'center', gap: 10, paddingTop: 8 },
+  carte: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
+  bulle: { width: 72, height: 72, borderRadius: 36, backgroundColor: Couleurs.blanc, alignItems: 'center', justifyContent: 'center' },
+  fleche: { width: 36, height: 36, borderRadius: 18, backgroundColor: Couleurs.violet, alignItems: 'center', justifyContent: 'center' },
   textes: { flex: 1, gap: 6 },
 });

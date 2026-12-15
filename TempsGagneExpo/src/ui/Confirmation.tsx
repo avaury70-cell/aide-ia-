@@ -10,8 +10,8 @@ export type DemandeConfirmation = {
   texte?: string;
   /** Texte du bouton qui confirme (ex. « Réinitialiser »). */
   confirmer: string;
-  /** Texte du bouton qui annule. Par défaut : « Annuler ». */
-  annuler?: string;
+  /** Texte du bouton qui annule. Par défaut : « Annuler ». `null` : simple information, un seul bouton. */
+  annuler?: string | null;
   onConfirmer: () => void;
 };
 
@@ -51,7 +51,9 @@ export function useConfirmation(): [ReactElement, (demande: DemandeConfirmation)
                 action();
               }}
             />
-            <Bouton titre={demande.annuler ?? 'Annuler'} variante="secondaire" onPress={fermer} />
+            {demande.annuler === null ? null : (
+              <Bouton titre={demande.annuler ?? 'Annuler'} variante="secondaire" onPress={fermer} />
+            )}
           </Carte>
         ) : null}
       </View>

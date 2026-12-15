@@ -9,6 +9,8 @@ type Props = {
   /** Aspect « appuyé » (bouton pressé, champ de saisie) : ombre presque effacée. */
   enfonce?: boolean;
   surFondSombre?: boolean;
+  /** Sans ombre (cartes gris lavande posées sur la feuille blanche). */
+  plat?: boolean;
   style?: StyleProp<ViewStyle>;
   styleInterieur?: StyleProp<ViewStyle>;
 };
@@ -17,11 +19,13 @@ type Props = {
  * Surface de la charte : carte plate aux coins arrondis, posée sur une ombre douce et diffuse.
  * (Le nom « Pate » est historique : la charte 1 imitait la pâte à modeler.)
  */
-export function Pate({ children, rayon = Formes.rayonMoyen, couleur = Couleurs.blanc, enfonce, surFondSombre, style, styleInterieur }: Props) {
+export function Pate({ children, rayon = Formes.rayonMoyen, couleur = Couleurs.blanc, enfonce, surFondSombre, plat, style, styleInterieur }: Props) {
   return (
     <View
       style={[
-        {
+        plat
+          ? { borderRadius: rayon, backgroundColor: couleur }
+          : {
           borderRadius: rayon,
           backgroundColor: couleur,
           shadowColor: surFondSombre ? '#000000' : Couleurs.ombreSombre,
@@ -42,6 +46,15 @@ export function Pate({ children, rayon = Formes.rayonMoyen, couleur = Couleurs.b
 export function Carte({ children, couleur, style }: { children?: ReactNode; couleur?: string; style?: StyleProp<ViewStyle> }) {
   return (
     <Pate couleur={couleur} style={style} styleInterieur={styles.carte}>
+      {children}
+    </Pate>
+  );
+}
+
+/** Carte gris lavande, sans ombre, pour la feuille blanche des écrans d'accueil. */
+export function CarteGrise({ children, style }: { children?: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pate couleur={Couleurs.carteGrise} plat rayon={Formes.rayonGrand} style={style} styleInterieur={styles.carte}>
       {children}
     </Pate>
   );

@@ -1,7 +1,7 @@
 /**
  * Valeurs de la charte « Temps Gagné » (version 2, décembre 2026) : style clair et aéré —
- * fonds lavande très pâle, cartes blanches plates à ombre douce, boutons pilule violets,
- * pastilles de temps orange et étiquettes de récompense. Source unique, testée pour le contraste AA.
+ * en-tête violet vif, feuille blanche arrondie, cartes gris lavande, boutons pilule,
+ * barre de temps et boutons de récompense orange, cartes de défis colorées. Source unique, testée pour le contraste AA.
  */
 export const Couleurs = {
   fond: '#F6F4FB',
@@ -22,6 +22,17 @@ export const Couleurs = {
   temps: '#CC4A12',
   /** Réussite : « Tâche validée », coches (texte blanc dessus, ou sur menthe). */
   succes: '#127650',
+  /** En-tête violet vif des écrans d'accueil (dégradé, texte blanc dessus). */
+  violetVif: '#6C4EEB',
+  violetVifBas: '#5B3FD9',
+  /** Cartes posées sur la feuille blanche (gris lavande, sans ombre). */
+  carteGrise: '#F3F1FA',
+  /** Boutons de récompense « + 15 min » et barre du temps (texte blanc très gras, ≥ 19 pt). */
+  orange: '#E8650F',
+  orangePresse: '#CF5408',
+  /** Cartes de défis colorées (texte blanc dessus). */
+  bleuDefi: '#2A68CF',
+  vertDefi: '#0F7A53',
   /** Couleur des ombres (utilisée avec une faible opacité). */
   ombreSombre: '#3B2C86',
   ombreClaire: '#FFFFFF',

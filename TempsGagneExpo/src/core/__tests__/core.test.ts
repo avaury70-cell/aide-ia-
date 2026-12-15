@@ -129,6 +129,14 @@ describe('charte', () => {
       ['encre sur violet clair', Couleurs.encre, Couleurs.violetClair],
       ['texte secondaire sur cabane', Couleurs.texteSecondaire, Couleurs.cabane],
       ['texte secondaire sur île', Couleurs.texteSecondaire, Couleurs.ile],
+      ['blanc sur en-tête violet (haut)', Couleurs.blanc, Couleurs.violetVif],
+      ['blanc sur en-tête violet (bas)', Couleurs.blanc, Couleurs.violetVifBas],
+      ['encre sur carte grise', Couleurs.encre, Couleurs.carteGrise],
+      ['texte secondaire sur carte grise', Couleurs.texteSecondaire, Couleurs.carteGrise],
+      ['violet sur carte grise', Couleurs.violet, Couleurs.carteGrise],
+      ['blanc sur défi violet', Couleurs.blanc, Couleurs.violet],
+      ['blanc sur défi bleu', Couleurs.blanc, Couleurs.bleuDefi],
+      ['blanc sur défi vert', Couleurs.blanc, Couleurs.vertDefi],
       ['bleu nuit sur blanc', CouleursAbonnement.bleuNuit, CouleursAbonnement.fond],
     ];
     for (const [nom, texte, fond] of paires) {
@@ -136,6 +144,9 @@ describe('charte', () => {
     }
     // Le bouton orange de l'abonnement n'atteint AA qu'en grand texte gras.
     expect(contraste(Couleurs.blanc, CouleursAbonnement.orange)).toBeGreaterThanOrEqual(ContrasteAA.grandTexte);
+    // Bouton orange « + 15 min » : texte blanc très gras de 20 pt (grand texte au sens WCAG).
+    expect(contraste(Couleurs.blanc, Couleurs.orange)).toBeGreaterThanOrEqual(ContrasteAA.grandTexte);
+    expect(contraste(Couleurs.blanc, Couleurs.orangePresse)).toBeGreaterThanOrEqual(ContrasteAA.grandTexte);
   });
 });
 

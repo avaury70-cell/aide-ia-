@@ -1,63 +1,64 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { rendreGabarit } from '../core/gabarit';
 import { nomMarmotteDuProfil } from '../core/profil';
-import { texteDuree } from '../core/texte';
 import { INFO_TRANCHE } from '../core/trancheAge';
 import { useEtat } from '../etat/EtatApp';
-import { Icone } from '../ui/Elements';
-import { Fond } from '../ui/Fond';
+import { Bouton } from '../ui/Bouton';
+import { useConfirmation } from '../ui/Confirmation';
 import { MascotteVue } from '../ui/Mascottes';
-import { Carte, Pate } from '../ui/Pate';
-import { BarreProgression, Pastille, PastilleTemps } from '../ui/Pastille';
+import { BarreTemps, BoutonRond, CarteDefi, CarteVive, EnteteProfil, PageVive, TitreSection } from '../ui/PageVive';
+import { CarteGrise, Carte } from '../ui/Pate';
+import { Pastille } from '../ui/Pastille';
 import { Texte } from '../ui/Texte';
 import { Couleurs } from '../ui/theme';
 
-/** Accueil de l'enfant (provisoire). Les 4 interfaces par âge et les défis arrivent aux étapes 4 et 5. */
+/**
+ * Accueil de l'enfant (provisoire) : en-tête violet avec son temps gagné, puis les défis du jour.
+ * Le moteur des minutes arrive à l'étape 3, les vrais défis à l'étape 4, les 4 interfaces par âge à l'étape 5.
+ */
 export function AccueilEnfant() {
   const etat = useEtat();
   const profil = etat.profil;
   const tranche = profil?.tranche ?? 'ile';
   const nom = profil ? nomMarmotteDuProfil(profil) : 'Nino';
-  const sombre = tranche === 'discussion';
   const pause = etat.configuration.pauseActive;
-
   const plafond = INFO_TRANCHE[tranche].plafondParDefautMinutes;
   // Le moteur des minutes arrive à l'étape 3 : pour l'instant, rien n'est encore gagné.
   const minutesGagnees = 0;
-  const couleurTexte = sombre ? Couleurs.blanc : Couleurs.encre;
+  const [confirmation, demander] = useConfirmation();
+
+  const bientot = (titre: string, texte: string) => demander({ titre, texte, confirmer: "D'accord", annuler: null, onConfirmer: () => {} });
 
   return (
-    <Fond tranche={tranche}>
-      <Pate style={styles.entete} styleInterieur={styles.enteteInterieur}>
-        <View style={styles.avatar}>
-          <MascotteVue mascotte="marmotte" nomMarmotte={nom} taille={52} anime={false} decorative />
-        </View>
-        <View style={{ flex: 1, gap: 6 }}>
-          <Texte variante="sousTitre">{profil?.prenom}</Texte>
-          <PastilleTemps minutes={minutesGagnees} plafond={plafond} />
-        </View>
-        <Pressable
-          onPress={() => router.push('/espace-parent')}
-          accessibilityRole="button"
-          accessibilityLabel="Espace parent"
-          hitSlop={12}
-          style={styles.cadenas}
-        >
-          <Icone nom="lock-closed" taille={20} couleur={Couleurs.violet} />
-        </Pressable>
-      </Pate>
-
-      <View style={styles.centre}>
-        <MascotteVue mascotte="marmotte" nomMarmotte={nom} taille={150} />
-        <Texte variante="grandTitre" centre couleur={couleurTexte}>
-          Salut {profil?.prenom} !
-        </Texte>
-        <Texte centre couleur={sombre ? 'rgba(255,255,255,0.85)' : Couleurs.texteSecondaire}>
-          {rendreGabarit("{marmotte} t'attend pour gagner du temps.", nom)}
-        </Texte>
-      </View>
-
+    <PageVive
+      tranche={tranche}
+      entete={
+        <>
+          <EnteteProfil
+            mascotte="marmotte"
+            nomMarmotte={nom}
+            titre={profil?.prenom ?? ''}
+            sousTitre={rendreGabarit('Avec {marmotte}', nom)}
+            droite={<BoutonRond icone="lock-closed" libelle="Espace parent" onPress={() => router.push('/espace-parent')} />}
+          />
+          <CarteVive>
+            <Texte variante="corpsFort" couleur={Couleurs.blanc}>
+              Temps gagné aujourd'hui
+            </Texte>
+            <BarreTemps minutes={minutesGagnees} plafond={plafond} />
+            <Bouton
+              titre="Gagner du temps"
+              variante="blanc"
+              onPress={() => bientot('Les défis arrivent bientôt', 'Tu pourras gagner des minutes en réussissant les défis ci-dessous.')}
+            />
+            <Texte variante="legende" couleur={Couleurs.blanc} centre>
+              {pause ? 'Tes jeux et tes réseaux sont en pause.' : 'Ton parent a ouvert tes apps pour le moment.'}
+            </Texte>
+          </CarteVive>
+        </>
+      }
+    >
       {etat.autorisation !== 'accordee' ? (
         <Carte couleur={Couleurs.peche}>
           <Texte variante="corpsFort">La pause ne fonctionne plus</Texte>
@@ -65,45 +66,53 @@ export function AccueilEnfant() {
         </Carte>
       ) : null}
 
-      <Carte>
+      <CarteGrise>
         <View style={styles.ligne} accessible>
-          <MascotteVue mascotte="lenti" pose={pause ? 'dodo' : 'repos'} taille={56} anime={false} decorative />
+          <View style={styles.bulle}>
+            <MascotteVue mascotte="lenti" pose={pause ? 'dodo' : 'repos'} taille={48} anime={false} decorative />
+          </View>
           <View style={{ flex: 1, gap: 6 }}>
+            <Texte variante="corpsFort">{pause ? 'Tes apps font une pause' : 'Tes apps sont ouvertes'}</Texte>
             <Pastille
-              texte={pause ? 'Apps en pause' : 'Apps ouvertes'}
+              texte={pause ? 'En pause' : 'Ouvertes'}
               couleur={pause ? Couleurs.peche : Couleurs.menthe}
               couleurTexte={pause ? Couleurs.encre : Couleurs.succes}
             />
-            <Texte variante="corpsFort">{pause ? 'Tes jeux font une pause' : 'Pause suspendue par ton parent'}</Texte>
-            <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-              {pause ? 'Réussis des défis pour gagner du temps.' : 'Tes apps sont ouvertes pour le moment.'}
-            </Texte>
           </View>
         </View>
-      </Carte>
+      </CarteGrise>
 
-      <Carte>
-        <View style={styles.ligne} accessible>
-          <MascotteVue mascotte="pixel" taille={56} anime={false} decorative />
-          <View style={{ flex: 1, gap: 6 }}>
-            <Pastille texte="Bientôt" />
-            <Texte variante="corpsFort">Les défis arrivent très vite avec Pixel !</Texte>
-          </View>
-        </View>
-        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-          Temps gagné aujourd'hui : {texteDuree(minutesGagnees)} sur {texteDuree(plafond)}
-        </Texte>
-        <BarreProgression valeur={minutesGagnees / plafond} libelle="Temps gagné aujourd'hui" />
-      </Carte>
-    </Fond>
+      <TitreSection titre="Défis du jour" compteur="Bientôt" />
+      <CarteDefi
+        couleur={Couleurs.violet}
+        mascotte="pixel"
+        titre="Logique"
+        texte="Des énigmes avec Pixel"
+        minutes={15}
+        onPress={() => bientot('Bientôt !', 'Les défis de logique arrivent très vite avec Pixel.')}
+      />
+      <CarteDefi
+        couleur={Couleurs.bleuDefi}
+        mascotte="lumi"
+        titre="Lecture"
+        texte="Lis et réponds aux questions"
+        minutes={10}
+        onPress={() => bientot('Bientôt !', 'Les défis de lecture arrivent très vite avec Lumi.')}
+      />
+      <CarteDefi
+        couleur={Couleurs.vertDefi}
+        mascotte="tic"
+        titre="Tâche de la maison"
+        texte="Ton parent vérifie avec toi"
+        minutes={20}
+        onPress={() => bientot('Bientôt !', 'Les tâches de la maison arrivent avec Tic. Ton parent viendra vérifier avec toi.')}
+      />
+      {confirmation}
+    </PageVive>
   );
 }
 
 const styles = StyleSheet.create({
-  entete: { borderRadius: 24 },
-  enteteInterieur: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
-  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: Couleurs.violetClair, alignItems: 'center', justifyContent: 'center' },
-  cadenas: { width: 44, height: 44, borderRadius: 22, backgroundColor: Couleurs.violetClair, alignItems: 'center', justifyContent: 'center' },
-  centre: { alignItems: 'center', gap: 10 },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  bulle: { width: 64, height: 64, borderRadius: 32, backgroundColor: Couleurs.blanc, alignItems: 'center', justifyContent: 'center' },
 });
