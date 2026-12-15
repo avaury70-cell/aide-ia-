@@ -57,7 +57,11 @@ L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC)
 | Mascottes | Dessins provisoires en formes React Native (`src/ui/Mascottes.tsx`) en attendant ceux de `design/` (à importer en images PNG) |
 | Code parent | Salé + étiré (SHA-256 × 2000, en TypeScript pur), stocké dans `expo-secure-store` ; blocage progressif après 5 erreurs |
 | Persistance | `AsyncStorage` (configuration, journal, sélection) ; synchronisation parent ↔ enfant à décider à l'étape 6 (CloudKit n'est pas directement accessible depuis Expo) |
-| Localisation | Niveau « dernière position » : carte avec la dernière position + zones (arrivée école, départ maison). Désactivé par défaut ; données chiffrées ; seule la dernière position est gardée, historique effacé après 24 h ; l'enfant voit « Tes parents voient où tu es ». Étape 6. |
+| Navigation | Espace enfant à 5 onglets en bas (Accueil, Île aux jeux, Temps avec le cercle, Tâches, Moi) ; espace parent sur l'iPhone de l'enfant à 4 onglets (Résumé, Tâches, Position, Réglages) ; onglets faits main (`BarreOnglets`), pas de navigation à onglets d'Expo Router |
+| Contenu | `src/contenu/cycle1.ts`…`cycle4.ts` : même forme que les JSON prévus, mais en TypeScript pour que Snack les charge sans réglage |
+| Minutes | `src/core/minutes.ts` : gagnées jusqu'au plafond (réglable par le parent, 15 min à 4 h), utilisées par sessions (les apps s'ouvrent), remise à zéro chaque jour. En mode démo, la fin de session n'est contrôlée que si l'app est ouverte ; le vrai blocage à la fin du temps (DeviceActivity) est à faire avec le development build |
+| Mode nuit | `src/core/horaires.ts` : par défaut 20 h 30 → 7 h, réglable par pas de 15 min ; tout reste en pause et les jeux dorment |
+| Localisation | Niveau « dernière position » : carte avec la dernière position + zones (arrivée école, départ maison). Désactivé par défaut ; données chiffrées ; seule la dernière position est gardée, historique effacé après 24 h ; l'enfant voit « Tes parents voient où tu es ». **Fait (15/12/2026)** : `expo-location`, mise à jour seulement après un déplacement de 200 m (pas de suivi permanent), stockée dans le trousseau, lisible dans l'espace parent de l'iPhone de l'enfant, bouton « Ouvrir dans Plans » (aucun service de carte tiers). Reste : mises à jour app fermée (development build) et affichage sur l'iPhone du parent (synchronisation, étape 6). Les zones (école, maison) restent à faire. |
 
 ## Contraintes Screen Time avec Expo
 
@@ -96,9 +100,10 @@ Source : pages JSON de developer.apple.com (`/tutorials/data/documentation/...js
 - `src/core/` : logique pure, testée (tranches, mascottes, nom de la marmotte + filtre, code parent, SHA-256,
   profil, étapes de configuration, journal, sélection, charte + contraste AA).
 - `src/screentime/` : façade sur `react-native-device-activity` (chargée seulement si le module natif existe).
-- `src/etat/` : état de l'app (`EtatApp.tsx`, contexte React) et stockage.
+- `src/etat/` : état de l'app (`EtatApp.tsx`), données de jeu (`Progression.tsx` : minutes, tâches, badges, horaires, position), stockage, localisation.
 - `src/ui/` : charte (thème, pâte à modeler, boutons, mascottes animées, clavier du code).
-- `src/ecrans/` : écrans ; `src/app/` : routes Expo Router.
+- `src/contenu/` : exercices et activités par cycle.
+- `src/ecrans/` : écrans (`enfant/` : onglets de l'enfant ; `jeux/` : partie et façons de jouer) ; `src/app/` : routes Expo Router.
 - `targets/` : extensions iOS (moniteur, écran de pause, action de l'écran de pause).
 
 ## Les 4 tranches d'âge
@@ -128,6 +133,11 @@ Animations : respiration au repos, saut au « bravo » (désactivées si « Réd
 JSON par niveau (`content/cycle1.json`…) : niveau, matière, domaine du programme, difficulté, minutes gagnées.
 Difficulté : monte après 3 réussites, baisse après 2 échecs. Au moins 30 exercices par tranche, marqués
 « à relire par un enseignant ».
+
+Façons de jouer (`src/ecrans/jeux/Vues.tsx`) : choisir (texte ou images, quiz chrono), paires (visibles chez les 3–5 ans,
+memory caché ensuite), remettre dans l'ordre, dictée (bouton « Écouter le mot », `src/ui/dictee/lireMot.ts`).
+Une partie = 5 exercices ; chaque bonne réponse du premier coup rapporte ses minutes (3–5 ans : on réessaie, rien n'est perdu).
+Jeu des ombres : l'emoji est affiché en silhouette (texte transparent + ombre) ; rendu à vérifier sur iPhone.
 
 - 3–5 ans (images, 3 choix max, aucune erreur punie) : trier les couleurs, jeu des ombres, paires d'images, compter jusqu'à 10 avec la marmotte, histoire en images.
 - 6–8 ans : phrase mystère, dictée (l'app lit), marché aux fruits, memory des compléments à 10, chasse aux lettres.
@@ -165,11 +175,11 @@ Difficulté : monte après 3 réussites, baisse après 2 échecs. Au moins 30 ex
 
 1. ✅ Projet, charte, mascottes provisoires (refait en Expo).
 2. ✅ Choix du mode, autorisation Family Controls, choix des apps, pause (refait en Expo ; à tester sur iPhone avec un development build).
-3. Moteur des minutes : gagner, dépenser, plafond, horaires, mode nuit.
-4. Moteur d'exercices + JSON, interface de l'île (6–8 ans).
+3. ✅ Moteur des minutes : gagner, dépenser, plafond, horaires, mode nuit (le blocage natif à la fin du temps reste à brancher avec le development build).
+4. ✅ Moteur d'exercices + contenu des 4 cycles (à relire par un enseignant), île aux jeux (commune aux 4 âges pour l'instant).
 5. Les 3 autres interfaces.
 6. Espace parent, synchronisation, notifications, alertes, localisation.
-7. Tâches maison validées en personne.
+7. 🟡 Tâches maison validées en personne : faites sur l'iPhone de l'enfant (le parent valide avec son code) ; reste : tâches personnalisées par le parent.
 8. Abonnement, essai, paywall.
 9. Tests, accessibilité, textes App Store, étiquette de confidentialité.
 
