@@ -141,7 +141,7 @@ Difficulté : monte après 3 réussites, baisse après 2 échecs. Au moins 30 ex
 
 Façons de jouer (`src/ecrans/jeux/Vues.tsx`) : choisir (texte ou images, quiz chrono), paires (visibles chez les 3–5 ans,
 memory caché ensuite), remettre dans l'ordre, dictée (bouton « Écouter le mot », `src/ui/dictee/lireMot.ts`).
-Une partie = 5 exercices ; chaque bonne réponse du premier coup rapporte ses minutes (3–5 ans : on réessaie, rien n'est perdu).
+Une partie = 5 exercices ; elle rapporte les minutes réglées par le parent pour ce jeu, au prorata des bonnes réponses du premier coup ou selon le seuil choisi (3–5 ans : on réessaie, rien n'est perdu, tout est gagné).
 Jeu des ombres : l'emoji est affiché en silhouette (texte transparent + ombre) ; rendu à vérifier sur iPhone.
 
 - 3–5 ans (images, 3 choix max, aucune erreur punie) : trier les couleurs, jeu des ombres, paires d'images, compter jusqu'à 10 avec la marmotte, histoire en images.
