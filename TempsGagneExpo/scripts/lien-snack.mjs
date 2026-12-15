@@ -8,7 +8,9 @@ import { dependancesSnack, versionSdk } from './snack-commun.mjs';
 
 const DEPOT = 'avaury70-cell/aide-ia-';
 const DOSSIER = 'TempsGagneExpo';
-const commit = process.argv[2] ?? execSync('git rev-parse HEAD').toString().trim();
+// Identifiant de version abrégé (12 caractères) : GitHub l'accepte et le lien est plus court
+// (il contient une adresse par fichier ; un lien trop long n'est plus accepté par Snack).
+const commit = execSync(`git rev-parse --short=12 ${process.argv[2] ?? 'HEAD'}`).toString().trim();
 
 // Snack range les routes Expo Router dans `app/` à la racine : on retire le préfixe `src/`
 // (les imports relatifs restent justes, puisque tout se décale d'un cran).
