@@ -55,20 +55,24 @@ export function Progression({ numero, total }: { numero: number; total: number }
   );
 }
 
-type NomIcone = keyof typeof Ionicons.glyphMap;
+/**
+ * Nom d'une icône Ionicons (ex. « time », « lock-closed »). Écrit en simple texte : le parseur de Snack
+ * sur iPhone refuse les types calculés (`keyof typeof …`, `X[…]`).
+ */
+export type NomIcone = string;
 
 /** Ligne d'explication avec une icône. */
 export function LigneInfo({ icone, children }: { icone: NomIcone; children: ReactNode }) {
   return (
     <View style={styles.ligne}>
-      <Ionicons name={icone} size={20} color={Couleurs.violet} style={styles.icone} accessibilityElementsHidden importantForAccessibility="no" />
+      <Ionicons name={icone as any} size={20} color={Couleurs.violet} style={styles.icone} accessibilityElementsHidden importantForAccessibility="no" />
       <Texte style={styles.texteLigne}>{children}</Texte>
     </View>
   );
 }
 
 export function Icone({ nom, taille = 20, couleur = Couleurs.violet }: { nom: NomIcone; taille?: number; couleur?: string }) {
-  return <Ionicons name={nom} size={taille} color={couleur} accessibilityElementsHidden importantForAccessibility="no" />;
+  return <Ionicons name={nom as any} size={taille} color={couleur} accessibilityElementsHidden importantForAccessibility="no" />;
 }
 
 const styles = StyleSheet.create({

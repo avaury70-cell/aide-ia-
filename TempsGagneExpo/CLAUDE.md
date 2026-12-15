@@ -29,6 +29,8 @@ L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC)
 - pas de types de nombres précis (`1 | 2 | 3`) → `number` + commentaire + fonction de vérification
   (ex. `estCycleValide`, `estAgeValide` dans `src/core/trancheAge.ts`) ;
 - pas de `as const`, `satisfies`, `enum` / `const enum`, `readonly`, `override`, `accessor`, décorateurs ;
+- pas de types calculés : `keyof`, `X['champ']`, `X[0]`, `Parameters<…>`, `ReturnType<…>`, `ComponentProps<…>`
+  (le parseur de Snack sur iPhone a planté sur `Parameters<typeof Icone>[0]['nom']`) → écrire le type à la main ;
 - les types qui listent des textes (`'parent' | 'enfant'`) sont permis ;
 - pas de `react-native-reanimated` (animations avec `Animated` de React Native) ;
 - pas de `react-native-svg` : dans Snack sur iPhone, son paquet embarque une copie de React Native et plante

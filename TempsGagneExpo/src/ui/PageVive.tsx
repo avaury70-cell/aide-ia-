@@ -6,14 +6,12 @@ import { Mascotte, PoseMarmotte } from '../core/mascotte';
 import { texteDuree } from '../core/texte';
 import { TrancheAge } from '../core/trancheAge';
 import { Bouton } from './Bouton';
-import { Icone } from './Elements';
+import { Icone, NomIcone } from './Elements';
 import { MascotteVue } from './Mascottes';
 import { Pate } from './Pate';
 import { Texte } from './Texte';
 import { Couleurs, Formes, Polices, alpha } from './theme';
 import { TrancheContexte } from './TrancheContexte';
-
-type NomIcone = Parameters<typeof Icone>[0]['nom'];
 
 /**
  * Écran d'accueil de la charte : en-tête violet vif en haut, puis une grande feuille blanche
