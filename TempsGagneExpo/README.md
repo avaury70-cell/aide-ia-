@@ -47,4 +47,5 @@ permet Screen Time que dans une vraie app installée.
 ## Pour les développeurs
 
 - `npm test` : tests — `npm run typecheck` : typage — `npm run verifier` : règles de confidentialité.
+- `node scripts/lien-snack.mjs` : lien pour tester dans Snack + Expo Go sans rien installer (après avoir poussé).
 - Décisions et cahier des charges : `CLAUDE.md`.
