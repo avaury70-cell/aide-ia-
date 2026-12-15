@@ -40,9 +40,24 @@ L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC)
 - `npm run verifier:snack` contrôle tout ça (CI), y compris le passage dans le transformateur de Snack ;
 - `npm run verifier:paquets-snack` télécharge le paquet iPhone que Snack prépare pour chaque dépendance et refuse
   ceux qui embarquent une copie de React Native (ils plantent dans Expo Go alors que l'aperçu web marche) ;
-- `npm run snack` (`scripts/enregistrer-snack.mjs`) enregistre le projet dans Snack et donne un **lien court** :
+- `npm run snack` (`scripts/enregistrer-snack.mjs`, fichiers suivis par git **et** nouveaux fichiers non ignorés) enregistre le projet dans Snack et donne un **lien court** :
   c'est le lien à donner. L'ancien `node scripts/lien-snack.mjs` fait un lien avec une adresse par fichier, devenu
   trop long (« HTTP ERROR 431 » dans le navigateur) ; il ne sert plus qu'aux tests automatiques.
+
+## Priorité : protéger l'enfant (consigne du 15/12/2026)
+
+« Le plus important est le temps d'écran et sa gestion, pas le rajout : le but est de protéger son enfant. »
+Les protections passent donc avant le temps gagné, et le temps gagné ne les contourne jamais
+(`src/core/protection.ts`, testé dans `src/core/__tests__/protection.test.ts`) :
+- temps d'écran **maximum par jour** (lundi–vendredi, et une autre limite possible le week-end) ; le temps gagné ne le dépasse jamais ;
+- **pause obligatoire** (active par défaut : 10 min après 30 min d'écran d'affilée ; arrêter puis rouvrir ne remet pas le compteur à zéro tant que la pause n'a pas été faite) ;
+- **mode nuit** et **heures d'école** (désactivées par défaut, jours au choix) : apps et jeux en pause ;
+- **blocage immédiat** par le parent (1 h ou jusqu'au lever), « Arrêter le temps maintenant », « Donner 15 min » ;
+- **alerte « Plus que 5 minutes »** : notification locale programmée sur l'iPhone de l'enfant (`src/etat/alertes.ts`) ;
+- espace parent : premier onglet « Écran » (temps du jour, état, gestes du parent, graphique des 7 derniers jours,
+  résumé des protections) ; Réglages commencent par « Temps d'écran » et « Pause obligatoire ».
+- Mode démo (Expo Go) : tout cela n'agit que tant que l'app est ouverte. Le vrai blocage des apps (fin du temps,
+  nuit, école, pause obligatoire, appli fermée) demande le development build (DeviceActivity).
 
 ## Décisions prises
 
@@ -59,7 +74,7 @@ L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC)
 | Mascottes | Dessins provisoires en formes React Native (`src/ui/Mascottes.tsx`) en attendant ceux de `design/` (à importer en images PNG) |
 | Code parent | Salé + étiré (SHA-256 × 2000, en TypeScript pur), stocké dans `expo-secure-store` ; blocage progressif après 5 erreurs |
 | Persistance | `AsyncStorage` (configuration, journal, sélection) ; synchronisation parent ↔ enfant à décider à l'étape 6 (CloudKit n'est pas directement accessible depuis Expo) |
-| Navigation | Espace enfant à 5 onglets en bas (Accueil, Île aux jeux, Temps avec le cercle, Tâches, Moi) ; espace parent sur l'iPhone de l'enfant à 4 onglets (Résumé, Tâches, Position, Réglages) ; onglets faits main (`BarreOnglets`), pas de navigation à onglets d'Expo Router |
+| Navigation | Espace enfant à 5 onglets en bas (Accueil, Île aux jeux, Temps avec le cercle, Tâches, Moi) ; espace parent sur l'iPhone de l'enfant à 4 onglets (Écran, Tâches, Position, Réglages) ; onglets faits main (`BarreOnglets`), pas de navigation à onglets d'Expo Router |
 | Contenu | `src/contenu/cycle1.ts`…`cycle4.ts` : même forme que les JSON prévus, mais en TypeScript pour que Snack les charge sans réglage |
 | Minutes | `src/core/minutes.ts` : gagnées jusqu'au plafond (réglable par le parent, 15 min à 4 h), utilisées par sessions (les apps s'ouvrent), remise à zéro chaque jour. En mode démo, la fin de session n'est contrôlée que si l'app est ouverte ; le vrai blocage à la fin du temps (DeviceActivity) est à faire avec le development build |
 | Réglages des jeux (15/12/2026) | `src/core/reglagesJeux.ts` : pour chaque jeu, le parent choisit actif / caché et les minutes d'une partie réussie (par défaut 5 / 10 / 10 / 15 min selon le cycle, de 1 min à 1 h). Difficulté automatique ou imposée (facile, moyen, difficile). Récompense au prorata des bonnes réponses, ou « tout ou rien » avec un seuil (3, 4 ou 5 sur 5). Les 3–5 ans gagnent toujours tout. Le champ `minutes` de chaque exercice ne sert plus à la récompense. |

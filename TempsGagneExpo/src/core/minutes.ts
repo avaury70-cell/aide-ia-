@@ -13,6 +13,12 @@ export type BilanJour = {
   utiliseMs: number;
   /** Début de la session en cours (horodatage), ou null si les apps sont en pause. */
   sessionDebut: number | null;
+  /** Écran utilisé d'affilée avant la session en cours (ms), pour la pause obligatoire. */
+  serieMs: number;
+  /** Fin de la dernière session (horodatage), ou null. */
+  derniereFin: number | null;
+  /** Pause obligatoire en cours jusqu'à cette heure (horodatage), ou null. */
+  pauseJusqua: number | null;
 };
 
 export function cleJour(date: number): string {
@@ -23,13 +29,14 @@ export function cleJour(date: number): string {
 }
 
 export function bilanVide(maintenant: number): BilanJour {
-  return { jour: cleJour(maintenant), gagnees: 0, utiliseMs: 0, sessionDebut: null };
+  return { jour: cleJour(maintenant), gagnees: 0, utiliseMs: 0, sessionDebut: null, serieMs: 0, derniereFin: null, pauseJusqua: null };
 }
 
 /** Le bilan d'aujourd'hui : si le bilan enregistré date d'un autre jour, on repart de zéro. */
 export function bilanDuJour(bilan: BilanJour | null, maintenant: number): BilanJour {
   if (!bilan || bilan.jour !== cleJour(maintenant)) return bilanVide(maintenant);
-  return bilan;
+  // Bilans enregistrés par une ancienne version : on complète les champs manquants.
+  return { ...bilanVide(maintenant), ...bilan };
 }
 
 /** Temps utilisé, session en cours comprise (ms). */
@@ -73,7 +80,8 @@ export function demarrerSession(bilan: BilanJour, maintenant: number): BilanJour
 export function arreterSession(bilan: BilanJour, maintenant: number): BilanJour {
   if (bilan.sessionDebut === null) return bilan;
   const utilise = Math.min(bilan.gagnees * 60000, utiliseMs(bilan, maintenant));
-  return { ...bilan, utiliseMs: utilise, sessionDebut: null };
+  const duree = Math.max(0, utilise - bilan.utiliseMs);
+  return { ...bilan, utiliseMs: utilise, sessionDebut: null, serieMs: (bilan.serieMs ?? 0) + duree, derniereFin: maintenant };
 }
 
 /** Heure à laquelle la session en cours se termine d'elle-même (horodatage), ou null. */

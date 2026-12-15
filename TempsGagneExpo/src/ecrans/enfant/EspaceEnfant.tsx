@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { Activite } from '../../core/exercices';
 import { resteMinutes, sessionEnCours } from '../../core/minutes';
+import { texteBlocageEnfant } from '../../core/protection';
 import { texteDuree } from '../../core/texte';
 import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
@@ -29,7 +30,7 @@ export function EspaceEnfant() {
   const aFaire = prog.taches.filter((t) => t.etat === 'aFaire').length;
 
   const jouer = (a: Activite) => {
-    if (!prog.nuit) setPartie(a);
+    if (!prog.blocage) setPartie(a);
   };
 
   return (
@@ -85,7 +86,7 @@ function BlocTemps() {
         </AnneauTemps>
         <View style={{ flex: 1, gap: 4 }}>
           <Texte variante="corpsFort" couleur={Couleurs.blanc}>
-            {prog.nuit ? 'Mode nuit' : ouvert ? 'Tes apps sont ouvertes' : 'Temps à utiliser'}
+            {prog.blocage ? texteBlocageEnfant(prog.blocage).titre : ouvert ? 'Tes apps sont ouvertes' : 'Temps à utiliser'}
           </Texte>
           <Texte variante="legende" couleur={Couleurs.blanc}>
             {reste > 0 ? `${texteDuree(reste)} restantes` : 'Gagne du temps en jouant !'}

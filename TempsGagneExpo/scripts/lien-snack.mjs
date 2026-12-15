@@ -14,7 +14,7 @@ const commit = execSync(`git rev-parse --short=12 ${process.argv[2] ?? 'HEAD'}`)
 
 // Snack range les routes Expo Router dans `app/` à la racine : on retire le préfixe `src/`
 // (les imports relatifs restent justes, puisque tout se décale d'un cran).
-const fichiers = execSync('git ls-files src', { cwd: new URL('..', import.meta.url).pathname })
+const fichiers = execSync('git ls-files --cached --others --exclude-standard src', { cwd: new URL('..', import.meta.url).pathname })
   .toString().trim().split('\n')
   .filter((f) => !f.includes('__tests__'));
 

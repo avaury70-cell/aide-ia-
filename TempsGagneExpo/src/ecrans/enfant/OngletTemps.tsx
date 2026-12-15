@@ -1,13 +1,12 @@
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
-import { finSession, resteMinutes, sessionEnCours } from '../../core/minutes';
+import { resteMinutes, sessionEnCours } from '../../core/minutes';
 import { texteHeure } from '../../core/horaires';
 import { texteDuree } from '../../core/texte';
 import { useProgression } from '../../etat/Progression';
 import { AnneauTemps } from '../../ui/AnneauTemps';
 import { Bouton } from '../../ui/Bouton';
-import { MascotteVue } from '../../ui/Mascottes';
 import { CarteGrise } from '../../ui/Pate';
+import { CarteBlocage } from './commun';
 import { BarreProgression } from '../../ui/Pastille';
 import { Texte } from '../../ui/Texte';
 import { Couleurs } from '../../ui/theme';
@@ -35,7 +34,7 @@ export function CercleTemps({ taille = 230 }: { taille?: number }) {
 export function BoutonTemps({ variante = 'orange' }: { variante?: 'orange' | 'blanc' }) {
   const prog = useProgression();
   const reste = resteMinutes(prog.bilan, prog.maintenant);
-  if (prog.nuit) return null;
+  if (prog.blocage) return null;
   if (sessionEnCours(prog.bilan)) return <Bouton titre="Remettre la pause" variante="secondaire" onPress={prog.remettrePause} />;
   return <Bouton titre="Utiliser mon temps" variante={variante} desactive={reste <= 0} onPress={prog.ouvrirTemps} />;
 }
@@ -43,7 +42,7 @@ export function BoutonTemps({ variante = 'orange' }: { variante?: 'orange' | 'bl
 export function OngletTemps({ allerAuxJeux }: { allerAuxJeux: () => void }) {
   const prog = useProgression();
   const reste = resteMinutes(prog.bilan, prog.maintenant);
-  const fin = finSession(prog.bilan, prog.maintenant);
+  const fin = prog.finPrevue;
   const h = prog.reglages.horaires;
   return (
     <>
@@ -51,19 +50,8 @@ export function OngletTemps({ allerAuxJeux }: { allerAuxJeux: () => void }) {
         Mon temps d'écran
       </Texte>
       <CercleTemps />
-      {prog.nuit ? (
-        <CarteGrise>
-          <View style={styles.ligne}>
-            <MascotteVue mascotte="lenti" pose="dodo" taille={64} anime={false} decorative />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Texte variante="corpsFort">C'est l'heure de dormir</Texte>
-              <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-                Mode nuit jusqu'à {texteHeure(h.lever)}. Lenti garde tes apps en pause.
-              </Texte>
-            </View>
-          </View>
-          <Bouton titre="Parent : changer le mode nuit" variante="secondaire" onPress={() => router.push('/espace-parent?onglet=reglages')} />
-        </CarteGrise>
+      {prog.blocage ? (
+        <CarteBlocage />
       ) : fin !== null ? (
         <Texte centre variante="corpsFort" couleur={Couleurs.succes}>
           Tes apps sont ouvertes jusqu'à {new Date(fin).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
@@ -74,13 +62,18 @@ export function OngletTemps({ allerAuxJeux }: { allerAuxJeux: () => void }) {
         </Texte>
       )}
       <BoutonTemps />
-      {reste <= 0 && !prog.nuit ? <Bouton titre="Aller jouer" variante="secondaire" onPress={allerAuxJeux} /> : null}
+      {reste <= 0 && !prog.blocage ? <Bouton titre="Aller jouer" variante="secondaire" onPress={allerAuxJeux} /> : null}
       <CarteGrise>
         <Texte variante="corpsFort">Aujourd'hui</Texte>
         <Texte couleur={Couleurs.texteSecondaire}>
-          Gagné : {texteDuree(prog.bilan.gagnees)} sur {texteDuree(prog.plafond)} possibles
+          Gagné : {texteDuree(prog.bilan.gagnees)} sur {texteDuree(prog.plafond)} au maximum
         </Texte>
         <BarreProgression valeur={prog.bilan.gagnees / Math.max(1, prog.plafond)} couleur={Couleurs.orange} libelle="Temps gagné aujourd'hui" />
+        {prog.reglages.pause.active ? (
+          <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+            Pause pour tes yeux : {texteDuree(prog.reglages.pause.duree)} après {texteDuree(prog.reglages.pause.ecranMax)} d'écran d'affilée.
+          </Texte>
+        ) : null}
         {h.modeNuitActif ? (
           <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
             Mode nuit de {texteHeure(h.coucher)} à {texteHeure(h.lever)}.

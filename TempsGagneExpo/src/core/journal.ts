@@ -13,7 +13,12 @@ export type GenreEvenement =
   | 'tacheTerminee'
   | 'tacheValidee'
   | 'positionActivee'
-  | 'positionDesactivee';
+  | 'positionDesactivee'
+  | 'ecranBloque'
+  | 'ecranDebloque'
+  | 'tempsDonne'
+  | 'tempsArrete'
+  | 'pauseObligatoire';
 
 export type EvenementJournal = { genre: GenreEvenement; date: number };
 
@@ -34,6 +39,11 @@ export const LIBELLE_EVENEMENT: Record<GenreEvenement, string> = {
   tacheValidee: 'Tâche validée par le parent',
   positionActivee: 'Position activée par le parent',
   positionDesactivee: 'Position désactivée par le parent',
+  ecranBloque: "Écran bloqué par le parent",
+  ecranDebloque: "Écran débloqué par le parent",
+  tempsDonne: 'Temps donné par le parent',
+  tempsArrete: 'Temps en cours arrêté par le parent',
+  pauseObligatoire: "Pause obligatoire : trop d'écran d'affilée",
 };
 
 /** Ajoute un événement en gardant les 200 derniers. */

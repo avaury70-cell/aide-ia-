@@ -10,7 +10,7 @@ import { dependancesSnack, versionSdk } from './snack-commun.mjs';
 const racine = new URL('..', import.meta.url).pathname;
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
-const fichiers = execSync('git ls-files src', { cwd: racine })
+const fichiers = execSync('git ls-files --cached --others --exclude-standard src', { cwd: racine })
   .toString().trim().split('\n')
   .filter((f) => !f.includes('__tests__'));
 

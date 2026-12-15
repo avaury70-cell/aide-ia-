@@ -47,6 +47,7 @@ export const CLES_JEU = {
   dejaFaits: 'tg.deja-faits',
   reglages: 'tg.reglages-jeu',
   position: 'tg.derniere-position',
+  historique: 'tg.historique-ecran',
 };
 
 export const Stockage = {

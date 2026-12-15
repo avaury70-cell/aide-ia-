@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
 import { Activite } from '../../core/exercices';
 import { cleJour } from '../../core/minutes';
 import { INFO_TRANCHE } from '../../core/trancheAge';
+import { CarteBlocage } from './commun';
 import { activitesDuCycle } from '../../contenu';
 import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
@@ -39,19 +39,8 @@ export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) 
         </Carte>
       ) : null}
 
-      {prog.nuit ? (
-        <CarteGrise>
-          <View style={styles.ligne}>
-            <MascotteVue mascotte="lenti" pose="dodo" taille={64} anime={false} decorative />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Texte variante="corpsFort">Bonne nuit !</Texte>
-              <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-                Les défis reviennent demain matin. Ton parent peut changer les heures : cadenas, puis Réglages.
-              </Texte>
-            </View>
-          </View>
-          <Bouton titre="Parent : changer le mode nuit" variante="secondaire" onPress={() => router.push('/espace-parent?onglet=reglages')} />
-        </CarteGrise>
+      {prog.blocage ? (
+        <CarteBlocage />
       ) : (
         <>
           <TitreSection titre="Défis du jour" />

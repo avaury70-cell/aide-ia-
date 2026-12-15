@@ -1,13 +1,11 @@
 import { useState } from 'react';
-import { Linking, Modal, StyleSheet, Switch, View } from 'react-native';
+import { Linking, Modal, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { PAS_HORAIRE, decalerHeure, texteHeure } from '../core/horaires';
 import { LIBELLE_EVENEMENT } from '../core/journal';
-import { resteMinutes, sessionEnCours } from '../core/minutes';
 import { lienPlans, texteIlYA } from '../core/position';
 import { nomMarmotteDuProfil } from '../core/profil';
 import { texteSelection } from '../core/selection';
-import { texteDuree } from '../core/texte';
 import { INFO_TRANCHE } from '../core/trancheAge';
 import { useEtat } from '../etat/EtatApp';
 import { useProgression } from '../etat/Progression';
@@ -17,16 +15,17 @@ import { useConfirmation } from '../ui/Confirmation';
 import { Fond } from '../ui/Fond';
 import { MiniCarte } from '../ui/MiniCarte';
 import {
-  BarreOnglets, BarreTemps, BoutonRond, CarteVive, EnteteProfil, LigneReglage, PageVive, TitreSection,
+  BarreOnglets, BoutonRond, EnteteProfil, LigneReglage, PageVive, TitreSection,
 } from '../ui/PageVive';
 import { CarteGrise } from '../ui/Pate';
-import { Pastille, Validation } from '../ui/Pastille';
 import { Texte } from '../ui/Texte';
 import { Couleurs } from '../ui/theme';
 import { EtapeChoixApps } from './configuration/ConfigurationEnfant';
 import { NommerMascotte } from './NommerMascotte';
 import { Interrupteur, Reglette } from './parent/Commandes';
 import { ReglagesDesJeux } from './parent/ReglagesDesJeux';
+import { ReglagesEcole, ReglagesEcran } from './parent/ReglagesEcran';
+import { EnteteEcran, TableauEcran } from './parent/TableauEcran';
 import { TachesParent } from './parent/TachesParent';
 
 /** Espace parent sur l'iPhone de l'enfant, protégé par le code parent. */
@@ -80,30 +79,14 @@ function Reglages() {
             sousTitre={profil ? `Espace parent · ${profil.age} ans` : 'Espace parent'}
             droite={<BoutonRond icone="close" libelle="Fermer l'espace parent" onPress={() => router.back()} />}
           />
-          {onglet === 'resume' ? (
-            <CarteVive>
-              <Texte variante="corpsFort" couleur={Couleurs.blanc}>
-                Temps gagné aujourd'hui
-              </Texte>
-              <BarreTemps minutes={prog.bilan.gagnees} plafond={prog.plafond} />
-              <Texte variante="legende" couleur={Couleurs.blanc}>
-                {sessionEnCours(prog.bilan)
-                  ? `${profil?.prenom ?? 'Ton enfant'} utilise son temps : encore ${texteDuree(resteMinutes(prog.bilan, prog.maintenant))}.`
-                  : `Reste à utiliser : ${texteDuree(resteMinutes(prog.bilan, prog.maintenant))}.`}
-              </Texte>
-              <Bouton titre={pause ? 'Ouvrir toutes les apps' : 'Remettre la pause'} variante="blanc" onPress={() => etat.activerPause(!pause)} />
-              <Texte variante="legende" couleur={Couleurs.blanc} centre>
-                {pause ? 'Les apps choisies sont en pause (hors temps gagné).' : "Toutes les apps sont ouvertes jusqu'à ce que tu remettes la pause."}
-              </Texte>
-            </CarteVive>
-          ) : null}
+          {onglet === 'resume' ? <EnteteEcran /> : null}
         </>
       }
       pied={
         <BarreOnglets
           actif={ORDRE.indexOf(onglet)}
           onglets={[
-            { icone: 'stats-chart', libelle: 'Résumé', onPress: () => setOnglet('resume') },
+            { icone: 'hourglass', libelle: 'Écran', onPress: () => setOnglet('resume') },
             { icone: 'checkbox', libelle: aValider > 0 ? `Tâches (${aValider})` : 'Tâches', onPress: () => setOnglet('taches') },
             { icone: 'location', libelle: 'Position', onPress: () => setOnglet('position') },
             { icone: 'settings', libelle: 'Réglages', onPress: () => setOnglet('reglages') },
@@ -113,13 +96,7 @@ function Reglages() {
     >
       {onglet === 'resume' ? (
         <>
-          <TitreSection titre="Aujourd'hui" />
-          <CarteGrise>
-            <Info libelle="Temps gagné" valeur={`${texteDuree(prog.bilan.gagnees)} sur ${texteDuree(prog.plafond)}`} />
-            <Info libelle="Parties jouées (total)" valeur={String(prog.stats.partiesJouees)} />
-            <Info libelle="Tâches à vérifier" valeur={String(aValider)} />
-            <Info libelle="Mode nuit" valeur={prog.reglages.horaires.modeNuitActif ? `${texteHeure(prog.reglages.horaires.coucher)} → ${texteHeure(prog.reglages.horaires.lever)}` : 'Désactivé'} />
-          </CarteGrise>
+          <TableauEcran allerAuxReglages={() => setOnglet('reglages')} />
           <TitreSection titre="Journal" compteur={etat.journal.length > 0 ? String(etat.journal.length) : undefined} />
           <CarteGrise>
             {etat.journal.length === 0 ? <Texte couleur={Couleurs.texteSecondaire}>Rien pour le moment.</Texte> : null}
@@ -144,6 +121,8 @@ function Reglages() {
 
       {onglet === 'reglages' ? (
         <>
+          <ReglagesEcran />
+
           <TitreSection titre="Mode nuit" />
           <CarteGrise>
             <LigneReglage
@@ -188,25 +167,14 @@ function Reglages() {
             ) : null}
           </CarteGrise>
 
+          <ReglagesEcole />
+
           <ReglagesDesJeux />
 
           <TitreSection titre="Pause" />
           <CarteGrise>
             <LigneReglage icone="pause-circle" titre="Apps en pause" droite={<Interrupteur valeur={pause} onChange={etat.activerPause} libelle="Apps en pause" />} />
             <LigneReglage icone="apps" titre="Apps choisies" texte={texteSelection(etat.selection)} onPress={() => setFenetre('apps')} />
-          </CarteGrise>
-
-          <TitreSection titre="Temps gagnable par jour" />
-          <CarteGrise>
-            <Reglette
-              valeur={texteDuree(prog.plafond)}
-              moins={() => prog.modifierReglages((r) => ({ ...r, plafond: Math.max(15, prog.plafond - 15) }))}
-              plus={() => prog.modifierReglages((r) => ({ ...r, plafond: Math.min(240, prog.plafond + 15) }))}
-              libelle="Temps gagnable par jour"
-            />
-            <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-              Par défaut pour {profil ? `${profil.age} ans` : 'cet âge'} : {texteDuree(profil ? INFO_TRANCHE[profil.tranche].plafondParDefautMinutes : 60)}.
-            </Texte>
           </CarteGrise>
 
           <TitreSection titre="Enfant" />

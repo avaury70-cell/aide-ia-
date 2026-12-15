@@ -3,8 +3,12 @@ import { Statistiques, STATS_VIDES, noterPartie } from '../core/badges';
 import { Niveau, NIVEAU_INITIAL, apresReponse } from '../core/exercices';
 import { HORAIRES_PAR_DEFAUT, Horaires, estNuit } from '../core/horaires';
 import {
-  BilanJour, arreterSession, bilanDuJour, cleJour, demarrerSession, gagner, resteMs,
+  BilanJour, arreterSession, bilanDuJour, cleJour, demarrerSession, gagner, resteMs, utiliseMs,
 } from '../core/minutes';
+import {
+  Blocage, ECOLE_PAR_DEFAUT, Historique, PAUSE_PAR_DEFAUT, PauseObligatoire, PlageHoraire, Protections,
+  appliquerPause, avantSession, blocageActuel, finPrevue, limiteDuJour, noterJour,
+} from '../core/protection';
 import { DernierePosition, doitEnregistrer, estPerimee } from '../core/position';
 import { ReglageJeu, reglageDuJeu } from '../core/reglagesJeux';
 import {
@@ -13,13 +17,22 @@ import {
 import { INFO_TRANCHE, TrancheAge } from '../core/trancheAge';
 import * as ScreenTime from '../screentime';
 import { useEtat } from './EtatApp';
+import { annulerAlerteFin, programmerAlerteFin } from './alertes';
 import { demanderPermission, suivreDeplacements } from './localisation';
 import { CLES_JEU, Stockage } from './stockage';
 
 /** Réglages du parent pour le jeu. */
 export type ReglagesJeu = {
-  /** Plafond de minutes gagnables par jour ; null = celui de la tranche d'âge. */
+  /** Temps d'écran maximum par jour (lundi–vendredi) ; null = celui de la tranche d'âge. */
   plafond: number | null;
+  /** Temps d'écran maximum le samedi et le dimanche ; null = le même que la semaine. */
+  plafondWeekend: number | null;
+  /** Pause obligatoire après trop d'écran d'affilée. */
+  pause: PauseObligatoire;
+  /** Heures d'école : tout reste en pause. */
+  ecole: PlageHoraire;
+  /** Écran bloqué par le parent jusqu'à cette heure (horodatage), ou null. */
+  bloqueJusqua: number | null;
   horaires: Horaires;
   positionActive: boolean;
   /** Réglage de chaque jeu (par identifiant d'activité) : actif, minutes par partie. */
@@ -32,6 +45,10 @@ export type ReglagesJeu = {
 
 const REGLAGES_INITIAUX: ReglagesJeu = {
   plafond: null,
+  plafondWeekend: null,
+  pause: PAUSE_PAR_DEFAUT,
+  ecole: ECOLE_PAR_DEFAUT,
+  bloqueJusqua: null,
   horaires: HORAIRES_PAR_DEFAUT,
   positionActive: false,
   jeux: {},
@@ -47,7 +64,15 @@ type Progression = {
   bilan: BilanJour;
   plafond: number;
   reglages: ReglagesJeu;
+  /** Temps d'écran maximum par jour, en semaine (le plafond du jour peut être celui du week-end). */
+  limiteSemaine: number;
   nuit: boolean;
+  /** Ce qui bloque l'écran maintenant (parent, nuit, école, pause obligatoire), ou null. */
+  blocage: Blocage | null;
+  /** Heure prévue de fin de la session en cours, ou null. */
+  finPrevue: number | null;
+  /** Minutes d'écran utilisées par jour (14 derniers jours). */
+  historique: Historique;
   taches: Tache[];
   stats: Statistiques;
   position: DernierePosition | null;
@@ -70,6 +95,13 @@ type Progression = {
   supprimerTache(id: string): void;
   changerMinutesTache(id: string, minutes: number): void;
   modifierReglages(f: (r: ReglagesJeu) => ReglagesJeu): void;
+  /** Le parent bloque l'écran (apps et jeux) jusqu'à cette heure. */
+  bloquerEcran(jusqua: number): void;
+  debloquerEcran(): void;
+  /** Le parent donne du temps, au-delà de la limite s'il le veut. */
+  donnerTemps(minutes: number): void;
+  /** Le parent arrête le temps en cours : les apps repassent en pause. */
+  arreterTemps(): void;
   activerPosition(active: boolean): Promise<boolean>;
 };
 
@@ -94,9 +126,13 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
   const [niveaux, setNiveaux] = useState<Record<string, Niveau>>({});
   const [faits, setFaits] = useState<Record<string, string[]>>({});
   const [position, setPosition] = useState<DernierePosition | null>(null);
+  const [historique, setHistorique] = useState<Historique>({});
 
-  const plafond = reglages.plafond ?? (tranche ? INFO_TRANCHE[tranche].plafondParDefautMinutes : 60);
+  const limiteSemaine = reglages.plafond ?? (tranche ? INFO_TRANCHE[tranche].plafondParDefautMinutes : 60);
+  const plafond = limiteDuJour(maintenant, limiteSemaine, reglages.plafondWeekend);
+  const protections = (r: ReglagesJeu): Protections => ({ horaires: r.horaires, ecole: r.ecole, pause: r.pause, bloqueJusqua: r.bloqueJusqua });
   const nuit = estNuit(maintenant, reglages.horaires);
+  const blocage = blocageActuel(maintenant, bilan, protections(reglages));
 
   const bilanRef = useRef(bilan);
   bilanRef.current = bilan;
@@ -108,7 +144,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
   // Chargement.
   useEffect(() => {
     (async () => {
-      const [b, r, t, s, n, f, p] = await Promise.all([
+      const [b, r, t, s, n, f, p, h] = await Promise.all([
         Stockage.lireJeu<BilanJour | null>(CLES_JEU.bilan, null),
         Stockage.lireJeu<ReglagesJeu>(CLES_JEU.reglages, REGLAGES_INITIAUX),
         Stockage.lireJeu<TachesEnregistrees>(CLES_JEU.taches, { tranche: null, jour: '', liste: [] }),
@@ -116,9 +152,24 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
         Stockage.lireJeu<Record<string, Niveau>>(CLES_JEU.niveaux, {}),
         Stockage.lireJeu<Record<string, string[]>>(CLES_JEU.dejaFaits, {}),
         Stockage.lirePosition(),
+        Stockage.lireJeu<Historique>(CLES_JEU.historique, {}),
       ]);
+      setHistorique(h);
+      // Le jour enregistré n'est plus aujourd'hui : on garde son temps d'écran dans l'historique.
+      if (b && b.jour !== cleJour(Date.now())) {
+        const hh = noterJour(h, b.jour, utiliseMs(arreterSession(b, Date.now()), Date.now()) / 60000);
+        setHistorique(hh);
+        Stockage.ecrireJeu(CLES_JEU.historique, hh);
+      }
       setBilan(bilanDuJour(b, Date.now()));
-      setReglages({ ...REGLAGES_INITIAUX, ...r, horaires: { ...HORAIRES_PAR_DEFAUT, ...r.horaires }, jeux: { ...r.jeux } });
+      setReglages({
+        ...REGLAGES_INITIAUX,
+        ...r,
+        horaires: { ...HORAIRES_PAR_DEFAUT, ...r.horaires },
+        pause: { ...PAUSE_PAR_DEFAUT, ...r.pause },
+        ecole: { ...ECOLE_PAR_DEFAUT, ...r.ecole },
+        jeux: { ...r.jeux },
+      });
       setTachesEnr(t);
       setStats({ ...STATS_VIDES, ...s });
       setNiveaux(n);
@@ -147,11 +198,21 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
     setNiveaux({});
     setFaits({});
     setPosition(null);
+    setHistorique({});
   }, [pret, reinitialise]);
 
   const changerBilan = useCallback((b: BilanJour) => {
     setBilan(b);
     Stockage.ecrireJeu(CLES_JEU.bilan, b);
+  }, []);
+
+  /** Note le temps d'écran du jour du bilan dans l'historique. */
+  const noterHistorique = useCallback((b: BilanJour, t: number) => {
+    setHistorique((h) => {
+      const n = noterJour(h, b.jour, utiliseMs(b, t) / 60000);
+      Stockage.ecrireJeu(CLES_JEU.historique, n);
+      return n;
+    });
   }, []);
 
   const pauseVoulue = etat.configuration.pauseActive;
@@ -162,16 +223,28 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
       const t = Date.now();
       setMaintenant(t);
       let b = bilanRef.current;
+      const r = reglagesRef.current;
       if (b.jour !== cleJour(t)) {
+        const enCours = b.sessionDebut !== null;
         b = arreterSession(b, t);
+        noterHistorique(b, t);
         changerBilan(bilanDuJour(b, t));
-        if (b.sessionDebut === null && pauseVoulue) ScreenTime.mettreEnPause();
+        if (enCours) annulerAlerteFin();
+        if (pauseVoulue) ScreenTime.mettreEnPause();
         return;
       }
-      if (b.sessionDebut !== null && (resteMs(b, t) <= 0 || estNuit(t, reglagesRef.current.horaires))) {
-        changerBilan(arreterSession(b, t));
-        if (pauseVoulue) ScreenTime.mettreEnPause();
-        etat.noter('tempsTermine');
+      if (b.sessionDebut !== null) {
+        // Fin du temps, blocage (parent, nuit, école) ou trop d'écran d'affilée : les apps repassent en pause.
+        const bloque = blocageActuel(t, b, protections(r));
+        const apresPause = appliquerPause(b, t, r.pause);
+        if (resteMs(b, t) <= 0 || bloque !== null || apresPause.sessionDebut === null) {
+          const fini = apresPause.sessionDebut === null ? apresPause : arreterSession(b, t);
+          changerBilan(fini);
+          noterHistorique(fini, t);
+          annulerAlerteFin();
+          if (pauseVoulue) ScreenTime.mettreEnPause();
+          etat.noter(apresPause.sessionDebut === null && bloque === null && resteMs(b, t) > 0 ? 'pauseObligatoire' : 'tempsTermine');
+        }
       }
       const p = positionRef.current;
       if (p && estPerimee(p, t)) {
@@ -182,7 +255,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
     const id = setInterval(tic, 5000);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pauseVoulue, changerBilan]);
+  }, [pauseVoulue, changerBilan, noterHistorique]);
 
   // Tâches du jour : remises à faire chaque jour, et adaptées à l'âge.
   const jour = cleJour(maintenant);
@@ -240,7 +313,11 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
     bilan,
     plafond,
     reglages,
+    limiteSemaine,
     nuit,
+    blocage,
+    finPrevue: finPrevue(maintenant, bilan, protections(reglages)),
+    historique,
     taches: tachesEnr.liste,
     stats,
     position,
@@ -279,19 +356,65 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
 
     ouvrirTemps() {
       const t = Date.now();
-      if (estNuit(t, reglages.horaires)) return;
-      const b = demarrerSession(bilanDuJour(bilanRef.current, t), t);
+      const avant = bilanDuJour(bilanRef.current, t);
+      if (blocageActuel(t, avant, protections(reglages)) !== null) return;
+      const b = demarrerSession(avantSession(avant, t, reglages.pause), t);
       if (b.sessionDebut === null) return;
       changerBilan(b);
       ScreenTime.leverPause();
+      programmerAlerteFin(finPrevue(t, b, protections(reglages)), t);
       etat.noter('tempsOuvert');
       setMaintenant(t);
     },
 
     remettrePause() {
       const t = Date.now();
-      changerBilan(arreterSession(bilanRef.current, t));
+      const b = arreterSession(bilanRef.current, t);
+      changerBilan(b);
+      noterHistorique(b, t);
+      annulerAlerteFin();
       if (pauseVoulue) ScreenTime.mettreEnPause();
+      setMaintenant(t);
+    },
+
+    bloquerEcran(jusqua) {
+      const t = Date.now();
+      modifierReglages((x) => ({ ...x, bloqueJusqua: jusqua }));
+      if (bilanRef.current.sessionDebut !== null) {
+        const b = arreterSession(bilanRef.current, t);
+        changerBilan(b);
+        noterHistorique(b, t);
+        annulerAlerteFin();
+      }
+      ScreenTime.mettreEnPause();
+      etat.noter('ecranBloque');
+      setMaintenant(t);
+    },
+
+    debloquerEcran() {
+      modifierReglages((x) => ({ ...x, bloqueJusqua: null }));
+      if (!pauseVoulue) ScreenTime.leverPause();
+      etat.noter('ecranDebloque');
+      setMaintenant(Date.now());
+    },
+
+    donnerTemps(minutes) {
+      const t = Date.now();
+      const b = bilanDuJour(bilanRef.current, t);
+      changerBilan({ ...b, gagnees: b.gagnees + Math.max(0, Math.round(minutes)) });
+      etat.noter('tempsDonne');
+      setMaintenant(t);
+    },
+
+    arreterTemps() {
+      const t = Date.now();
+      if (bilanRef.current.sessionDebut === null) return;
+      const b = arreterSession(bilanRef.current, t);
+      changerBilan(b);
+      noterHistorique(b, t);
+      annulerAlerteFin();
+      if (pauseVoulue) ScreenTime.mettreEnPause();
+      etat.noter('tempsArrete');
       setMaintenant(t);
     },
 

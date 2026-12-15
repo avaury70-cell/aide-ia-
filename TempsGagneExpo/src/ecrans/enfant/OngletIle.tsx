@@ -2,11 +2,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Activite } from '../../core/exercices';
 import { texteDuree } from '../../core/texte';
 import { INFO_TRANCHE } from '../../core/trancheAge';
+import { CarteBlocage } from './commun';
 import { activitesDuCycle } from '../../contenu';
 import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
-import { router } from 'expo-router';
-import { Bouton } from '../../ui/Bouton';
 import { MascotteVue } from '../../ui/Mascottes';
 import { CarteGrise } from '../../ui/Pate';
 import { Texte } from '../../ui/Texte';
@@ -27,20 +26,7 @@ export function OngletIle({ jouer }: { jouer: (a: Activite) => void }) {
       <Texte variante="titre" accessibilityRole="header">
         L'île aux jeux
       </Texte>
-      {prog.nuit ? (
-        <CarteGrise>
-          <View style={styles.ligne}>
-            <MascotteVue mascotte="lenti" pose="dodo" taille={56} anime={false} decorative />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Texte variante="corpsFort">L'île dort. Les jeux reviennent demain matin !</Texte>
-              <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-                Mode nuit. Ton parent peut changer les heures : cadenas, puis Réglages.
-              </Texte>
-            </View>
-          </View>
-          <Bouton titre="Parent : changer le mode nuit" variante="secondaire" onPress={() => router.push('/espace-parent?onglet=reglages')} />
-        </CarteGrise>
-      ) : null}
+      <CarteBlocage compacte />
       {activites.length === 0 ? (
         <CarteGrise>
           <Texte variante="corpsFort">Aucun jeu pour l'instant.</Texte>
@@ -54,7 +40,7 @@ export function OngletIle({ jouer }: { jouer: (a: Activite) => void }) {
           <Texte style={[styles.deco, { top: -6, right: 10 }]} allowFontScaling={false}>🌴</Texte>
           <View style={styles.chemin} />
           {activites.map((a, i) => (
-            <Etape key={a.id} activite={a} aGauche={i % 2 === 0} prochaine={a.id === prochaine?.id} desactive={prog.nuit} onPress={() => jouer(a)} />
+            <Etape key={a.id} activite={a} aGauche={i % 2 === 0} prochaine={a.id === prochaine?.id} desactive={!!prog.blocage} onPress={() => jouer(a)} />
           ))}
         </View>
       </View>
@@ -66,12 +52,12 @@ export function OngletIle({ jouer }: { jouer: (a: Activite) => void }) {
           <Pressable
             key={a.id}
             onPress={() => jouer(a)}
-            disabled={prog.nuit}
+            disabled={!!prog.blocage}
             accessibilityRole="button"
             accessibilityLabel={`${a.titre}. ${a.texte}. Jusqu'à ${texteDuree(max)}. Niveau ${niveau} sur 3.`}
           >
             {({ pressed }) => (
-              <CarteGrise style={{ opacity: pressed || prog.nuit ? 0.6 : 1 }}>
+              <CarteGrise style={{ opacity: pressed || !!prog.blocage ? 0.6 : 1 }}>
                 <View style={styles.ligne}>
                   <View style={styles.pastille}>
                     <Texte allowFontScaling={false} style={{ fontSize: 30, lineHeight: 38 }}>{a.emoji}</Texte>
