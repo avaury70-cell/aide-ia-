@@ -98,7 +98,7 @@ type Progression = {
   /** Le parent bloque l'écran (apps et jeux) jusqu'à cette heure. */
   bloquerEcran(jusqua: number): void;
   debloquerEcran(): void;
-  /** Le parent donne du temps, au-delà de la limite s'il le veut. */
+  /** Le parent donne du temps, sans dépasser le maximum du jour (pour le dépasser, il change le maximum). */
   donnerTemps(minutes: number): void;
   /** Le parent arrête le temps en cours : les apps repassent en pause. */
   arreterTemps(): void;
@@ -400,8 +400,9 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
 
     donnerTemps(minutes) {
       const t = Date.now();
-      const b = bilanDuJour(bilanRef.current, t);
-      changerBilan({ ...b, gagnees: b.gagnees + Math.max(0, Math.round(minutes)) });
+      const r = gagner(bilanDuJour(bilanRef.current, t), minutes, plafond);
+      if (r.ajoutees <= 0) return;
+      changerBilan(r.bilan);
       etat.noter('tempsDonne');
       setMaintenant(t);
     },

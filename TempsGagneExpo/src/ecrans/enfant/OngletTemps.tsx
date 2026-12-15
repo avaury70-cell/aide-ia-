@@ -6,6 +6,7 @@ import { useProgression } from '../../etat/Progression';
 import { AnneauTemps } from '../../ui/AnneauTemps';
 import { Bouton } from '../../ui/Bouton';
 import { CarteGrise } from '../../ui/Pate';
+import { texteHorloge } from '../../core/protection';
 import { CarteBlocage } from './commun';
 import { BarreProgression } from '../../ui/Pastille';
 import { Texte } from '../../ui/Texte';
@@ -54,7 +55,7 @@ export function OngletTemps({ allerAuxJeux }: { allerAuxJeux: () => void }) {
         <CarteBlocage />
       ) : fin !== null ? (
         <Texte centre variante="corpsFort" couleur={Couleurs.succes}>
-          Tes apps sont ouvertes jusqu'à {new Date(fin).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+          Tes apps sont ouvertes jusqu'à {texteHorloge(fin)}
         </Texte>
       ) : (
         <Texte centre couleur={Couleurs.texteSecondaire}>

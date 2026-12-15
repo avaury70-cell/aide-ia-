@@ -58,7 +58,14 @@ export function EnteteEcran() {
       ) : (
         <Bouton titre="Bloquer l'écran maintenant" variante="blanc" onPress={() => setChoix(true)} />
       )}
-      {!b ? <Bouton titre="Donner 15 min" variante="secondaire" onPress={() => prog.donnerTemps(15)} /> : null}
+      {!b && prog.bilan.gagnees < prog.plafond ? (
+        <Bouton titre={`Donner ${texteDuree(Math.min(15, prog.plafond - prog.bilan.gagnees))}`} variante="secondaire" onPress={() => prog.donnerTemps(15)} />
+      ) : null}
+      {!b && prog.bilan.gagnees >= prog.plafond ? (
+        <Texte variante="legende" couleur={Couleurs.blanc}>
+          Maximum du jour atteint. Pour donner plus, augmente-le dans Réglages.
+        </Texte>
+      ) : null}
     </CarteVive>
   );
 }

@@ -51,8 +51,9 @@ Les protections passent donc avant le temps gagné, et le temps gagné ne les co
 (`src/core/protection.ts`, testé dans `src/core/__tests__/protection.test.ts`) :
 - temps d'écran **maximum par jour** (lundi–vendredi, et une autre limite possible le week-end) ; le temps gagné ne le dépasse jamais ;
 - **pause obligatoire** (active par défaut : 10 min après 30 min d'écran d'affilée ; arrêter puis rouvrir ne remet pas le compteur à zéro tant que la pause n'a pas été faite) ;
-- **mode nuit** et **heures d'école** (désactivées par défaut, jours au choix) : apps et jeux en pause ;
-- **blocage immédiat** par le parent (1 h ou jusqu'au lever), « Arrêter le temps maintenant », « Donner 15 min » ;
+- **mode nuit** (actif par défaut) et **heures d'école** (désactivées par défaut, jours au choix) : apps et jeux en pause ;
+- **blocage immédiat** par le parent (1 h ou jusqu'au lever), « Arrêter le temps maintenant », « Donner 15 min »
+  (sans dépasser le maximum du jour : pour donner plus, le parent augmente le maximum) ;
 - **alerte « Plus que 5 minutes »** : notification locale programmée sur l'iPhone de l'enfant (`src/etat/alertes.ts`) ;
 - espace parent : premier onglet « Écran » (temps du jour, état, gestes du parent, graphique des 7 derniers jours,
   résumé des protections) ; Réglages commencent par « Temps d'écran » et « Pause obligatoire ».
