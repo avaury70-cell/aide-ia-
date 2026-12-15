@@ -1,8 +1,8 @@
-import { Alert } from 'react-native';
 import { router } from 'expo-router';
 import { useEtat } from '../etat/EtatApp';
 import { Bouton } from '../ui/Bouton';
 import { EnTete, LigneInfo } from '../ui/Elements';
+import { useConfirmation } from '../ui/Confirmation';
 import { Fond } from '../ui/Fond';
 import { Carte } from '../ui/Pate';
 import { Pastille } from '../ui/Pastille';
@@ -15,6 +15,7 @@ import { Couleurs } from '../ui/theme';
  */
 export function AccueilParent() {
   const etat = useEtat();
+  const [confirmation, demander] = useConfirmation();
   return (
     <Fond parent>
       <EnTete mascotte="lumi" titre="Bienvenue !" texte="Pour commencer, configure l'iPhone de ton enfant." />
@@ -33,12 +34,10 @@ export function AccueilParent() {
         titre="Ce n'est pas mon iPhone"
         variante="secondaire"
         onPress={() =>
-          Alert.alert('Revenir au choix de l’iPhone ?', undefined, [
-            { text: 'Annuler', style: 'cancel' },
-            { text: 'Revenir au choix', style: 'destructive', onPress: () => etat.reinitialiser() },
-          ])
+          demander({ titre: 'Revenir au choix de l’iPhone ?', confirmer: 'Revenir au choix', onConfirmer: () => etat.reinitialiser() })
         }
       />
+      {confirmation}
     </Fond>
   );
 }

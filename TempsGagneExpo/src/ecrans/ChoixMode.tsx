@@ -1,7 +1,8 @@
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Mascotte } from '../core/mascotte';
 import { useEtat } from '../etat/EtatApp';
 import { EnTete, Icone } from '../ui/Elements';
+import { useConfirmation } from '../ui/Confirmation';
 import { Fond } from '../ui/Fond';
 import { MascotteVue } from '../ui/Mascottes';
 import { Pate } from '../ui/Pate';
@@ -11,16 +12,15 @@ import { Couleurs } from '../ui/theme';
 /** Premier lancement : « Je suis le parent » ou « C'est le téléphone de mon enfant ». */
 export function ChoixMode() {
   const etat = useEtat();
+  const [confirmation, demander] = useConfirmation();
 
   const confirmerEnfant = () =>
-    Alert.alert(
-      "Configurer cet iPhone pour ton enfant ?",
-      "Cet iPhone doit être connecté au compte Apple de ton enfant, membre de ton Partage familial.",
-      [
-        { text: 'Annuler', style: 'cancel' },
-        { text: "Oui, c'est son iPhone", onPress: () => etat.choisirMode('enfant') },
-      ],
-    );
+    demander({
+      titre: 'Configurer cet iPhone pour ton enfant ?',
+      texte: 'Cet iPhone doit être connecté au compte Apple de ton enfant, membre de ton Partage familial.',
+      confirmer: "Oui, c'est son iPhone",
+      onConfirmer: () => etat.choisirMode('enfant'),
+    });
 
   return (
     <Fond>
@@ -45,6 +45,7 @@ export function ChoixMode() {
         texte="À configurer par toi, avec l'iPhone de ton enfant en main."
         onPress={confirmerEnfant}
       />
+      {confirmation}
     </Fond>
   );
 }

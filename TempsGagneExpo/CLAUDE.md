@@ -31,6 +31,7 @@ L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC)
 - pas de `as const`, `satisfies`, `enum` / `const enum`, `readonly`, `override`, `accessor`, décorateurs ;
 - les types qui listent des textes (`'parent' | 'enfant'`) sont permis ;
 - pas de `react-native-reanimated` (animations avec `Animated` de React Native) ;
+- pas de `Alert.alert` (rien ne s'affiche dans l'aperçu web) : utiliser `useConfirmation` (`src/ui/Confirmation.tsx`) ;
 - `npm run verifier:snack` contrôle tout ça (CI), y compris le passage dans le transformateur de Snack ;
 - `node scripts/lien-snack.mjs` fabrique le lien Snack (après avoir poussé sur GitHub).
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Modal, StyleSheet, Switch, View } from 'react-native';
+import { Modal, StyleSheet, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { LIBELLE_EVENEMENT } from '../core/journal';
 import { nomMarmotteDuProfil } from '../core/profil';
@@ -8,6 +8,7 @@ import { INFO_TRANCHE } from '../core/trancheAge';
 import { useEtat } from '../etat/EtatApp';
 import { Bouton } from '../ui/Bouton';
 import { VerificationCode } from '../ui/ClavierCode';
+import { useConfirmation } from '../ui/Confirmation';
 import { Fond } from '../ui/Fond';
 import { Carte } from '../ui/Pate';
 import { Texte } from '../ui/Texte';
@@ -34,18 +35,18 @@ function Reglages() {
   const profil = etat.profil;
   const [fenetre, setFenetre] = useState<'apps' | 'nom' | null>(null);
 
+  const [confirmation, demander] = useConfirmation();
+
   const reinitialiser = () =>
-    Alert.alert('Réinitialiser cet iPhone ?', 'Les apps ne seront plus en pause. Il faudra tout reconfigurer.', [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Réinitialiser',
-        style: 'destructive',
-        onPress: async () => {
-          await etat.reinitialiser();
-          router.back();
-        },
+    demander({
+      titre: 'Réinitialiser cet iPhone ?',
+      texte: 'Les apps ne seront plus en pause. Il faudra tout reconfigurer.',
+      confirmer: 'Réinitialiser',
+      onConfirmer: async () => {
+        await etat.reinitialiser();
+        router.back();
       },
-    ]);
+    });
 
   return (
     <Fond parent>
@@ -109,6 +110,7 @@ function Reglages() {
       </Carte>
 
       <Bouton titre="Réinitialiser cet iPhone" variante="secondaire" onPress={reinitialiser} />
+      {confirmation}
       <Bouton titre="Fermer" onPress={() => router.back()} />
 
       <Modal visible={fenetre !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setFenetre(null)}>

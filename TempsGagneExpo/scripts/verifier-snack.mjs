@@ -21,6 +21,7 @@ const INTERDITS = [
   [/^\s*(public |private |protected )?override\b/m, '« override »'],
   [/\baccessor\s+\w/, '« accessor »'],
   [/^\s*@[A-Za-z]\w*(\(|\s*$)/m, 'décorateur'],
+  [/\bAlert\.alert\(/, 'Alert.alert (ne s’affiche pas dans l’aperçu web de Snack : utiliser useConfirmation)'],
 ];
 
 function fichiers(dossier) {
