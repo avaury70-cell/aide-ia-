@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { CodeParent, VERROU_INITIAL, VerrouCode } from '../core/codeParent';
 import { EvenementJournal } from '../core/journal';
@@ -21,6 +22,12 @@ async function lire<T>(cle: string, defaut: T): Promise<T> {
     return defaut;
   }
 }
+
+/**
+ * Le trousseau d'iOS n'existe pas dans un navigateur (aperçu web de Snack) : là seulement,
+ * l'empreinte du code parent va dans le stockage ordinaire. Sur iPhone : toujours le trousseau.
+ */
+const trousseauAbsent = Platform.OS === 'web';
 
 async function lireListe<T>(cle: string): Promise<T[]> {
   try {
@@ -47,17 +54,20 @@ export const Stockage = {
   /** Empreinte du code parent dans le trousseau d'iOS (jamais le code lui-même), sur cet appareil seulement. */
   async lireCodeParent(): Promise<CodeParent | null> {
     try {
-      const brut = await SecureStore.getItemAsync(CLES.codeParent);
+      const brut = trousseauAbsent ? await AsyncStorage.getItem(CLES.codeParent) : await SecureStore.getItemAsync(CLES.codeParent);
       return brut ? (JSON.parse(brut) as CodeParent) : null;
     } catch {
       return null;
     }
   },
   ecrireCodeParent: (c: CodeParent) =>
-    SecureStore.setItemAsync(CLES.codeParent, JSON.stringify(c), { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
+    trousseauAbsent
+      ? AsyncStorage.setItem(CLES.codeParent, JSON.stringify(c))
+      : SecureStore.setItemAsync(CLES.codeParent, JSON.stringify(c), { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
 
   async toutEffacer() {
     await AsyncStorage.multiRemove([CLES.configuration, CLES.verrou, CLES.journal, CLES.selection]);
-    await SecureStore.deleteItemAsync(CLES.codeParent).catch(() => {});
+    if (trousseauAbsent) await AsyncStorage.removeItem(CLES.codeParent);
+    else await SecureStore.deleteItemAsync(CLES.codeParent).catch(() => {});
   },
 };
