@@ -40,7 +40,7 @@ export function EtiquetteMinutes({ minutes }: { minutes: number }) {
 /** Coche de validation : « Tâche validée ». */
 export function Validation({ texte }: { texte: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: Couleurs.menthe, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
+    <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: Couleurs.menthe, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
       <Icone nom="checkmark-circle" taille={20} couleur={Couleurs.succes} />
       <Texte variante="corpsFort" couleur={Couleurs.succes}>
         {texte}

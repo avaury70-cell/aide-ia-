@@ -44,8 +44,8 @@ export function Bouton({ titre, onPress, variante = 'principal', desactive, char
                 borderRadius: hauteur / 2,
                 backgroundColor: pressed ? Couleurs.violetPresse : Couleurs.violet,
                 transform: [{ scale: pressed ? 0.97 : 1 }],
-                shadowOffset: { width: 0, height: pressed ? 2 : 8 },
-                shadowOpacity: pressed ? 0.15 : 0.3,
+                // Halo violet doux (boxShadow : même rendu sur iPhone et dans l'aperçu web).
+                boxShadow: pressed ? '0px 2px 6px rgba(106, 75, 216, 0.15)' : '0px 8px 16px rgba(106, 75, 216, 0.28)',
               },
             ]}
           >
@@ -88,9 +88,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 24,
     paddingVertical: 12,
-    shadowColor: Couleurs.violet,
-    shadowRadius: 14,
-    elevation: 4,
   },
   secondaire: {
     alignItems: 'center',
