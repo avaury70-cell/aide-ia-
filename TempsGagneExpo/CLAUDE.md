@@ -40,7 +40,9 @@ L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC)
 - `npm run verifier:snack` contrôle tout ça (CI), y compris le passage dans le transformateur de Snack ;
 - `npm run verifier:paquets-snack` télécharge le paquet iPhone que Snack prépare pour chaque dépendance et refuse
   ceux qui embarquent une copie de React Native (ils plantent dans Expo Go alors que l'aperçu web marche) ;
-- `node scripts/lien-snack.mjs` fabrique le lien Snack (après avoir poussé sur GitHub).
+- `npm run snack` (`scripts/enregistrer-snack.mjs`) enregistre le projet dans Snack et donne un **lien court** :
+  c'est le lien à donner. L'ancien `node scripts/lien-snack.mjs` fait un lien avec une adresse par fichier, devenu
+  trop long (« HTTP ERROR 431 » dans le navigateur) ; il ne sert plus qu'aux tests automatiques.
 
 ## Décisions prises
 

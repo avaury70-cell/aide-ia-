@@ -44,7 +44,9 @@ export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) 
             <MascotteVue mascotte="lenti" pose="dodo" taille={64} anime={false} decorative />
             <View style={{ flex: 1, gap: 4 }}>
               <Texte variante="corpsFort">Bonne nuit !</Texte>
-              <Texte variante="legende" couleur={Couleurs.texteSecondaire}>Les défis reviennent demain matin.</Texte>
+              <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+                Les défis reviennent demain matin. Ton parent peut changer les heures : cadenas, puis Réglages.
+              </Texte>
             </View>
           </View>
         </CarteGrise>

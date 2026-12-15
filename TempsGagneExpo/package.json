@@ -43,7 +43,8 @@
     "typecheck": "tsc --noEmit",
     "verifier": "node scripts/verifier-confidentialite.mjs",
     "verifier:snack": "node scripts/verifier-snack.mjs",
-    "verifier:paquets-snack": "node scripts/verifier-paquets-snack.mjs"
+    "verifier:paquets-snack": "node scripts/verifier-paquets-snack.mjs",
+    "snack": "node scripts/enregistrer-snack.mjs"
   },
   "private": true,
   "jest": {

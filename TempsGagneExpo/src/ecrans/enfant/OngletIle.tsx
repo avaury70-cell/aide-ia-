@@ -29,7 +29,12 @@ export function OngletIle({ jouer }: { jouer: (a: Activite) => void }) {
         <CarteGrise>
           <View style={styles.ligne}>
             <MascotteVue mascotte="lenti" pose="dodo" taille={56} anime={false} decorative />
-            <Texte style={{ flex: 1 }}>L'île dort. Les jeux reviennent demain matin !</Texte>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Texte variante="corpsFort">L'île dort. Les jeux reviennent demain matin !</Texte>
+              <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+                Mode nuit. Ton parent peut changer les heures : cadenas, puis Réglages.
+              </Texte>
+            </View>
           </View>
         </CarteGrise>
       ) : null}
