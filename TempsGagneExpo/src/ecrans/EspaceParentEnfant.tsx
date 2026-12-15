@@ -103,7 +103,9 @@ function Reglages() {
             <Switch
               value={pause}
               onValueChange={etat.activerPause}
-              trackColor={{ true: Couleurs.violet }}
+              trackColor={{ true: Couleurs.violet, false: Couleurs.bordure }}
+              thumbColor={Couleurs.blanc}
+              ios_backgroundColor={Couleurs.bordure}
               accessibilityLabel="Apps en pause"
             />
           }

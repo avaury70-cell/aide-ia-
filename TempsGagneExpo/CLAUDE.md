@@ -140,8 +140,14 @@ Difficulté : monte après 3 réussites, baisse après 2 échecs. Au moins 30 ex
 - Police Nunito 500/600/700/800 (`@expo-google-fonts/nunito`), titres en 800.
 - Fond `#F6F4FB`, encre `#2D3157`, texte secondaire `#646A8E`, violet `#6A4BD8` (pressé `#5435BF`, clair `#ECE7FB`),
   bordure `#E3DDF5`, pêche `#FFE4D4`, menthe `#DDF4E9`, soleil `#FFEFBF`, temps (orange) `#CC4A12`, succès `#127650`.
-- Cartes plates blanches (`Pate`) : rayon 20–28, ombre douce `#3B2C86` à 8 %, décalage 6, flou 18.
-- Boutons en pilule : principal violet avec halo, secondaire blanc bordé ; ≥ 60 pt chez les 3–8 ans.
+- Écrans d'accueil (`src/ui/PageVive.tsx`, demandé le 15/12/2026 d'après des captures de Kids360) : en-tête violet vif
+  en dégradé `#6C4EEB → #5B3FD9` (avatar, prénom, bouton rond), bloc translucide avec la barre du temps orange
+  (`BarreTemps`) et un gros bouton blanc ; puis une feuille blanche aux coins arrondis (32) avec des cartes gris lavande
+  `#F3F1FA` sans ombre (`CarteGrise`, `LigneReglage`), des cartes de défis colorées (violet, bleu `#2A68CF`,
+  vert `#0F7A53`) avec un bouton orange `#E8650F` « + 15 min » (texte blanc très gras 20 pt = grand texte AA),
+  et une barre d'onglets en bas côté parent (`BarreOnglets`).
+- Écrans de configuration : fond lavande et cartes plates blanches (`Pate`) : rayon 20–28, ombre douce `#3B2C86` à 8 %.
+- Boutons en pilule (`Bouton`) : principal violet, secondaire blanc bordé, blanc plein (sur l'en-tête), orange (récompense) ; ≥ 60 pt chez les 3–8 ans.
 - Pastilles (`src/ui/Pastille.tsx`) : `PastilleTemps` (orange, « 25 min / 1 h »), `EtiquetteMinutes` (« + 15 min »),
   `Validation` (menthe, coche), `BarreProgression`.
 - Tranches : cabane `#FFF1E0`, île `#E5F3FF`, soleil `#FFF5D9`, discussion `#232647 → #171932`, accent `#8C72FF → #FF8FB8`.
