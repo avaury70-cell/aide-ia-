@@ -99,7 +99,9 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
 
       {fini ? (
         <View style={styles.bravo}>
+ <View style={{ alignItems: 'center' }}>
           <MascotteVue mascotte="marmotte" pose="bravo" nomMarmotte={etat.profil ? nomMarmotteDuProfil(etat.profil) : undefined} taille={150} />
+          </View>
           <Texte variante="grandTitre" centre>
             {bonnes === exercices.length ? 'Parfait !' : bonnes > 0 ? 'Bien joué !' : 'Tu progresses !'}
           </Texte>

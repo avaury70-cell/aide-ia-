@@ -309,7 +309,7 @@ export function EtapeChoixApps({ suivant, titreBouton = 'Continuer' }: { suivant
 
       {etat.profil && reseauxSociauxInterdits(etat.profil) ? (
         <Carte couleur={Couleurs.soleil}>
-          <LigneInfo icone="chatbubbles">Avant 15 ans, les réseaux sociaux restent en pause : coche la catégorie « Réseaux sociaux ».</LigneInfo>
+          <LigneInfo icone="chatbubbles">Avant 15 ans, les réseaux sociaux restent en pause : coche la catégorie « Réseaux sociaux ».</LigneInfo>
         </Carte>
       ) : null}
 

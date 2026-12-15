@@ -3,7 +3,7 @@ import { Icone } from '../../ui/Elements';
 import { Texte } from '../../ui/Texte';
 import { Couleurs, Polices } from '../../ui/theme';
 
-/** Une réponse est « une image » si elle ne contient ni lettre ni chiffre (emoji). */
+/** Une réponse est « une image » si elle ne contient ni lettre ni chiffre (emoji). */
 export function estImage(texte: string): boolean {
   return !/[\p{L}\d]/u.test(texte);
 }

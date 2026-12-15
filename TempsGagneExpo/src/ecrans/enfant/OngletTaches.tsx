@@ -9,7 +9,7 @@ import { Pastille, Validation } from '../../ui/Pastille';
 import { Texte } from '../../ui/Texte';
 import { Couleurs } from '../../ui/theme';
 
-/** Les tâches de la maison avec Tic : l'enfant dit « J'ai fini », le parent vient vérifier en personne. */
+/** Les tâches de la maison avec Tic : l'enfant dit « J'ai fini », le parent vient vérifier en personne. */
 export function OngletTaches() {
   const prog = useProgression();
   return (
@@ -21,7 +21,7 @@ export function OngletTaches() {
             Mes tâches
           </Texte>
           <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-            Quand tu as fini, appuie sur « J'ai fini ». Ton parent vient vérifier avec toi, puis il valide.
+            Quand tu as fini, appuie sur « J'ai fini ». Ton parent vient vérifier avec toi, puis il valide.
           </Texte>
         </View>
       </View>

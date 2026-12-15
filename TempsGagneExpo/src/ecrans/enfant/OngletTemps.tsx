@@ -30,7 +30,7 @@ export function CercleTemps({ taille = 230 }: { taille?: number }) {
   );
 }
 
-/** Bouton « Utiliser mon temps » / « Remettre la pause ». */
+/** Bouton « Utiliser mon temps » / « Remettre la pause ». */
 export function BoutonTemps({ variante = 'orange' }: { variante?: 'orange' | 'blanc' }) {
   const prog = useProgression();
   const reste = resteMinutes(prog.bilan, prog.maintenant);

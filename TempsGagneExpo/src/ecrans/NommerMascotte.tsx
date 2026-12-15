@@ -14,7 +14,7 @@ import { Texte } from '../ui/Texte';
 import { Couleurs, Formes, Polices } from '../ui/theme';
 
 /**
- * « Donne un nom à ta mascotte » : l'enfant baptise sa marmotte.
+ * « Donne un nom à ta mascotte » : l'enfant baptise sa marmotte.
  * - 3–5 ans : 4 idées en grandes images, sans clavier.
  * - à partir de 6 ans : 4 idées ou un nom tapé (12 lettres max), validé par le parent avec son code.
  */
@@ -134,10 +134,10 @@ function ValidationParent({ nom, surDecision }: { nom: NomMarmotte; surDecision:
   return (
     <Fond>
       {code ? (
-        <VerificationCode message={`Pour valider le nom « ${nom.valeur} ».`} surSucces={() => surDecision(true)} />
+        <VerificationCode message={`Pour valider le nom « ${nom.valeur} ».`} surSucces={() => surDecision(true)} />
       ) : (
         <>
-          <EnTete mascotte="marmotte" nomMarmotte={nom.valeur} titre={`« ${nom.valeur} »`} texte="Montre ce nom à ton parent : il doit le valider." />
+          <EnTete mascotte="marmotte" nomMarmotte={nom.valeur} titre={`« ${nom.valeur} »`} texte="Montre ce nom à ton parent : il doit le valider." />
           <Bouton titre="Valider ce nom (parent)" onPress={() => setCode(true)} />
           <Bouton titre="Choisir un autre nom" variante="secondaire" onPress={() => surDecision(false)} />
         </>

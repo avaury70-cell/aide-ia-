@@ -142,6 +142,6 @@ const styles = StyleSheet.create({
   prochaine: { position: 'absolute', top: -10, right: 4 },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   pastille: { width: 56, height: 56, borderRadius: 18, backgroundColor: Couleurs.blanc, alignItems: 'center', justifyContent: 'center' },
-  // Petit texte blanc : fond « temps » (plus foncé que l'orange des gros boutons) pour rester lisible.
+  // Petit texte blanc : fond « temps » (plus foncé que l'orange des gros boutons) pour rester lisible.
   gain: { backgroundColor: Couleurs.temps, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
 });

@@ -9,7 +9,7 @@ import { Pate } from '../ui/Pate';
 import { Texte } from '../ui/Texte';
 import { Couleurs, Formes } from '../ui/theme';
 
-/** Premier lancement : « Je suis le parent » ou « C'est le téléphone de mon enfant ». */
+/** Premier lancement : « Je suis le parent » ou « C'est le téléphone de mon enfant ». */
 export function ChoixMode() {
   const etat = useEtat();
   const [confirmation, demander] = useConfirmation();

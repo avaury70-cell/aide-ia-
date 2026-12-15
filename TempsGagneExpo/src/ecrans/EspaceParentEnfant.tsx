@@ -51,6 +51,8 @@ function Interrupteur({ valeur, onChange, libelle }: { valeur: boolean; onChange
       trackColor={{ true: Couleurs.violet, false: Couleurs.bordure }}
       thumbColor={Couleurs.blanc}
       ios_backgroundColor={Couleurs.bordure}
+      // Aperçu web : même rond blanc que sur iPhone.
+      {...({ activeThumbColor: Couleurs.blanc } as object)}
       accessibilityLabel={libelle}
     />
   );
@@ -328,7 +330,7 @@ function OngletPosition() {
         <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
           • Pas de suivi permanent : la position est mise à jour seulement quand {prenom} se déplace (200 m ou plus).{'\n'}
           • Seule la dernière position est gardée, chiffrée sur cet iPhone, et effacée après 24 h.{'\n'}
-          • {prenom} voit « Tes parents voient où tu es » dans son profil.{'\n'}
+          • {prenom} voit « Tes parents voient où tu es » dans son profil.{'\n'}
           • Pour l'instant, la position se met à jour quand l'app est ouverte, et se lit ici, sur l'iPhone de {prenom}. La voir
           depuis ton iPhone viendra avec la liaison entre les deux iPhones (étape 6).
         </Texte>

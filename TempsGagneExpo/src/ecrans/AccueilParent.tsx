@@ -56,7 +56,7 @@ export function AccueilParent() {
       <TitreSection titre="Configurer l'iPhone de ton enfant" />
       <CarteGrise>
         <LigneReglage icone="people" titre="Partage familial" texte="Ton enfant doit en faire partie (Réglages > ton nom > Famille)." />
-        <LigneReglage icone="phone-portrait" titre="Sur son iPhone" texte="Installe Temps Gagné et choisis « C'est le téléphone de mon enfant »." />
+        <LigneReglage icone="phone-portrait" titre="Sur son iPhone" texte="Installe Temps Gagné et choisis « C'est le téléphone de mon enfant »." />
         <LigneReglage icone="shield-checkmark" titre="Laisse-toi guider" texte="Autorisation, code parent, choix des apps à mettre en pause." />
       </CarteGrise>
 
