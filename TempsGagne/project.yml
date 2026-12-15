@@ -1,0 +1,168 @@
+# Projet Xcode de Temps Gagné, décrit pour XcodeGen.
+# Générer le projet :  xcodegen generate   (puis ouvrir TempsGagne.xcodeproj)
+name: TempsGagne
+
+options:
+  bundleIdPrefix: fr.tempsgagne
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: fr
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # À remplir avec le Team ID Apple (developer.apple.com > Account > Membership details).
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+
+packages:
+  TempsGagneKit:
+    path: Packages/TempsGagneKit
+
+targets:
+  TempsGagne:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Resources
+    dependencies:
+      - package: TempsGagneKit
+        product: TGCore
+      - package: TempsGagneKit
+        product: TGDesign
+      - target: TGMonitor
+      - target: TGShieldConfig
+      - target: TGShieldAction
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.tempsgagne.app
+        PRODUCT_NAME: TempsGagne
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Temps Gagné
+        CFBundleDevelopmentRegion: fr
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.education
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: FondLancement
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        # Règles absolues : aucune clé caméra, photothèque, micro ni reconnaissance vocale.
+        # (vérifié par le script Scripts/verifier-confidentialite.sh)
+    entitlements:
+      path: App/TempsGagne.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.fr.tempsgagne.shared
+        com.apple.developer.icloud-container-identifiers:
+          - iCloud.fr.tempsgagne
+        com.apple.developer.icloud-services:
+          - CloudKit
+        aps-environment: development
+    scheme:
+      gatherCoverageData: false
+
+  TGMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Extensions/Monitor
+    dependencies:
+      - package: TempsGagneKit
+        product: TGCore
+      - sdk: DeviceActivity.framework
+      - sdk: ManagedSettings.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.tempsgagne.app.monitor
+        PRODUCT_NAME: TGMonitor
+    info:
+      path: Extensions/Monitor/Info.plist
+      properties:
+        CFBundleDisplayName: Temps Gagné – Suivi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).MoniteurActivite
+    entitlements:
+      path: Extensions/Monitor/TGMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.fr.tempsgagne.shared
+
+  TGShieldConfig:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Extensions/ShieldConfig
+    dependencies:
+      - package: TempsGagneKit
+        product: TGCore
+      - package: TempsGagneKit
+        product: TGDesign
+      - sdk: ManagedSettings.framework
+      - sdk: ManagedSettingsUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.tempsgagne.app.shieldconfig
+        PRODUCT_NAME: TGShieldConfig
+    info:
+      path: Extensions/ShieldConfig/Info.plist
+      properties:
+        CFBundleDisplayName: Temps Gagné – Pause
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ConfigurationPause
+    entitlements:
+      path: Extensions/ShieldConfig/TGShieldConfig.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.fr.tempsgagne.shared
+
+  TGShieldAction:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Extensions/ShieldAction
+    dependencies:
+      - package: TempsGagneKit
+        product: TGCore
+      - sdk: ManagedSettings.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.tempsgagne.app.shieldaction
+        PRODUCT_NAME: TGShieldAction
+    info:
+      path: Extensions/ShieldAction/Info.plist
+      properties:
+        CFBundleDisplayName: Temps Gagné – Action
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ActionPause
+    entitlements:
+      path: Extensions/ShieldAction/TGShieldAction.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.fr.tempsgagne.shared

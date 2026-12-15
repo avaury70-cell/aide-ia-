@@ -1,0 +1,828 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 54;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		01387B4EA041D84C18A787F3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 20FA77AACD68657F5899069E /* PrivacyInfo.xcprivacy */; };
+		116D1CB8DE79A3A230BF1F8B /* ConfigurationPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED12AC81F42FFA0DB9146F61 /* ConfigurationPause.swift */; };
+		181A89CB1291FE34281FC252 /* TGShieldConfig.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C5624DBF1C8FA4069BD3E606 /* TGShieldConfig.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		19B0D37FD175E2CA44230129 /* TempsGagneApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 189CC7628199791EA2DE8105 /* TempsGagneApp.swift */; };
+		1E34A6E2112EDEF13B5EB7C9 /* TGShieldAction.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7D00005F90B4DE70BB93577C /* TGShieldAction.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		308CC3A444DBCAB1F182BD13 /* MoniteurActivite.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7E2BBA2593356B2075344F /* MoniteurActivite.swift */; };
+		3DEF4DCFA985624E03FE0B29 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B2AC7CD3809C7831EF53AFBE /* ManagedSettings.framework */; };
+		3F48633637311C4AEF7B561A /* RacineVue.swift in Sources */ = {isa = PBXBuildFile; fileRef = E70B81F76DA20AD1CB9A6B7A /* RacineVue.swift */; };
+		49CF916A409EB54B6C9E6999 /* TGCore in Frameworks */ = {isa = PBXBuildFile; productRef = 519A07677F2D5ACC9D69CF5C /* TGCore */; };
+		6BDA216E2737A2FD6D9C5E5F /* TGCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5C582FB35FCF510516CB5407 /* TGCore */; };
+		7F4E7F1163A154AD635BE8D0 /* ManagedSettingsUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 79F05C4AB3C262704D64B4EF /* ManagedSettingsUI.framework */; };
+		9C85CA2F21CF9390CCDF494B /* DeviceActivity.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DE119C47B62881E488807AA0 /* DeviceActivity.framework */; };
+		A51C94E26B47464CC78D0BEF /* TGCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5C41FF32A7948ECCEBB1B339 /* TGCore */; };
+		B27E0313AF18E183A4C929D9 /* TGMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 65762998237D834D46B668CD /* TGMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		CF7F071380245E11B8C73AA7 /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B2AC7CD3809C7831EF53AFBE /* ManagedSettings.framework */; };
+		D05849D9771F9650C8B5A0C2 /* TGDesign in Frameworks */ = {isa = PBXBuildFile; productRef = 259CC45A656CE0ED9472BEEB /* TGDesign */; };
+		D262D33B685E47B82FC2CD61 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EFE0D3562AF4BF3444214247 /* Assets.xcassets */; };
+		DA6E8C08D1DA4DBEA09A75CB /* CatalogueCharteVue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24DC26CE53C8826E7A0EEE15 /* CatalogueCharteVue.swift */; };
+		E29842C991C6AF683B5AF53F /* TGDesign in Frameworks */ = {isa = PBXBuildFile; productRef = 70D9CD4870D6A10DEFD9F98F /* TGDesign */; };
+		E9BF184DB5A87BB0CCDA1E4A /* ManagedSettings.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B2AC7CD3809C7831EF53AFBE /* ManagedSettings.framework */; };
+		EB8C06646ACCD0C3DCFD5271 /* ActionPause.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444A61F6EBB890FF67921BA1 /* ActionPause.swift */; };
+		F1C74C4918B403D8082156F0 /* TGCore in Frameworks */ = {isa = PBXBuildFile; productRef = 53163DBE48790CBF1E2D2933 /* TGCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B82E55451AA9344D7113118B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E9CC8A513F6C5BF909BC0DC8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 12395FF4B93912C6409732C0;
+			remoteInfo = TGShieldConfig;
+		};
+		CDD89B44A52D750E226E512E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E9CC8A513F6C5BF909BC0DC8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 708BD6A3DBBD598524ABC615;
+			remoteInfo = TGMonitor;
+		};
+		FB1E0944C83E5ADBE9CD08A4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E9CC8A513F6C5BF909BC0DC8 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 822A37AC9E041A4EE18CF54A;
+			remoteInfo = TGShieldAction;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C432466454EC7488503DB34E /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B27E0313AF18E183A4C929D9 /* TGMonitor.appex in Embed Foundation Extensions */,
+				181A89CB1291FE34281FC252 /* TGShieldConfig.appex in Embed Foundation Extensions */,
+				1E34A6E2112EDEF13B5EB7C9 /* TGShieldAction.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0FD1EA7269B8B02EC22750F5 /* TempsGagneKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TempsGagneKit; path = Packages/TempsGagneKit; sourceTree = SOURCE_ROOT; };
+		189CC7628199791EA2DE8105 /* TempsGagneApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempsGagneApp.swift; sourceTree = "<group>"; };
+		20FA77AACD68657F5899069E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		24DC26CE53C8826E7A0EEE15 /* CatalogueCharteVue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogueCharteVue.swift; sourceTree = "<group>"; };
+		3F1EBBCD5BCEDDEB846BB1C0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		444A61F6EBB890FF67921BA1 /* ActionPause.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionPause.swift; sourceTree = "<group>"; };
+		65762998237D834D46B668CD /* TGMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TGMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		757615144E2F0356D6312AF2 /* TGShieldAction.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TGShieldAction.entitlements; sourceTree = "<group>"; };
+		79F05C4AB3C262704D64B4EF /* ManagedSettingsUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettingsUI.framework; path = System/Library/Frameworks/ManagedSettingsUI.framework; sourceTree = SDKROOT; };
+		7D00005F90B4DE70BB93577C /* TGShieldAction.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TGShieldAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		97AFCC64305053058B8257D3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		A3E56FD8DD7DBC63C8AAD432 /* TGShieldConfig.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TGShieldConfig.entitlements; sourceTree = "<group>"; };
+		B2AC7CD3809C7831EF53AFBE /* ManagedSettings.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ManagedSettings.framework; path = System/Library/Frameworks/ManagedSettings.framework; sourceTree = SDKROOT; };
+		C5624DBF1C8FA4069BD3E606 /* TGShieldConfig.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TGShieldConfig.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		CD7E2BBA2593356B2075344F /* MoniteurActivite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoniteurActivite.swift; sourceTree = "<group>"; };
+		DE119C47B62881E488807AA0 /* DeviceActivity.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = DeviceActivity.framework; path = System/Library/Frameworks/DeviceActivity.framework; sourceTree = SDKROOT; };
+		DE16C28195C3D1225F3C0A0A /* TempsGagne.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TempsGagne.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E3DF012A0F5661D0BDF674C7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		E70B81F76DA20AD1CB9A6B7A /* RacineVue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RacineVue.swift; sourceTree = "<group>"; };
+		ED12AC81F42FFA0DB9146F61 /* ConfigurationPause.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationPause.swift; sourceTree = "<group>"; };
+		EFE0D3562AF4BF3444214247 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F0CDA46855AAC9971C26C591 /* TGMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TGMonitor.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3C5B065F283AFA08FA4487A5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6BDA216E2737A2FD6D9C5E5F /* TGCore in Frameworks */,
+				9C85CA2F21CF9390CCDF494B /* DeviceActivity.framework in Frameworks */,
+				CF7F071380245E11B8C73AA7 /* ManagedSettings.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BCB0FEFA96106E8D372A17A6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F1C74C4918B403D8082156F0 /* TGCore in Frameworks */,
+				E29842C991C6AF683B5AF53F /* TGDesign in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D571B1D09642D5D49282026A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				49CF916A409EB54B6C9E6999 /* TGCore in Frameworks */,
+				3DEF4DCFA985624E03FE0B29 /* ManagedSettings.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D8AB54DDC44E03FFFBAE3F01 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A51C94E26B47464CC78D0BEF /* TGCore in Frameworks */,
+				D05849D9771F9650C8B5A0C2 /* TGDesign in Frameworks */,
+				E9BF184DB5A87BB0CCDA1E4A /* ManagedSettings.framework in Frameworks */,
+				7F4E7F1163A154AD635BE8D0 /* ManagedSettingsUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0C66D200D0BFF1A00E947F20 /* ShieldAction */ = {
+			isa = PBXGroup;
+			children = (
+				444A61F6EBB890FF67921BA1 /* ActionPause.swift */,
+				3F1EBBCD5BCEDDEB846BB1C0 /* Info.plist */,
+				757615144E2F0356D6312AF2 /* TGShieldAction.entitlements */,
+			);
+			path = ShieldAction;
+			sourceTree = "<group>";
+		};
+		27D0E1BE713EAE2A6813C801 /* Racine */ = {
+			isa = PBXGroup;
+			children = (
+				E70B81F76DA20AD1CB9A6B7A /* RacineVue.swift */,
+			);
+			path = Racine;
+			sourceTree = "<group>";
+		};
+		33B57C135C392D40115F1417 /* Monitor */ = {
+			isa = PBXGroup;
+			children = (
+				E3DF012A0F5661D0BDF674C7 /* Info.plist */,
+				CD7E2BBA2593356B2075344F /* MoniteurActivite.swift */,
+				F0CDA46855AAC9971C26C591 /* TGMonitor.entitlements */,
+			);
+			path = Monitor;
+			sourceTree = "<group>";
+		};
+		3E54538A16D910FA44E80C87 /* Extensions */ = {
+			isa = PBXGroup;
+			children = (
+				33B57C135C392D40115F1417 /* Monitor */,
+				0C66D200D0BFF1A00E947F20 /* ShieldAction */,
+				C94F39AEEEC232C2EC31B3C2 /* ShieldConfig */,
+			);
+			path = Extensions;
+			sourceTree = "<group>";
+		};
+		40D0513EFB0197B318105B3A /* Charte */ = {
+			isa = PBXGroup;
+			children = (
+				24DC26CE53C8826E7A0EEE15 /* CatalogueCharteVue.swift */,
+			);
+			path = Charte;
+			sourceTree = "<group>";
+		};
+		5B8C0FB20081394F9B00EC18 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				EFE0D3562AF4BF3444214247 /* Assets.xcassets */,
+				20FA77AACD68657F5899069E /* PrivacyInfo.xcprivacy */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		62EEF602FB28CE7B72A591DB /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				DE119C47B62881E488807AA0 /* DeviceActivity.framework */,
+				B2AC7CD3809C7831EF53AFBE /* ManagedSettings.framework */,
+				79F05C4AB3C262704D64B4EF /* ManagedSettingsUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		7502E87AC58ACE7EE61C7967 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				5B8C0FB20081394F9B00EC18 /* Resources */,
+				AC05127BFCBDA72F7BCB395E /* Sources */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		8DC67FB47F9907453F932A53 = {
+			isa = PBXGroup;
+			children = (
+				7502E87AC58ACE7EE61C7967 /* App */,
+				3E54538A16D910FA44E80C87 /* Extensions */,
+				958D84D269B0E0030989C1A3 /* Packages */,
+				62EEF602FB28CE7B72A591DB /* Frameworks */,
+				A6E7AD2EE2AFCD5F2DE62757 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		958D84D269B0E0030989C1A3 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				0FD1EA7269B8B02EC22750F5 /* TempsGagneKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		A6E7AD2EE2AFCD5F2DE62757 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DE16C28195C3D1225F3C0A0A /* TempsGagne.app */,
+				65762998237D834D46B668CD /* TGMonitor.appex */,
+				7D00005F90B4DE70BB93577C /* TGShieldAction.appex */,
+				C5624DBF1C8FA4069BD3E606 /* TGShieldConfig.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AC05127BFCBDA72F7BCB395E /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				40D0513EFB0197B318105B3A /* Charte */,
+				27D0E1BE713EAE2A6813C801 /* Racine */,
+				189CC7628199791EA2DE8105 /* TempsGagneApp.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		C94F39AEEEC232C2EC31B3C2 /* ShieldConfig */ = {
+			isa = PBXGroup;
+			children = (
+				ED12AC81F42FFA0DB9146F61 /* ConfigurationPause.swift */,
+				97AFCC64305053058B8257D3 /* Info.plist */,
+				A3E56FD8DD7DBC63C8AAD432 /* TGShieldConfig.entitlements */,
+			);
+			path = ShieldConfig;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		12395FF4B93912C6409732C0 /* TGShieldConfig */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1F3286CB3D334C54F6959202 /* Build configuration list for PBXNativeTarget "TGShieldConfig" */;
+			buildPhases = (
+				85160EBE7AA3EC3D82AC0A9A /* Sources */,
+				D8AB54DDC44E03FFFBAE3F01 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TGShieldConfig;
+			packageProductDependencies = (
+				5C41FF32A7948ECCEBB1B339 /* TGCore */,
+				259CC45A656CE0ED9472BEEB /* TGDesign */,
+			);
+			productName = TGShieldConfig;
+			productReference = C5624DBF1C8FA4069BD3E606 /* TGShieldConfig.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		6A5DD4FA4D87F327166DF0EE /* TempsGagne */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E97037D35203364BAAC4053A /* Build configuration list for PBXNativeTarget "TempsGagne" */;
+			buildPhases = (
+				1C38398FBC209503E8CBCE03 /* Sources */,
+				003A16D75048681465E5E79D /* Resources */,
+				BCB0FEFA96106E8D372A17A6 /* Frameworks */,
+				C432466454EC7488503DB34E /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E3CA3ADA90A6F3FDD19024D5 /* PBXTargetDependency */,
+				2D2FD325E6E6A6B462E113CA /* PBXTargetDependency */,
+				970041ADE38E3E78673F1C33 /* PBXTargetDependency */,
+			);
+			name = TempsGagne;
+			packageProductDependencies = (
+				53163DBE48790CBF1E2D2933 /* TGCore */,
+				70D9CD4870D6A10DEFD9F98F /* TGDesign */,
+			);
+			productName = TempsGagne;
+			productReference = DE16C28195C3D1225F3C0A0A /* TempsGagne.app */;
+			productType = "com.apple.product-type.application";
+		};
+		708BD6A3DBBD598524ABC615 /* TGMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1F0146359AA2FFD40DE0B495 /* Build configuration list for PBXNativeTarget "TGMonitor" */;
+			buildPhases = (
+				6156490ABF704A80F136A6B3 /* Sources */,
+				3C5B065F283AFA08FA4487A5 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TGMonitor;
+			packageProductDependencies = (
+				5C582FB35FCF510516CB5407 /* TGCore */,
+			);
+			productName = TGMonitor;
+			productReference = 65762998237D834D46B668CD /* TGMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		822A37AC9E041A4EE18CF54A /* TGShieldAction */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C7818389CD8E14527835B7BB /* Build configuration list for PBXNativeTarget "TGShieldAction" */;
+			buildPhases = (
+				03BC3D701152237884784299 /* Sources */,
+				D571B1D09642D5D49282026A /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TGShieldAction;
+			packageProductDependencies = (
+				519A07677F2D5ACC9D69CF5C /* TGCore */,
+			);
+			productName = TGShieldAction;
+			productReference = 7D00005F90B4DE70BB93577C /* TGShieldAction.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E9CC8A513F6C5BF909BC0DC8 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					12395FF4B93912C6409732C0 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					6A5DD4FA4D87F327166DF0EE = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					708BD6A3DBBD598524ABC615 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					822A37AC9E041A4EE18CF54A = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = E3E58C8415A52402F7F99F57 /* Build configuration list for PBXProject "TempsGagne" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = fr;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				fr,
+			);
+			mainGroup = 8DC67FB47F9907453F932A53;
+			packageReferences = (
+				135170517CECE9327CB273CA /* XCLocalSwiftPackageReference "Packages/TempsGagneKit" */,
+			);
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				708BD6A3DBBD598524ABC615 /* TGMonitor */,
+				822A37AC9E041A4EE18CF54A /* TGShieldAction */,
+				12395FF4B93912C6409732C0 /* TGShieldConfig */,
+				6A5DD4FA4D87F327166DF0EE /* TempsGagne */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		003A16D75048681465E5E79D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D262D33B685E47B82FC2CD61 /* Assets.xcassets in Resources */,
+				01387B4EA041D84C18A787F3 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		03BC3D701152237884784299 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EB8C06646ACCD0C3DCFD5271 /* ActionPause.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1C38398FBC209503E8CBCE03 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DA6E8C08D1DA4DBEA09A75CB /* CatalogueCharteVue.swift in Sources */,
+				3F48633637311C4AEF7B561A /* RacineVue.swift in Sources */,
+				19B0D37FD175E2CA44230129 /* TempsGagneApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6156490ABF704A80F136A6B3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				308CC3A444DBCAB1F182BD13 /* MoniteurActivite.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		85160EBE7AA3EC3D82AC0A9A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				116D1CB8DE79A3A230BF1F8B /* ConfigurationPause.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		2D2FD325E6E6A6B462E113CA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 12395FF4B93912C6409732C0 /* TGShieldConfig */;
+			targetProxy = B82E55451AA9344D7113118B /* PBXContainerItemProxy */;
+		};
+		970041ADE38E3E78673F1C33 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 822A37AC9E041A4EE18CF54A /* TGShieldAction */;
+			targetProxy = FB1E0944C83E5ADBE9CD08A4 /* PBXContainerItemProxy */;
+		};
+		E3CA3ADA90A6F3FDD19024D5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 708BD6A3DBBD598524ABC615 /* TGMonitor */;
+			targetProxy = CDD89B44A52D750E226E512E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		03AAC0EA2029C16376321288 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		219D0251049B677E4096F9C8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Extensions/ShieldAction/TGShieldAction.entitlements;
+				INFOPLIST_FILE = Extensions/ShieldAction/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.tempsgagne.app.shieldaction;
+				PRODUCT_NAME = TGShieldAction;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		2488D7EBC20883E4EC8F54FC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		2848F4BEA98BE7D1BD793014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Extensions/ShieldConfig/TGShieldConfig.entitlements;
+				INFOPLIST_FILE = Extensions/ShieldConfig/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.tempsgagne.app.shieldconfig;
+				PRODUCT_NAME = TGShieldConfig;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3AFD771A6A242ED2F84E4A24 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/TempsGagne.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.tempsgagne.app;
+				PRODUCT_NAME = TempsGagne;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5527819FB169555985CBCC24 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Extensions/Monitor/TGMonitor.entitlements;
+				INFOPLIST_FILE = Extensions/Monitor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.tempsgagne.app.monitor;
+				PRODUCT_NAME = TGMonitor;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		65A0A6C345C5866EA9368598 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Extensions/ShieldAction/TGShieldAction.entitlements;
+				INFOPLIST_FILE = Extensions/ShieldAction/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.tempsgagne.app.shieldaction;
+				PRODUCT_NAME = TGShieldAction;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6FB06721EB2637C68ED5D5F4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Extensions/ShieldConfig/TGShieldConfig.entitlements;
+				INFOPLIST_FILE = Extensions/ShieldConfig/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.tempsgagne.app.shieldconfig;
+				PRODUCT_NAME = TGShieldConfig;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D395A606E32935E148A3E061 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Extensions/Monitor/TGMonitor.entitlements;
+				INFOPLIST_FILE = Extensions/Monitor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.tempsgagne.app.monitor;
+				PRODUCT_NAME = TGMonitor;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		E8E773AACF3F591D39550252 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/TempsGagne.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = fr.tempsgagne.app;
+				PRODUCT_NAME = TempsGagne;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1F0146359AA2FFD40DE0B495 /* Build configuration list for PBXNativeTarget "TGMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5527819FB169555985CBCC24 /* Debug */,
+				D395A606E32935E148A3E061 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		1F3286CB3D334C54F6959202 /* Build configuration list for PBXNativeTarget "TGShieldConfig" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6FB06721EB2637C68ED5D5F4 /* Debug */,
+				2848F4BEA98BE7D1BD793014 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C7818389CD8E14527835B7BB /* Build configuration list for PBXNativeTarget "TGShieldAction" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				65A0A6C345C5866EA9368598 /* Debug */,
+				219D0251049B677E4096F9C8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E3E58C8415A52402F7F99F57 /* Build configuration list for PBXProject "TempsGagne" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				03AAC0EA2029C16376321288 /* Debug */,
+				2488D7EBC20883E4EC8F54FC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E97037D35203364BAAC4053A /* Build configuration list for PBXNativeTarget "TempsGagne" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3AFD771A6A242ED2F84E4A24 /* Debug */,
+				E8E773AACF3F591D39550252 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		135170517CECE9327CB273CA /* XCLocalSwiftPackageReference "Packages/TempsGagneKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/TempsGagneKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		259CC45A656CE0ED9472BEEB /* TGDesign */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TGDesign;
+		};
+		519A07677F2D5ACC9D69CF5C /* TGCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TGCore;
+		};
+		53163DBE48790CBF1E2D2933 /* TGCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TGCore;
+		};
+		5C41FF32A7948ECCEBB1B339 /* TGCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TGCore;
+		};
+		5C582FB35FCF510516CB5407 /* TGCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TGCore;
+		};
+		70D9CD4870D6A10DEFD9F98F /* TGDesign */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TGDesign;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = E9CC8A513F6C5BF909BC0DC8 /* Project object */;
+}

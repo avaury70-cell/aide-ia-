@@ -9,3 +9,10 @@ node_modules/
 dist/
 dist-electron/
 release/
+
+# Temps Gagné (iOS)
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate

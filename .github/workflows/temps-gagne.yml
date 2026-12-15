@@ -1,0 +1,62 @@
+name: Temps Gagné (iOS)
+
+on:
+  push:
+    paths:
+      - "TempsGagne/**"
+      - ".github/workflows/temps-gagne.yml"
+  pull_request:
+    paths:
+      - "TempsGagne/**"
+      - ".github/workflows/temps-gagne.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: temps-gagne-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regles-et-logique:
+    name: Règles de confidentialité et tests de logique (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - name: Règles absolues (caméra, micro, traceurs…)
+        run: ./TempsGagne/Scripts/verifier-confidentialite.sh
+      - name: Tests de logique
+        run: swift test --package-path TempsGagne/Packages/TempsGagneKit
+
+  ios:
+    name: Compilation iOS et tests (macOS)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version de Xcode
+        run: xcodebuild -version
+      - name: Projet Xcode à jour avec project.yml
+        continue-on-error: true
+        run: |
+          brew install xcodegen
+          cd TempsGagne
+          xcodegen generate
+          git diff --stat --exit-code -- TempsGagne.xcodeproj
+      - name: Tests du paquet (macOS)
+        run: swift test --package-path TempsGagne/Packages/TempsGagneKit
+      - name: Compilation de l'app et des 3 extensions (simulateur iOS)
+        run: |
+          xcodebuild build \
+            -project TempsGagne/TempsGagne.xcodeproj \
+            -scheme TempsGagne \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet
+      - name: Les 3 extensions sont bien intégrées à l'app
+        run: |
+          app=$(find DerivedData/Build/Products -maxdepth 2 -name "TempsGagne.app" | head -1)
+          ls "$app/PlugIns"
+          for ext in TGMonitor TGShieldConfig TGShieldAction; do
+            test -d "$app/PlugIns/$ext.appex" || { echo "Extension manquante : $ext"; exit 1; }
+          done
