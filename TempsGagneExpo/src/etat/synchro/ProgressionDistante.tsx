@@ -9,6 +9,7 @@ import { reglageDuJeu } from '../../core/reglagesJeux';
 import { Commande, GenreCommande, ValeurCommande, appliquerCommande } from '../../core/synchro';
 import { Tache } from '../../core/taches';
 import { TrancheAge, estTrancheValide } from '../../core/trancheAge';
+import { TrancheDesMascottes } from '../../ui/Mascottes';
 import { ContexteProgression, Progression, ReglagesJeu, calculerEcran, completerReglages } from '../Progression';
 import { useFamille } from './Famille';
 import { EnfantServeur } from './serveur';
@@ -107,5 +108,10 @@ export function FournisseurProgressionDistante({ enfant, children }: { enfant: E
     },
   };
 
-  return <ContexteProgression.Provider value={valeur}>{children}</ContexteProgression.Provider>;
+  // Mascottes à l'âge de cet enfant (et non de l'iPhone du parent).
+  return (
+    <TrancheDesMascottes.Provider value={tranche}>
+      <ContexteProgression.Provider value={valeur}>{children}</ContexteProgression.Provider>
+    </TrancheDesMascottes.Provider>
+  );
 }

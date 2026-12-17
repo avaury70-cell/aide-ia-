@@ -191,3 +191,21 @@ describe('vérifications à l’exécution', () => {
     expect(profilValide({ ...nouveauProfil('Léo', 7), prenom: '' })).toBe(false);
   });
 });
+
+describe('mascottes selon l’âge', () => {
+  const { ESPECES } = require('../mascotte');
+  const { TRANCHES } = require('../trancheAge');
+  const fs = require('fs');
+  const path = require('path');
+  test('chaque âge a 5 animaux différents, et une image pour chacun', () => {
+    const fichiers: Record<string, string> = { marmotte: 'guide', pixel: 'quiz', tic: 'taches', lumi: 'profil', lenti: 'pause' };
+    for (const t of TRANCHES) {
+      const especes = Object.values(ESPECES[t]);
+      expect(new Set(especes).size).toBe(5);
+      for (const role of Object.keys(fichiers)) {
+        const image = path.join(process.cwd(), 'src/images/mascottes', t, `${fichiers[role]}.png`);
+        expect({ image, existe: fs.existsSync(image) }).toEqual({ image, existe: true });
+      }
+    }
+  });
+});

@@ -1,18 +1,50 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Image, StyleProp, View, ViewStyle } from 'react-native';
-import { INFO_MASCOTTE, Mascotte, PoseMarmotte, nomMascotte } from '../core/mascotte';
+import { Mascotte, PoseMarmotte, especeDe, nomMascotte } from '../core/mascotte';
+import { TrancheAge } from '../core/trancheAge';
+import { useTranche } from './TrancheContexte';
 
 // Mascottes : illustrations 3D de la bibliothèque libre « Fluent Emoji » de Microsoft (licence MIT,
 // voir src/images/LICENCE-fluent-emoji.txt), choisies le 17/12/2026 pour remplacer les dessins provisoires
 // faits de formes (jugés « trop IA »). Images PNG locales : rien n'est chargé depuis internet.
 
-const IMAGES: Record<Mascotte, number> = {
-  marmotte: require('../images/mascottes/marmotte.png'),
-  pixel: require('../images/mascottes/robot.png'),
-  tic: require('../images/mascottes/herisson.png'),
-  lumi: require('../images/mascottes/luciole.png'),
-  lenti: require('../images/mascottes/paresseux.png'),
+// Un jeu d'images par âge (même rôle, animal différent : voir ESPECES dans src/core/mascotte.ts).
+const IMAGES: Record<TrancheAge, Record<Mascotte, number>> = {
+  cabane: {
+    marmotte: require('../images/mascottes/cabane/guide.png'),
+    pixel: require('../images/mascottes/cabane/quiz.png'),
+    tic: require('../images/mascottes/cabane/taches.png'),
+    lumi: require('../images/mascottes/cabane/profil.png'),
+    lenti: require('../images/mascottes/cabane/pause.png'),
+  },
+  ile: {
+    marmotte: require('../images/mascottes/ile/guide.png'),
+    pixel: require('../images/mascottes/ile/quiz.png'),
+    tic: require('../images/mascottes/ile/taches.png'),
+    lumi: require('../images/mascottes/ile/profil.png'),
+    lenti: require('../images/mascottes/ile/pause.png'),
+  },
+  soleil: {
+    marmotte: require('../images/mascottes/soleil/guide.png'),
+    pixel: require('../images/mascottes/soleil/quiz.png'),
+    tic: require('../images/mascottes/soleil/taches.png'),
+    lumi: require('../images/mascottes/soleil/profil.png'),
+    lenti: require('../images/mascottes/soleil/pause.png'),
+  },
+  discussion: {
+    marmotte: require('../images/mascottes/discussion/guide.png'),
+    pixel: require('../images/mascottes/discussion/quiz.png'),
+    tic: require('../images/mascottes/discussion/taches.png'),
+    lumi: require('../images/mascottes/discussion/profil.png'),
+    lenti: require('../images/mascottes/discussion/pause.png'),
+  },
 };
+
+/**
+ * Âge de l'enfant dont on montre les mascottes, quand l'écran n'a pas de tranche (écrans du parent) :
+ * fourni à la racine (profil de cet iPhone) et dans la fiche d'un enfant vu à distance.
+ */
+export const TrancheDesMascottes = createContext<TrancheAge | null>(null);
 
 /** Petit objet posé à côté de la marmotte selon sa pose. */
 const ACCESSOIRES: Record<string, number> = {
@@ -33,6 +65,8 @@ type Props = {
   style?: StyleProp<ViewStyle>;
   /** Masquer pour VoiceOver (mascotte décorative à côté d'un texte qui la nomme). */
   decorative?: boolean;
+  /** Âge dont on veut les mascottes (sinon : celui de l'écran, puis celui de l'enfant). */
+  tranche?: TrancheAge;
 };
 
 /** Suit le réglage « Réduire les animations » de l'iPhone. */
@@ -54,7 +88,10 @@ function useReduireAnimations(): boolean {
  * Une mascotte de la bande, animée : respiration douce au repos, petits sauts au « bravo ».
  * Les animations s'arrêtent si « Réduire les animations » est activé sur l'iPhone.
  */
-export function MascotteVue({ mascotte, taille = 120, pose = 'repos', nomMarmotte = 'Nino', lumiere = 0.6, anime = true, style, decorative }: Props) {
+export function MascotteVue({ mascotte, taille = 120, pose = 'repos', nomMarmotte = 'Nino', lumiere = 0.6, anime = true, style, decorative, tranche }: Props) {
+  const trancheEcran = useTranche();
+  const trancheEnfant = useContext(TrancheDesMascottes);
+  const age: TrancheAge = tranche ?? trancheEcran ?? trancheEnfant ?? 'ile';
   const reduire = useReduireAnimations();
   const actif = anime && !reduire;
   const respiration = useRef(new Animated.Value(0)).current;
@@ -91,7 +128,7 @@ export function MascotteVue({ mascotte, taille = 120, pose = 'repos', nomMarmott
   const styleAnime = { transform: [{ translateY: ty }, { scaleX: sx }, { scaleY: sy }] };
 
   const nom = nomMascotte(mascotte, nomMarmotte);
-  const base = `${nom}, ${INFO_MASCOTTE[mascotte].espece}`;
+  const base = `${nom}, ${especeDe(mascotte, age)}`;
   const libelle =
     mascotte !== 'marmotte' || pose === 'repos'
       ? base
@@ -133,7 +170,7 @@ export function MascotteVue({ mascotte, taille = 120, pose = 'repos', nomMarmott
       ) : null}
       <Animated.View style={[{ width: taille, height: taille }, styleAnime]}>
         <Image
-          source={IMAGES[mascotte]}
+          source={IMAGES[age][mascotte]}
           style={{ width: taille, height: taille, opacity: dort ? 0.85 : 1 }}
           resizeMode="contain"
           accessibilityIgnoresInvertColors

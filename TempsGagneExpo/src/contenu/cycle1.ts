@@ -5,7 +5,7 @@ import { serie } from './outils';
 
 export const ACTIVITES_CYCLE1: Activite[] = [
   { id: 'c1-couleurs', cycle: 1, titre: 'Les couleurs', texte: 'Trouve la bonne couleur', mascotte: 'marmotte', emoji: '🎨', matiere: 'Activités artistiques' },
-  { id: 'c1-compter', cycle: 1, titre: 'Compter', texte: 'Compte avec la marmotte', mascotte: 'pixel', emoji: '🔢', matiere: 'Mathématiques' },
+  { id: 'c1-compter', cycle: 1, titre: 'Compter', texte: 'Compte avec ton ourson', mascotte: 'pixel', emoji: '🔢', matiere: 'Mathématiques' },
   { id: 'c1-ombres', cycle: 1, titre: 'Les ombres', texte: 'À qui est cette ombre ?', mascotte: 'lenti', emoji: '🌓', matiere: 'Explorer le monde' },
   { id: 'c1-paires', cycle: 1, titre: 'Les paires', texte: 'Qui va avec qui ?', mascotte: 'tic', emoji: '🃏', matiere: 'Explorer le monde' },
   { id: 'c1-histoire', cycle: 1, titre: 'Histoire en images', texte: "Remets l'histoire dans l'ordre", mascotte: 'lumi', emoji: '📚', matiere: 'Langage' },

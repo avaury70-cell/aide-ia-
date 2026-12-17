@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { CodeParent, MESSAGE_ERREUR_CODE, creerCode } from '../../core/codeParent';
-import { nomMarmotteDuProfil, reseauxSociauxInterdits, AGES_POSSIBLES, EtapeConfiguration, ETAPES_NUMEROTEES, MESSAGE_ERREUR_PRENOM, etapePrecedente, etapeSuivante, numeroEtape, retourPermis, verifierPrenom } from '../../core/profil';
+import { nomMarmotteDuProfil, reseauxSociauxInterdits, EtapeConfiguration, ETAPES_NUMEROTEES, MESSAGE_ERREUR_PRENOM, etapePrecedente, etapeSuivante, numeroEtape, retourPermis, verifierPrenom } from '../../core/profil';
 import { selectionVide, texteSelection } from '../../core/selection';
 import { texteDuree } from '../../core/texte';
 import { INFO_TRANCHE, trancheDepuisAge } from '../../core/trancheAge';
@@ -12,11 +12,12 @@ import { Bouton } from '../../ui/Bouton';
 import { ClavierCode } from '../../ui/ClavierCode';
 import { EnTete, Icone, LigneInfo, Progression } from '../../ui/Elements';
 import { Fond } from '../../ui/Fond';
-import { MascotteVue } from '../../ui/Mascottes';
+import { TrancheDesMascottes } from '../../ui/Mascottes';
+import { ChoixAge } from './ChoixAge';
 import { Carte, Pate } from '../../ui/Pate';
 import { Pastille } from '../../ui/Pastille';
 import { Texte } from '../../ui/Texte';
-import { Couleurs, Formes, Polices, fondDeTranche } from '../../ui/theme';
+import { Couleurs, Formes, Polices } from '../../ui/theme';
 import { NommerMascotte } from '../NommerMascotte';
 
 /**
@@ -95,9 +96,11 @@ function EtapeBienvenue({ suivant }: { suivant: () => void }) {
 function EtapeProfil({ suivant }: { suivant: () => void }) {
   const etat = useEtat();
   const [prenom, setPrenom] = useState(etat.profil?.prenom ?? '');
-  const [age, setAge] = useState(etat.profil?.age ?? 7);
+  // Pas d'âge choisi d'avance : le parent le choisit dans le menu déroulant.
+  const [age, setAge] = useState<number | null>(etat.profil?.age ?? null);
   const [erreur, setErreur] = useState<string | null>(null);
-  const tranche = trancheDepuisAge(age);
+  const [erreurAge, setErreurAge] = useState(false);
+  const tranche = age === null ? null : trancheDepuisAge(age);
 
   const valider = () => {
     const r = verifierPrenom(prenom);
@@ -106,12 +109,17 @@ function EtapeProfil({ suivant }: { suivant: () => void }) {
       return;
     }
     setErreur(null);
+    if (age === null) {
+      setErreurAge(true);
+      return;
+    }
     etat.enregistrerProfil(r.valeur, age, tranche ?? 'ile');
     suivant();
   };
 
   return (
-    <>
+    // Les mascottes de l'écran prennent déjà l'animal de l'âge choisi.
+    <TrancheDesMascottes.Provider value={tranche}>
       <EnTete mascotte="lumi" titre="Qui utilise cet iPhone ?" texte="Le prénom et l'âge règlent l'interface et les exercices." />
 
       <View style={{ gap: 8 }}>
@@ -137,45 +145,24 @@ function EtapeProfil({ suivant }: { suivant: () => void }) {
         ) : null}
       </View>
 
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: 8 }}>
         <Texte variante="corpsFort">Âge</Texte>
-        <View style={styles.grilleAges}>
-          {AGES_POSSIBLES.map((valeur) => {
-            const choisi = valeur === age;
-            return (
-              <Pressable
-                key={valeur}
-                onPress={() => setAge(valeur)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: choisi }}
-                accessibilityLabel={`${valeur} ans`}
-                style={[styles.age, { backgroundColor: choisi ? Couleurs.violet : Couleurs.blanc }]}
-              >
-                <Texte variante="corpsFort" couleur={choisi ? '#FFFFFF' : Couleurs.encre}>
-                  {valeur} ans
-                </Texte>
-              </Pressable>
-            );
-          })}
-        </View>
+        <ChoixAge age={age} onChange={(a) => { setAge(a); setErreurAge(false); }} />
+        {erreurAge ? (
+          <Texte variante="legende" couleur={Couleurs.violetPresse}>
+            Choisis l'âge de ton enfant.
+          </Texte>
+        ) : null}
       </View>
 
       {tranche ? (
-        <Carte couleur={tranche === 'discussion' ? Couleurs.peche : fondDeTranche(tranche)}>
-          <View style={styles.ligneTranche} accessible>
-            <MascotteVue mascotte="marmotte" nomMarmotte={INFO_TRANCHE[tranche].nomMarmotteParDefaut} taille={56} anime={false} decorative />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Texte variante="corpsFort">Interface : {INFO_TRANCHE[tranche].nomInterface}</Texte>
-              <Texte variante="legende">
-                Classes : {INFO_TRANCHE[tranche].classes.join(', ')} · jusqu'à {texteDuree(INFO_TRANCHE[tranche].plafondParDefautMinutes)} par jour
-              </Texte>
-            </View>
-          </View>
-        </Carte>
+        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+          Jusqu'à {texteDuree(INFO_TRANCHE[tranche].plafondParDefautMinutes)} d'écran par jour au départ : tu pourras changer ce maximum dans les réglages.
+        </Texte>
       ) : null}
 
       <Bouton titre="Continuer" onPress={valider} />
-    </>
+    </TrancheDesMascottes.Provider>
   );
 }
 
@@ -380,8 +367,5 @@ const styles = StyleSheet.create({
   haut: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   retour: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   champ: { minHeight: 56, paddingHorizontal: 18, fontFamily: Polices.semiBold, fontSize: 20, color: Couleurs.encre },
-  grilleAges: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  age: { width: '22.5%', minHeight: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  ligneTranche: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   ancre: { width: 1, height: 1, position: 'absolute' },
 });

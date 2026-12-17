@@ -164,7 +164,7 @@ export function CatalogueCharte() {
                 {libelleTranche(t)} · cycle {INFO_TRANCHE[t].cycle} · {texteDuree(INFO_TRANCHE[t].plafondParDefautMinutes)}/jour
               </Texte>
             </View>
-            <MascotteVue mascotte="marmotte" nomMarmotte={INFO_TRANCHE[t].nomMarmotteParDefaut} taille={54} anime={false} decorative />
+            <MascotteVue mascotte="marmotte" nomMarmotte={INFO_TRANCHE[t].nomMarmotteParDefaut} taille={54} anime={false} decorative tranche={t} />
           </View>
         ))}
       </Section>

@@ -76,7 +76,8 @@ Les protections passent donc avant le temps gagné, et le temps gagné ne les co
 | Identifiants | `fr.tempsgagne.app`, `group.fr.tempsgagne.shared` ; Team ID Apple à remplir dans `app.json` (`A_REMPLIR`) |
 | Temps par défaut par âge | C'est le **plafond** de minutes gagnables par jour (30 / 60 / 90 / 120 min) |
 | Nom de la marmotte | Le nom choisi par l'enfant remplace partout le nom par défaut (y compris « Compte avec Momo ») ; balises `{marmotte}`, `{de marmotte}`, `{que marmotte}` (`src/core/gabarit.ts`) |
-| Mascottes (17/12/2026) | Images 3D **Fluent Emoji** de Microsoft (licence MIT, `src/images/LICENCE-fluent-emoji.txt`), PNG locales dans `src/images/mascottes/` (les dessins en formes étaient jugés « trop IA ») : la marmotte devient un castor, Pixel un robot, Lumi une coccinelle (halo doré selon sa lumière), Tic le hérisson, Lenti le paresseux ; accessoires selon la pose (chrono, fête, dodo). `npm run snack` envoie d'abord les images au stockage d'images de Snack (`exp.host/--/api/v2/snack/uploadAsset`, comme l'outil officiel) : une adresse GitHub ne marche pas, Snack lit alors l'image comme du code. |
+| Mascottes (17/12/2026) | Images 3D **Fluent Emoji** de Microsoft (licence MIT, `src/images/LICENCE-fluent-emoji.txt`), PNG locales. **L'animal change avec l'âge** (demande du porteur du projet : « adaptées à l'âge ») : `ESPECES` dans `src/core/mascotte.ts`, images dans `src/images/mascottes/<tranche>/` (guide, quiz, taches, profil, pause). 3–5 ans (peluches) : ourson, poussin, lapin, licorne, koala ; 6–8 ans : renard, pingouin, hérisson, coccinelle, paresseux ; 9–11 ans : lion, robot, pieuvre, chouette, panda ; 12–14 ans : loup, alien pixel, raton laveur, papillon, chat. Les noms restent (nom choisi par l'enfant, Pixel, Tic, Lumi, Lenti). `MascotteVue` prend l'âge de sa prop `tranche`, sinon de l'écran (`TrancheContexte`), sinon de l'enfant (`TrancheDesMascottes` : profil de l'iPhone, ou enfant vu à distance). Accessoires selon la pose (chrono, fête, dodo). `npm run snack` envoie d'abord les images au stockage d'images de Snack (`exp.host/--/api/v2/snack/uploadAsset`, comme l'outil officiel) : une adresse GitHub ne marche pas, Snack lit alors l'image comme du code. |
+| Choix de l'âge (17/12/2026) | Menu déroulant (`src/ecrans/configuration/ChoixAge.tsx`) : un champ « 7 ans · souvent en CE1 ▾ » ; la liste s'ouvre en dessous, rangée par tranche (mascotte, interface, temps par jour), chaque âge avec sa classe habituelle. Aucun âge choisi d'avance : « Continuer » le demande. |
 | Récompenses (17/12/2026) | **Rangs par matière** (`src/core/rangs.ts`) : Apprenti (bronze, 5 bonnes réponses), Explorateur (argent, 20), Champion (or, 50), Super-As (coupe, 100), Légende (diamant, 200) ; compteurs `parMatiere` dans les statistiques. **Maths Expert** (`src/core/mathsExpert.ts`, activité `c{cycle}-expert`) : 5 niveaux par âge, calculs tirés au hasard à chaque partie (programme du cycle, à relire par un enseignant), 4 bonnes sur 5 pour gagner la médaille du niveau et ouvrir le suivant (3–5 ans : finir suffit). Onglet Moi › « Mes médailles ». |
 | Explications des jeux (17/12/2026) | Carte « Comment jouer » toujours visible au-dessus de chaque question (`src/ecrans/jeux/CommentJouer.tsx`) ; l'explication après la réponse reste jusqu'à « Suivant ». |
 | Code parent | Salé + étiré (SHA-256 × 2000, en TypeScript pur), stocké dans `expo-secure-store` ; blocage progressif après 5 erreurs |
@@ -148,12 +149,12 @@ Source : pages JSON de developer.apple.com (`/tutorials/data/documentation/...js
 
 ## La bande
 
-- La marmotte (dessinée en castor depuis le 17/12/2026) : guide du chemin du jour (poses chrono, bravo, dodo). L'enfant la baptise (12 lettres max,
+- La marmotte (le guide ; son animal dépend de l'âge : ourson, renard, lion ou loup) : guide du chemin du jour (poses chrono, bravo, dodo). L'enfant la baptise (12 lettres max,
   4 idées par âge, nom validé par le parent, filtre des mots inappropriés ; les 3–5 ans choisissent sans clavier).
-- Pixel, le robot-sablier : défis et quiz.
-- Tic, le hérisson : tâches de la maison.
-- Lumi, la coccinelle (image 3D) : profil, badges et médailles ; sa lumière grandit avec la progression.
-- Lenti, le paresseux : pause et mode nuit.
+- Pixel : défis et quiz (poussin, pingouin, robot ou alien pixel selon l'âge).
+- Tic : tâches de la maison (lapin, hérisson, pieuvre ou raton laveur).
+- Lumi : profil, badges et médailles (licorne, coccinelle, chouette ou papillon) ; sa lumière grandit avec la progression.
+- Lenti : pause et mode nuit (koala, paresseux, panda ou chat).
 
 Animations : respiration au repos, saut au « bravo » (désactivées si « Réduire les animations »).
 
