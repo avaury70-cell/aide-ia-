@@ -33,12 +33,23 @@ export function AccueilParent() {
             sousTitre="Espace parent"
             droite={<BoutonRond icone="arrow-back" libelle="Revenir au choix parent / enfant" onPress={revenirAuChoix} />}
           />
-          <CarteVive>
-            <Texte variante="sousTitre" couleur={Couleurs.blanc}>
-              Aucun enfant relié pour l'instant
-            </Texte>
-            <Texte couleur={Couleurs.blanc}>Commence par configurer l'iPhone de ton enfant : c'est l'affaire de 5 minutes.</Texte>
-          </CarteVive>
+          {etat.profil && etat.configuration.configurationTerminee ? (
+            <CarteVive>
+              <Texte variante="sousTitre" couleur={Couleurs.blanc}>
+                Cet iPhone est configuré pour {etat.profil.prenom}
+              </Texte>
+              <Texte couleur={Couleurs.blanc}>Temps d'écran, protections, tâches, position : tout se règle dans son espace parent.</Texte>
+              <Bouton titre={`Espace parent de ${etat.profil.prenom}`} variante="blanc" onPress={() => router.push('/espace-parent')} />
+              <Bouton titre={`Revenir à l'écran de ${etat.profil.prenom}`} variante="blanc" onPress={() => etat.choisirMode('enfant')} />
+            </CarteVive>
+          ) : (
+            <CarteVive>
+              <Texte variante="sousTitre" couleur={Couleurs.blanc}>
+                Aucun enfant relié pour l'instant
+              </Texte>
+              <Texte couleur={Couleurs.blanc}>Commence par configurer l'iPhone de ton enfant : c'est l'affaire de 5 minutes.</Texte>
+            </CarteVive>
+          )}
         </>
       }
       pied={
