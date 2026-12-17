@@ -40,7 +40,7 @@ L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC)
 - `npm run verifier:snack` contrôle tout ça (CI), y compris le passage dans le transformateur de Snack ;
 - `npm run verifier:paquets-snack` télécharge le paquet iPhone que Snack prépare pour chaque dépendance et refuse
   ceux qui embarquent une copie de React Native (ils plantent dans Expo Go alors que l'aperçu web marche) ;
-- `npm run snack` (`scripts/enregistrer-snack.mjs`, fichiers suivis par git **et** nouveaux fichiers non ignorés) enregistre le projet dans Snack et donne un **lien court** :
+- `npm run snack` (`scripts/enregistrer-snack.mjs`, fichiers suivis par git **et** nouveaux fichiers non ignorés, images comprises) enregistre le projet dans Snack et donne un **lien court** :
   c'est le lien à donner. L'ancien `node scripts/lien-snack.mjs` fait un lien avec une adresse par fichier, devenu
   trop long (« HTTP ERROR 431 » dans le navigateur) ; il ne sert plus qu'aux tests automatiques.
 
@@ -76,7 +76,7 @@ Les protections passent donc avant le temps gagné, et le temps gagné ne les co
 | Identifiants | `fr.tempsgagne.app`, `group.fr.tempsgagne.shared` ; Team ID Apple à remplir dans `app.json` (`A_REMPLIR`) |
 | Temps par défaut par âge | C'est le **plafond** de minutes gagnables par jour (30 / 60 / 90 / 120 min) |
 | Nom de la marmotte | Le nom choisi par l'enfant remplace partout le nom par défaut (y compris « Compte avec Momo ») ; balises `{marmotte}`, `{de marmotte}`, `{que marmotte}` (`src/core/gabarit.ts`) |
-| Mascottes (17/12/2026) | Images 3D **Fluent Emoji** de Microsoft (licence MIT, `src/images/LICENCE-fluent-emoji.txt`), PNG locales dans `src/images/mascottes/` (les dessins en formes étaient jugés « trop IA ») : la marmotte devient un castor, Pixel un robot, Lumi une coccinelle (halo doré selon sa lumière), Tic le hérisson, Lenti le paresseux ; accessoires selon la pose (chrono, fête, dodo). `npm run snack` envoie les images à Snack par leur adresse GitHub au commit poussé (il faut donc pousser avant). |
+| Mascottes (17/12/2026) | Images 3D **Fluent Emoji** de Microsoft (licence MIT, `src/images/LICENCE-fluent-emoji.txt`), PNG locales dans `src/images/mascottes/` (les dessins en formes étaient jugés « trop IA ») : la marmotte devient un castor, Pixel un robot, Lumi une coccinelle (halo doré selon sa lumière), Tic le hérisson, Lenti le paresseux ; accessoires selon la pose (chrono, fête, dodo). `npm run snack` envoie d'abord les images au stockage d'images de Snack (`exp.host/--/api/v2/snack/uploadAsset`, comme l'outil officiel) : une adresse GitHub ne marche pas, Snack lit alors l'image comme du code. |
 | Récompenses (17/12/2026) | **Rangs par matière** (`src/core/rangs.ts`) : Apprenti (bronze, 5 bonnes réponses), Explorateur (argent, 20), Champion (or, 50), Super-As (coupe, 100), Légende (diamant, 200) ; compteurs `parMatiere` dans les statistiques. **Maths Expert** (`src/core/mathsExpert.ts`, activité `c{cycle}-expert`) : 5 niveaux par âge, calculs tirés au hasard à chaque partie (programme du cycle, à relire par un enseignant), 4 bonnes sur 5 pour gagner la médaille du niveau et ouvrir le suivant (3–5 ans : finir suffit). Onglet Moi › « Mes médailles ». |
 | Explications des jeux (17/12/2026) | Carte « Comment jouer » toujours visible au-dessus de chaque question (`src/ecrans/jeux/CommentJouer.tsx`) ; l'explication après la réponse reste jusqu'à « Suivant ». |
 | Code parent | Salé + étiré (SHA-256 × 2000, en TypeScript pur), stocké dans `expo-secure-store` ; blocage progressif après 5 erreurs |
