@@ -20,7 +20,7 @@ import { OngletTaches } from './OngletTaches';
 import { BoutonTemps, OngletTemps } from './OngletTemps';
 
 type Onglet = 'accueil' | 'ile' | 'temps' | 'taches' | 'moi';
-const ORDRE: Onglet[] = ['accueil', 'ile', 'temps', 'taches', 'moi'];
+const ORDRE: Onglet[] = ['accueil', 'temps', 'taches', 'ile', 'moi'];
 
 /** L'espace de l'enfant, avec ses 5 onglets en bas de l'écran. */
 export function EspaceEnfant() {
@@ -54,15 +54,15 @@ export function EspaceEnfant() {
             actif={ORDRE.indexOf(onglet)}
             onglets={[
               { icone: 'home', libelle: 'Accueil', onPress: () => setOnglet('accueil') },
-              { icone: 'boat', libelle: 'Jeux', onPress: () => setOnglet('ile') },
               { icone: 'time', libelle: 'Temps', onPress: () => setOnglet('temps') },
               { icone: 'checkbox', libelle: 'Tâches', pastille: aFaire, onPress: () => setOnglet('taches') },
+              { icone: 'boat', libelle: 'Jeux', onPress: () => setOnglet('ile') },
               { icone: 'star', libelle: 'Moi', onPress: () => setOnglet('moi') },
             ]}
           />
         }
       >
-        {onglet === 'accueil' ? <OngletAccueil jouer={jouer} allerAuxTaches={() => setOnglet('taches')} /> : null}
+        {onglet === 'accueil' ? <OngletAccueil jouer={jouer} allerAuxTaches={() => setOnglet('taches')} allerAuxJeux={() => setOnglet('ile')} /> : null}
         {onglet === 'ile' ? <OngletIle jouer={jouer} /> : null}
         {onglet === 'temps' ? <OngletTemps allerAuxJeux={() => setOnglet('ile')} /> : null}
         {onglet === 'taches' ? <OngletTaches /> : null}

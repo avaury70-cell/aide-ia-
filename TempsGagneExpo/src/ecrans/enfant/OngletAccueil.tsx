@@ -6,24 +6,36 @@ import { activitesDuCycle } from '../../contenu';
 import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
 import { texteDuree } from '../../core/texte';
-import { Apparait } from '../../ui/Anime';
+import { texteHeure } from '../../core/horaires';
 import { CarteJeu, teinteCarte } from '../../ui/CarteJeu';
-import { TitreSection } from '../../ui/PageVive';
-import { Carte } from '../../ui/Pate';
+import { LigneReglage, TitreSection } from '../../ui/PageVive';
+import { Carte, CarteGrise } from '../../ui/Pate';
 import { Texte } from '../../ui/Texte';
 import { Couleurs } from '../../ui/theme';
 
-/** Accueil : les 3 défis du jour (ils changent chaque jour), l'état de la pause et des tâches. */
-export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) => void; allerAuxTaches: () => void }) {
+/**
+ * Accueil de l'enfant (17/12/2026 : « les jeux passent en second ») : d'abord les règles du jour fixées par le parent
+ * (temps maximum, pause des yeux, nuit, école), puis les tâches, et en dernier une seule petite carte « Apprendre en jouant ».
+ */
+export function OngletAccueil({
+  jouer,
+  allerAuxTaches,
+  allerAuxJeux,
+}: {
+  jouer: (a: Activite) => void;
+  allerAuxTaches: () => void;
+  allerAuxJeux: () => void;
+}) {
   const etat = useEtat();
   const prog = useProgression();
+  const r = prog.reglages;
   const cycle = INFO_TRANCHE[etat.profil?.tranche ?? 'ile'].cycle;
   // Seulement les jeux laissés actifs par le parent.
   const activites = activitesDuCycle(cycle).filter((a) => prog.reglageJeu(a.id, a.cycle).actif);
-  // Défis du jour : on décale la liste d'un cran chaque jour.
+  // Jeu du jour : on décale la liste d'un cran chaque jour.
   const nombreJour = Number(cleJour(prog.maintenant).replace(/-/g, ''));
   const jour = Number.isFinite(nombreJour) ? nombreJour : 0;
-  const defis = activites.length > 0 ? activites.map((_, i) => activites[(i + jour) % activites.length]).slice(0, 3) : [];
+  const jeuDuJour = activites.length > 0 ? activites[jour % activites.length] : null;
   const aFaire = prog.taches.filter((t) => t.etat === 'aFaire').length;
   const aValider = prog.taches.filter((t) => t.etat === 'aValider').length;
 
@@ -36,30 +48,21 @@ export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) 
         </Carte>
       ) : null}
 
-      {prog.blocage ? (
-        <CarteBlocage />
-      ) : (
-        <>
-          <TitreSection titre="Défis du jour" />
-          {defis.map((a, i) => {
-            const minutes = prog.reglageJeu(a.id, a.cycle).minutes;
-            return (
-              <Apparait key={a.id} delai={i * 90}>
-                <CarteJeu
-                  teinte={teinteCarte(i)}
-                  mascotte={a.mascotte}
-                  emoji={a.emoji}
-                  titre={a.titre}
-                  texte={a.texte}
-                  bouton={prog.reglages.tempsAGagner ? `+ ${texteDuree(minutes)}` : 'Jouer'}
-                  libelle={prog.reglages.tempsAGagner ? `${a.titre}. ${a.texte}. Gagner jusqu'à ${texteDuree(minutes)}` : `${a.titre}. ${a.texte}.`}
-                  onPress={() => jouer(a)}
-                />
-              </Apparait>
-            );
-          })}
-        </>
-      )}
+      {prog.blocage ? <CarteBlocage /> : null}
+
+      <TitreSection titre="Mes règles du jour" />
+      <CarteGrise>
+        <LigneReglage icone="hourglass" titre={`${texteDuree(prog.plafond)} d'écran au maximum`} texte="Choisi par ton parent pour aujourd'hui" />
+        {r.pause.active ? (
+          <LigneReglage icone="eye" titre="Pause des yeux" texte={`${texteDuree(r.pause.duree)} de pause après ${texteDuree(r.pause.ecranMax)} d'écran`} />
+        ) : null}
+        {r.horaires.modeNuitActif ? (
+          <LigneReglage icone="moon" titre="Mode nuit" texte={`De ${texteHeure(r.horaires.coucher)} à ${texteHeure(r.horaires.lever)}, tout dort`} />
+        ) : null}
+        {r.ecole.active ? (
+          <LigneReglage icone="school" titre="Heures d'école" texte={`De ${texteHeure(r.ecole.debut)} à ${texteHeure(r.ecole.fin)}, les apps attendent`} />
+        ) : null}
+      </CarteGrise>
 
       <TitreSection titre="Mes tâches" />
       <CarteJeu
@@ -67,11 +70,26 @@ export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) 
         mascotte="tic"
         emoji="🧹"
         titre={aFaire > 0 ? `${aFaire} tâche${aFaire > 1 ? 's' : ''} à faire` : 'Tout est fait, bravo !'}
-        texte={aValider > 0 ? `${aValider} à vérifier par ton parent` : prog.reglages.tempsAGagner ? 'Aide à la maison et gagne du temps' : 'Aide à la maison'}
+        texte={aValider > 0 ? `${aValider} à vérifier par ton parent` : r.tempsAGagner ? 'Aide à la maison et gagne du temps' : 'Aide à la maison'}
         bouton="Voir"
         iconeBouton="checkbox"
         onPress={allerAuxTaches}
       />
+
+      {jeuDuJour && !prog.blocage ? (
+        <>
+          <TitreSection titre="Apprendre en jouant" />
+          <CarteGrise>
+            <LigneReglage
+              icone="school"
+              titre={`${jeuDuJour.emoji} ${jeuDuJour.titre}`}
+              texte={r.tempsAGagner ? `Jeu du jour · jusqu'à + ${texteDuree(prog.reglageJeu(jeuDuJour.id, jeuDuJour.cycle).minutes)}` : 'Jeu du jour'}
+              onPress={() => jouer(jeuDuJour)}
+            />
+            <LigneReglage icone="boat" titre="Tous les jeux" texte="Sur l'île aux jeux" onPress={allerAuxJeux} />
+          </CarteGrise>
+        </>
+      ) : null}
     </>
   );
 }

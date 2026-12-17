@@ -293,7 +293,7 @@ export function EtapeChoixApps({ suivant, titreBouton = 'Continuer' }: { suivant
         mascotte="lenti"
         pose="dodo"
         titre="Quelles apps mettre en pause ?"
-        texte={`Choisis les jeux, les réseaux et les vidéos. Ils resteront en pause jusqu'à ce que ${prenom} gagne du temps.`}
+        texte={`Choisis les jeux, les réseaux et les vidéos. Elles s'ouvriront seulement pendant le temps d'écran que tu autorises à ${prenom}.`}
       />
 
       {etat.profil && reseauxSociauxInterdits(etat.profil) ? (
@@ -319,7 +319,7 @@ export function EtapeChoixApps({ suivant, titreBouton = 'Continuer' }: { suivant
           style={styles.ancre}
           familyActivitySelectionId={ScreenTime.ID_SELECTION}
           headerText="Apps à mettre en pause"
-          footerText="Elles resteront en pause jusqu'à ce que ton enfant gagne du temps."
+          footerText="Elles s'ouvriront seulement pendant le temps d'écran autorisé."
           onSelectionChange={(e) => {
             const { applicationCount, categoryCount, webDomainCount } = e.nativeEvent;
             etat.enregistrerSelection({ applicationCount, categoryCount, webDomainCount });
@@ -344,10 +344,10 @@ function EtapeTerminee() {
         pose="bravo"
         nomMarmotte={profil ? nomMarmotteDuProfil(profil) : undefined}
         titre="Tout est prêt !"
-        texte={`Les apps choisies sont maintenant en pause. ${profil?.prenom ?? 'Ton enfant'} pourra gagner du temps en réussissant des défis.`}
+        texte={`Les apps choisies sont maintenant en pause. Elles s'ouvriront seulement pendant le temps d'écran que tu autorises à ${profil?.prenom ?? 'ton enfant'}.`}
       />
       <Carte>
-        <LigneInfo icone="notifications">Autorise les notifications : elles te préviendront quand tu gagnes du temps.</LigneInfo>
+        <LigneInfo icone="notifications">Autorise les notifications : elles préviendront quand le temps d'écran se termine.</LigneInfo>
         <LigneInfo icone="lock-closed">Pour changer les réglages sur cet iPhone, touche le cadenas et tape ton code parent.</LigneInfo>
       </Carte>
       <Bouton

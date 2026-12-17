@@ -31,7 +31,7 @@ export function ChoixMode() {
             Bienvenue dans Temps Gagné
           </Texte>
           <Texte centre couleur={Couleurs.blanc}>
-            Les jeux et les réseaux sont en pause. Ton enfant gagne des minutes d'écran en réussissant des défis.
+            Le contrôle parental de ton enfant : temps d'écran, blocage, nuit, sites pour adultes, position et résultats.
           </Texte>
         </View>
       }
@@ -40,7 +40,7 @@ export function ChoixMode() {
       <CarteChoix
         mascotte="lumi"
         titre="Je suis le parent"
-        texte="Sur ton iPhone : suivre le temps gagné, valider les tâches, régler les horaires."
+        texte="Sur ton iPhone : gérer son temps d'écran, bloquer son iPhone, voir où il est et ses résultats."
         onPress={() => etat.choisirMode('parent')}
       />
       <CarteChoix

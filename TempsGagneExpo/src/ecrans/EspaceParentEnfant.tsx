@@ -66,7 +66,7 @@ export function EspaceParentEnfant() {
 }
 
 type Onglet = 'resume' | 'resultats' | 'taches' | 'position' | 'reglages';
-const ORDRE: Onglet[] = ['resume', 'resultats', 'taches', 'position', 'reglages'];
+const ORDRE: Onglet[] = ['resume', 'taches', 'position', 'resultats', 'reglages'];
 type Section = 'temps' | 'pause' | 'nuit' | 'ecole' | 'apps' | 'jeux' | 'gagner' | 'web' | 'apple' | 'enfant' | 'liaison' | 'famille' | 'iphone';
 
 const TITRES: Record<Section, { titre: string; icone: string; sousTitre: string }> = {
@@ -167,9 +167,9 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
           actif={ORDRE.indexOf(onglet)}
           onglets={[
             { icone: 'hourglass', libelle: 'Écran', onPress: () => setOnglet('resume') },
-            { icone: 'ribbon', libelle: 'Résultats', onPress: () => setOnglet('resultats') },
             { icone: 'checkbox', libelle: 'Tâches', pastille: aValider, onPress: () => setOnglet('taches') },
             { icone: 'location', libelle: 'Position', onPress: () => setOnglet('position') },
+            { icone: 'ribbon', libelle: 'Résultats', onPress: () => setOnglet('resultats') },
             { icone: 'settings', libelle: 'Réglages', onPress: () => setOnglet('reglages') },
           ]}
         />
