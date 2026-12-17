@@ -85,7 +85,7 @@ function EtapeBienvenue({ suivant }: { suivant: () => void }) {
         <LigneInfo icone="hand-left">Aucune photo, aucun micro, aucune publicité. Seuls le prénom et l'âge de ton enfant sont enregistrés.</LigneInfo>
       </Carte>
       <Bouton titre="C'est parti" onPress={suivant} />
-      <Bouton titre="Retour au choix parent / enfant" variante="secondaire" onPress={() => etat.reinitialiser()} />
+      <Bouton titre="Retour au choix parent / enfant" variante="secondaire" onPress={() => etat.revenirAuChoix()} />
     </>
   );
 }

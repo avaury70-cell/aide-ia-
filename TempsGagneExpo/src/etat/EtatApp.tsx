@@ -21,6 +21,8 @@ type EtatApp = {
   codeParentExiste: boolean;
 
   choisirMode(mode: ModeAppareil): void;
+  /** Revient à l'écran « Sur quel iPhone es-tu ? » SANS rien effacer (profil, code, réglages, temps gardés). */
+  revenirAuChoix(): void;
   reinitialiser(): Promise<void>;
   enregistrerProfil(prenom: string, age: number, tranche: TrancheAge): void;
   enregistrerNomMarmotte(nom: NomMarmotte): void;
@@ -123,6 +125,8 @@ export function FournisseurEtat({ children }: { children: ReactNode }) {
     codeParentExiste,
 
     choisirMode: (mode) => modifier((c) => ({ ...c, mode })),
+
+    revenirAuChoix: () => modifier((c) => ({ ...c, mode: null })),
 
     async reinitialiser() {
       ScreenTime.leverPause();

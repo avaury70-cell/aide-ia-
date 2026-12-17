@@ -17,9 +17,9 @@ export function AccueilParent() {
   const revenirAuChoix = () =>
     demander({
       titre: 'Revenir au choix parent / enfant ?',
-      texte: 'Tu pourras choisir à nouveau si cet iPhone est le tien ou celui de ton enfant.',
+      texte: "Rien n'est effacé. Tu pourras choisir à nouveau si cet iPhone est le tien ou celui de ton enfant.",
       confirmer: 'Revenir au choix',
-      onConfirmer: () => etat.reinitialiser(),
+      onConfirmer: () => etat.revenirAuChoix(),
     });
   const surIPhoneEnfant = (titre: string, texte: string) => demander({ titre, texte, confirmer: "D'accord", annuler: null, onConfirmer: () => {} });
 

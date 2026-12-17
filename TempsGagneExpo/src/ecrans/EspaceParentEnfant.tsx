@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Linking, Modal, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { PAS_HORAIRE, decalerHeure, texteHeure } from '../core/horaires';
@@ -30,6 +30,7 @@ import { TachesParent } from './parent/TachesParent';
 
 /** Espace parent sur l'iPhone de l'enfant, protégé par le code parent. */
 export function EspaceParentEnfant() {
+  const etat = useEtat();
   const [deverrouille, setDeverrouille] = useState(false);
   const params = useLocalSearchParams();
   if (!deverrouille) {
@@ -41,7 +42,13 @@ export function EspaceParentEnfant() {
               ? 'Pour revenir au choix parent / enfant, tape le code parent. Seul ton parent le connaît.'
               : 'Seul ton parent connaît ce code.'
           }
-          surSucces={() => setDeverrouille(true)}
+          surSucces={() => {
+            // Bouton « Revenir au choix parent / enfant » de l'enfant : le bon code suffit, rien n'est effacé.
+            if (params.action === 'changer') {
+              etat.revenirAuChoix();
+              router.back();
+            } else setDeverrouille(true);
+          }}
         />
         <Bouton titre="Fermer" variante="secondaire" onPress={() => router.back()} />
       </Fond>
@@ -65,24 +72,28 @@ function Reglages() {
   const pause = etat.configuration.pauseActive;
   const aValider = prog.taches.filter((t) => t.etat === 'aValider').length;
 
-  const reinitialiser = () =>
+  const revenirAuChoix = () =>
     demander({
       titre: 'Revenir au choix parent / enfant ?',
-      texte: "Tout est effacé sur cet iPhone (profil, temps gagné, réglages) et les apps ne sont plus en pause. Tu pourras choisir à nouveau si c'est l'iPhone du parent ou de l'enfant.",
-      confirmer: 'Tout effacer et revenir',
+      texte: "Rien n'est effacé : le profil, le code, les réglages et le temps sont gardés. Choisis ensuite « Je suis le parent » ou « C'est le téléphone de mon enfant ».",
+      confirmer: 'Revenir au choix',
+      onConfirmer: () => {
+        etat.revenirAuChoix();
+        router.back();
+      },
+    });
+
+  const reinitialiser = () =>
+    demander({
+      titre: 'Tout effacer sur cet iPhone ?',
+      texte: "Le profil, le code parent, le temps gagné et les réglages sont supprimés, et les apps ne sont plus en pause. Il faudra tout reconfigurer.",
+      confirmer: 'Tout effacer',
       onConfirmer: async () => {
         await etat.reinitialiser();
         router.back();
       },
     });
 
-  // Venu du bouton « Revenir au choix parent / enfant » de l'enfant : on demande tout de suite la confirmation.
-  const demandeChangement = params.action === 'changer';
-  useEffect(() => {
-    if (demandeChangement) reinitialiser();
-    // Une seule fois, à l'ouverture.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   return (
     <PageVive
@@ -95,7 +106,7 @@ function Reglages() {
             sousTitre={profil ? `Espace parent · ${profil.age} ans` : 'Espace parent'}
             droite={
               <View style={styles.boutonsHaut}>
-                <BoutonRond icone="swap-horizontal" libelle="Revenir au choix parent / enfant" onPress={reinitialiser} />
+                <BoutonRond icone="swap-horizontal" libelle="Revenir au choix parent / enfant" onPress={revenirAuChoix} />
                 <BoutonRond icone="close" libelle="Fermer l'espace parent" onPress={() => router.back()} />
               </View>
             }
@@ -221,9 +232,10 @@ function Reglages() {
             <LigneReglage
               icone="swap-horizontal"
               titre="Revenir au choix parent / enfant"
-              texte="Efface tout sur cet iPhone et recommence la configuration."
-              onPress={reinitialiser}
+              texte="Rien n'est effacé."
+              onPress={revenirAuChoix}
             />
+            <LigneReglage icone="trash" titre="Tout effacer sur cet iPhone" texte="Supprime le profil, le code et les réglages." onPress={reinitialiser} />
           </CarteGrise>
         </>
       ) : null}

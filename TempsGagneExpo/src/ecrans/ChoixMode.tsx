@@ -47,7 +47,8 @@ export function ChoixMode() {
         mascotte="marmotte"
         titre="C'est le téléphone de mon enfant"
         texte="À configurer par toi, avec l'iPhone de ton enfant en main."
-        onPress={confirmerEnfant}
+        // Déjà configuré pour l'enfant : on y retourne directement, avec tout ce qui avait été réglé.
+        onPress={etat.configuration.configurationTerminee ? () => etat.choisirMode('enfant') : confirmerEnfant}
       />
       {confirmation}
     </PageVive>

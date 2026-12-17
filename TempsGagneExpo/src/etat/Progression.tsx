@@ -188,7 +188,8 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
   }, []);
 
   // Après « Réinitialiser cet iPhone » (tout est effacé du stockage), on repart de zéro ici aussi.
-  const reinitialise = etat.configuration.mode === null;
+  // Seulement après « Tout effacer » (plus de profil) : revenir au choix parent / enfant ne vide rien.
+  const reinitialise = etat.configuration.mode === null && !etat.profil;
   useEffect(() => {
     if (!pret || !reinitialise) return;
     setBilan(bilanDuJour(null, Date.now()));
