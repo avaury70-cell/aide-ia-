@@ -21,8 +21,46 @@ function hasard(n: number): number {
   return x - Math.floor(x);
 }
 
+/** Couleur à mi-chemin entre deux couleurs « #RRGGBB ». */
+function melange(a: string, b: string): string {
+  const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  const c = [0, 1, 2].map((i) => Math.round((n(a, i) + n(b, i)) / 2).toString(16).padStart(2, '0'));
+  return `#${c.join('')}`;
+}
+
+/** Petits décors posés dans le fondu entre deux zones (zone d'arrivée). */
+const DECORS_DU_PASSAGE: string[][] = [[], [], ['herbe', 'hibiscus', 'herbe'], ['rocher', 'sapin', 'rocher'], ['nuage', 'colombe', 'nuage']];
+
+/**
+ * Passage doux d'une zone à la suivante (demande du 17/12/2026 : « la liaison est trop soudaine,
+ * fais un dégradé ») : sur 300 points, le paysage du dessus s'efface, les deux couleurs se mélangent,
+ * puis le paysage du dessous apparaît. Quelques décors de la zone suivante annoncent l'arrivée.
+ */
+export function Passage({ y, largeur, avant, apres, zone }: { y: number; largeur: number; avant: string; apres: string; zone: number }) {
+  const H = 300;
+  const decors = DECORS_DU_PASSAGE[zone] ?? [];
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, width: largeur, top: y - H / 2, height: H }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <LinearGradient
+        colors={[alpha(avant, 0), avant, melange(avant, apres), apres, alpha(apres, 0)]}
+        locations={[0, 0.3, 0.5, 0.7, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      {decors.map((nom, i) => {
+        const gauche = i % 2 === 0;
+        const t = nom === 'nuage' ? 44 : 30;
+        return (
+          <Flotte key={i} amplitude={3} duree={1600 + i * 200} style={{ position: 'absolute', top: H / 2 - 30 + i * 26, left: gauche ? 8 + i * 6 : largeur - t - 8 }}>
+            <Decor nom={nom} taille={t} />
+          </Flotte>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Largeur de la mer sur la plage (part de la largeur de la carte). */
-export const PART_MER = 0.4;
+export const PART_MER = 0.27;
 
 /** Images des décors posés à côté de chaque étape, selon le côté (à gauche, sur la plage, c'est la mer). */
 export function decorsDuCote(zone: number, aGauche: boolean): string[] {
@@ -167,14 +205,14 @@ export function Paysage({ zone, largeur, hauteur, graine }: { zone: number; larg
     elements.push(<Losanges key="l" largeur={largeur} hauteur={hauteur} clair={alpha('#FFFFFF', 0.14)} fonce={alpha('#0B3D20', 0.2)} />);
     for (let y = 40, i = 0; y < hauteur + 40; y += 105, i++) {
       const gauche = i % 2 === 0;
-      const t = 62 + hasard(graine + i) * 34;
+      const t = 50 + hasard(graine + i) * 22;
       elements.push(<Buisson key={`b${y}`} x={gauche ? -6 + hasard(graine + 9 + i) * 14 : largeur + 6 - hasard(graine + 9 + i) * 14} y={y} taille={t} graine={i} />);
       if (i % 3 === 1) elements.push(<Buisson key={`b2${y}`} x={gauche ? largeur - 4 : 4} y={y + 40} taille={t * 0.75} graine={i + 1} />);
     }
     // Grands arbres en arrière-plan sur les deux bords.
     for (let y = -20, i = 0; y < hauteur; y += 125, i++) {
       const gauche = i % 2 === 1;
-      const t = 84 + hasard(graine + 90 + i) * 30;
+      const t = 68 + hasard(graine + 90 + i) * 18;
       elements.push(
         <Balance key={`a${y}`} angle={2} duree={3000 + i * 150} delai={i * 200} style={{ position: 'absolute', left: gauche ? -t * 0.3 : largeur - t * 0.7, top: y }}>
           <Decor nom={i % 3 === 2 ? 'palmier' : 'arbre'} taille={t} />
@@ -184,7 +222,7 @@ export function Paysage({ zone, largeur, hauteur, graine }: { zone: number; larg
     for (let y = 70, i = 0; y < hauteur; y += 170, i++) {
       elements.push(
         <Flotte key={`f${y}`} amplitude={5} duree={1500 + i * 120} style={{ position: 'absolute', left: i % 2 ? largeur - 44 : 10, top: y }}>
-          <Decor nom={i % 3 === 0 ? 'hibiscus' : i % 3 === 1 ? 'herbe' : 'champignon'} taille={34} />
+          <Decor nom={i % 3 === 0 ? 'hibiscus' : i % 3 === 1 ? 'herbe' : 'champignon'} taille={28} />
         </Flotte>,
       );
     }
@@ -203,7 +241,7 @@ export function Paysage({ zone, largeur, hauteur, graine }: { zone: number; larg
     elements.push(<Losanges key="l" largeur={largeur} hauteur={hauteur} clair={alpha('#FFFFFF', 0.4)} fonce={alpha('#4A5D85', 0.14)} />);
     for (let y = 20, i = 0; y < hauteur; y += 150, i++) {
       const gauche = i % 2 === 0;
-      const t = 120 + hasard(graine + i) * 40;
+      const t = 100 + hasard(graine + i) * 30;
       elements.push(<Decor key={`m${y}`} nom={i % 3 === 2 ? 'montagne' : 'montagneNeige'} taille={t} style={{ position: 'absolute', left: gauche ? -t * 0.35 : largeur - t * 0.65, top: y, opacity: 0.95 }} />);
       elements.push(<Decor key={`s${y}`} nom="sapin" taille={40} style={{ position: 'absolute', left: gauche ? t * 0.35 : largeur - t * 0.65 - 26, top: y + t * 0.62 }} />);
     }

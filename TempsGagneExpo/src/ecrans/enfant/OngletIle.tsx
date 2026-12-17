@@ -7,7 +7,7 @@ import {
   ETAPES_PAR_ZONE, etapeActuelle, etapeJouee, etapesAvantZoneSuivante, etapesVisibles, indexJeuDeEtape, totalEtoiles, zoneDe,
 } from '../../core/chemin';
 import { Activite } from '../../core/exercices';
-import { Paysage, decorsDuCote } from './Paysages';
+import { Passage, Paysage, decorsDuCote } from './Paysages';
 import { NIVEAUX_EXPERT, estActiviteExpert } from '../../core/mathsExpert';
 import { texteDuree } from '../../core/texte';
 import { INFO_TRANCHE } from '../../core/trancheAge';
@@ -26,7 +26,7 @@ import { Texte } from '../../ui/Texte';
 import { Couleurs, Polices, alpha } from '../../ui/theme';
 
 /** Hauteur d'une étape sur la carte. */
-const PAS = 116;
+const PAS = 150;
 const HAUT = 110;
 const OR: [string, string] = ['#FFD45C', '#F0A11F'];
 
@@ -215,26 +215,33 @@ function FondsDesZones({ etapes, pos, largeur }: { etapes: number[]; pos: (e: nu
     if (dernier && dernier.numero === z) dernier.fin = k;
     else blocs.push({ debut: k, fin: k, numero: z });
   });
+  const mesures = blocs.map((b, i) => ({
+    ...b,
+    zone: zoneDe(etapes[b.debut]),
+    top: i === 0 ? 0 : HAUT + b.debut * PAS - PAS / 2,
+    bas: i === blocs.length - 1 ? HAUT * 2 + (etapes.length - 1) * PAS : HAUT + b.fin * PAS + PAS / 2,
+  }));
   return (
     <>
-      {blocs.map((b, i) => {
-        const zone = zoneDe(etapes[b.debut]);
-        const top = i === 0 ? 0 : HAUT + b.debut * PAS - PAS / 2;
-        const bas = i === blocs.length - 1 ? HAUT * 2 + (etapes.length - 1) * PAS : HAUT + b.fin * PAS + PAS / 2;
-        const premiereDeZone = (etapes[b.debut] - 1) % ETAPES_PAR_ZONE === 0;
+      {mesures.map((b) => (
+        <View key={b.numero} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: b.top, height: b.bas - b.top, overflow: 'hidden' }}>
+          <LinearGradient colors={b.zone.fond} style={StyleSheet.absoluteFill} />
+          <Paysage zone={b.zone.numero} largeur={largeur} hauteur={b.bas - b.top} graine={b.numero * 100 + 7} />
+        </View>
+      ))}
+      {/* Fondu entre deux zones, pour que le passage ne soit pas brutal. */}
+      {mesures.slice(1).map((b, i) => (
+        <Passage key={`p${b.numero}`} y={b.top} largeur={largeur} avant={mesures[i].zone.fond[1]} apres={b.zone.fond[0]} zone={b.zone.numero} />
+      ))}
+      {mesures.map((b) => {
+        if ((etapes[b.debut] - 1) % ETAPES_PAR_ZONE !== 0) return null;
         // Bannière du côté libre (à l'opposé de la première étape de la zone) pour ne rien cacher.
         const aDroite = pos(etapes[b.debut], b.debut).x < largeur / 2;
         return (
-          <View key={b.numero} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top, height: bas - top, overflow: 'hidden' }}>
-            <LinearGradient colors={zone.fond} style={StyleSheet.absoluteFill} />
-            <Paysage zone={zone.numero} largeur={largeur} hauteur={bas - top} graine={b.numero * 100 + 7} />
-            {premiereDeZone ? (
-              <View style={[styles.banniere, aDroite ? { right: 12 } : { left: 12 }]}>
-                <Texte variante="legende" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }} allowFontScaling={false}>
-                  {zone.nom}
-                </Texte>
-              </View>
-            ) : null}
+          <View key={`n${b.numero}`} pointerEvents="none" style={[styles.banniere, { top: b.top + (b.top === 0 ? 10 : PAS / 2 - 14) }, aDroite ? { right: 12 } : { left: 12 }]}>
+            <Texte variante="legende" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }} allowFontScaling={false}>
+              {b.zone.nom}
+            </Texte>
           </View>
         );
       })}
@@ -254,8 +261,9 @@ function DecorsDuChemin({ etapes, pos, largeur }: { etapes: number[]; pos: (e: n
         const aGauche = p.x > largeur / 2;
         const liste = decorsDuCote(zone.numero, aGauche);
         const nom = liste[e % liste.length];
-        const taille = 52 + (e % 3) * 10;
-        const style: ViewStyle = { position: 'absolute', top: p.y - taille / 2 - 10, left: aGauche ? 10 + (e % 2) * 12 : largeur - taille - 10 - (e % 2) * 12 };
+        const grand = nom === 'palmier' || nom === 'arbre' || nom === 'sapin' || nom === 'montagne' || nom === 'ile' || nom === 'bateau' || nom === 'parasol';
+        const taille = grand ? 52 + (e % 2) * 8 : 36 + (e % 3) * 4;
+        const style: ViewStyle = { position: 'absolute', top: p.y - taille / 2 - 10, left: aGauche ? 8 + (e % 2) * 8 : largeur - taille - 8 - (e % 2) * 8 };
         const image = <Decor nom={nom} taille={taille} />;
         if (nom === 'soleil' || nom === 'etincelles') return <Tourne key={`d${e}`} duree={18000} style={style}>{image}</Tourne>;
         if (nom === 'palmier' || nom === 'bateau' || nom === 'cerfVolant' || nom === 'parachute' || nom === 'arbre') return <Balance key={`d${e}`} angle={5} duree={2000 + (e % 4) * 300} style={style}>{image}</Balance>;
@@ -331,6 +339,12 @@ function Etape({ numero, jeu, centre, etoiles, actuelle, onPress }: { numero: nu
       >
         {actuelle ? <Pulse echelle={1.07} duree={800}>{bulle}</Pulse> : bulle}
       </Pressable>
+      {/* Le nom du jeu, en toutes lettres, pour savoir à quoi on va jouer. */}
+      <View pointerEvents="none" style={[styles.plaque, { top: taille + 30 }, actuelle ? styles.plaqueActuelle : null]}>
+        <Texte allowFontScaling={false} numberOfLines={2} centre couleur={actuelle ? Couleurs.blanc : Couleurs.encre} style={styles.plaqueTexte}>
+          {jeu.titre}
+        </Texte>
+      </View>
       {actuelle ? (
         <Flotte amplitude={7} duree={1100} style={styles.avatar}>
           <MascotteVue mascotte="marmotte" taille={54} anime={false} decorative />
@@ -478,6 +492,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   etoiles: { flexDirection: 'row', gap: 1 },
+  plaque: {
+    position: 'absolute',
+    maxWidth: 118,
+    backgroundColor: Couleurs.blanc,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderWidth: 2,
+    borderColor: alpha('#6E4318', 0.35),
+    shadowColor: '#3B2508',
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  plaqueActuelle: { backgroundColor: Couleurs.temps, borderColor: Couleurs.blanc },
+  plaqueTexte: { fontFamily: Polices.extraBold, fontSize: 12, lineHeight: 15 },
   etoilesHaut: { position: 'absolute', top: -20, zIndex: 2 },
   avatar: { position: 'absolute', top: -62, alignItems: 'center', width: 80 },
   aToi: { backgroundColor: Couleurs.temps, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 1, marginTop: -6, minWidth: 60, alignItems: 'center' },
