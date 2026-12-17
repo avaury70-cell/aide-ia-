@@ -17,6 +17,7 @@ import { BoutonRond, PageVive } from '../../ui/PageVive';
 import { BarreProgression } from '../../ui/Pastille';
 import { Texte } from '../../ui/Texte';
 import { Icone } from '../../ui/Elements';
+import { Confettis, Decor, Pulse, Tourne } from '../../ui/Anime';
 import { MedailleVue } from '../../ui/Medaille';
 import { Couleurs, Polices } from '../../ui/theme';
 import { CommentJouer } from './CommentJouer';
@@ -150,7 +151,13 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
 
       {fini && !choixNiveau ? (
         <View style={styles.bravo}>
+          {bonnes > 0 ? <Confettis key={`confettis-${tour}`} /> : null}
           <View style={{ alignItems: 'center' }}>
+            {bonnes > 0 ? (
+              <Tourne duree={8000} style={styles.etincelles}>
+                <Decor nom="etincelles" taille={190} />
+              </Tourne>
+            ) : null}
             <MascotteVue mascotte="marmotte" pose="bravo" nomMarmotte={etat.profil ? nomMarmotteDuProfil(etat.profil) : undefined} taille={150} />
           </View>
           <Texte variante="grandTitre" centre>
@@ -162,7 +169,9 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
           {expert && niveauExpert !== null ? (
             medailleGagnee ? (
               <View style={styles.medaille}>
-                <MedailleVue medaille={medailleDuNiveau(niveauExpert)} taille={96} />
+                <Pulse echelle={1.1} duree={700}>
+                  <MedailleVue medaille={medailleDuNiveau(niveauExpert)} taille={96} />
+                </Pulse>
                 <Texte variante="sousTitre" centre>
                   Niveau {niveauExpert} réussi : tu gagnes la {NOM_MEDAILLE[medailleDuNiveau(niveauExpert)]} !
                 </Texte>
@@ -249,6 +258,7 @@ function ChoixNiveauExpert({ cycle, meilleur, surChoisir }: { cycle: number; mei
 }
 
 const styles = StyleSheet.create({
+  etincelles: { position: 'absolute', top: -20, opacity: 0.55 },
   medaille: { alignItems: 'center', gap: 6, backgroundColor: Couleurs.soleil, borderRadius: 28, padding: 16 },
   niveau: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Couleurs.carteGrise, borderRadius: 22, padding: 12, minHeight: 72 },
   niveauGagne: { backgroundColor: Couleurs.soleil },

@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { TEINTES_CARTES } from '../core/charte';
 import { Mascotte } from '../core/mascotte';
+import { Flotte } from './Anime';
 import { Icone, NomIcone } from './Elements';
 import { MascotteVue } from './Mascottes';
 import { Texte } from './Texte';
@@ -50,7 +51,9 @@ export function CarteJeu({ teinte, titre, texte, mascotte, emoji, bouton, iconeB
 
         <View style={styles.bulle}>
           {mascotte ? (
-            <MascotteVue mascotte={mascotte} taille={58} anime={false} decorative />
+            <Flotte amplitude={3} duree={1700}>
+              <MascotteVue mascotte={mascotte} taille={58} anime={false} decorative />
+            </Flotte>
           ) : emoji ? (
             <Texte allowFontScaling={false} style={{ fontSize: 38, lineHeight: 46 }}>{emoji}</Texte>
           ) : null}

@@ -6,6 +6,7 @@ import { activitesDuCycle } from '../../contenu';
 import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
 import { texteDuree } from '../../core/texte';
+import { Apparait } from '../../ui/Anime';
 import { CarteJeu, teinteCarte } from '../../ui/CarteJeu';
 import { TitreSection } from '../../ui/PageVive';
 import { Carte } from '../../ui/Pate';
@@ -43,17 +44,18 @@ export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) 
           {defis.map((a, i) => {
             const minutes = prog.reglageJeu(a.id, a.cycle).minutes;
             return (
-              <CarteJeu
-                key={a.id}
-                teinte={teinteCarte(i)}
-                mascotte={a.mascotte}
-                emoji={a.emoji}
-                titre={a.titre}
-                texte={a.texte}
-                bouton={`+ ${texteDuree(minutes)}`}
-                libelle={`${a.titre}. ${a.texte}. Gagner jusqu'à ${texteDuree(minutes)}`}
-                onPress={() => jouer(a)}
-              />
+              <Apparait key={a.id} delai={i * 90}>
+                <CarteJeu
+                  teinte={teinteCarte(i)}
+                  mascotte={a.mascotte}
+                  emoji={a.emoji}
+                  titre={a.titre}
+                  texte={a.texte}
+                  bouton={`+ ${texteDuree(minutes)}`}
+                  libelle={`${a.titre}. ${a.texte}. Gagner jusqu'à ${texteDuree(minutes)}`}
+                  onPress={() => jouer(a)}
+                />
+              </Apparait>
             );
           })}
         </>

@@ -1,11 +1,12 @@
-import { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ReactNode, useEffect, useRef } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mascotte, PoseMarmotte } from '../core/mascotte';
 import { texteDuree } from '../core/texte';
 import { TrancheAge } from '../core/trancheAge';
 import { Icone, NomIcone } from './Elements';
+import { Derive, Flotte, useReduireAnimations } from './Anime';
 import { TEINTES_CARTES } from './CarteJeu';
 import { MascotteVue } from './Mascottes';
 import { Texte } from './Texte';
@@ -37,6 +38,7 @@ export function PageVive({
             <LinearGradient colors={[Couleurs.violetVif, Couleurs.violetVifBas]} style={styles.entete}>
               {/* Violet au-dessus, quand on tire la page vers le bas. */}
               <View style={styles.debordHaut} />
+              <BullesEntete />
               {entete}
             </LinearGradient>
             <View style={styles.feuille}>{children}</View>
@@ -45,6 +47,36 @@ export function PageVive({
         </SafeAreaView>
       </View>
     </TrancheContexte.Provider>
+  );
+}
+
+/** Bulles claires qui flottent doucement dans l'en-tête violet (l'app est « vivante »). */
+function BullesEntete() {
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Flotte amplitude={10} duree={2600} style={[styles.bulleEntete, { width: 90, height: 90, right: -20, top: 40 }]} />
+      <Derive distance={40} duree={7000} style={[styles.bulleEntete, { width: 46, height: 46, left: '35%', top: 10 }]} />
+      <Flotte amplitude={8} duree={3200} delai={800} style={[styles.bulleEntete, { width: 26, height: 26, left: 18, bottom: 70 }]} />
+      <Derive distance={-30} duree={9000} delai={1200} style={[styles.bulleEntete, { width: 16, height: 16, right: '30%', bottom: 50 }]} />
+    </View>
+  );
+}
+
+/** Icône d'onglet : petit rebond quand l'onglet devient actif. */
+function IconeOnglet({ nom, choisi }: { nom: NomIcone; choisi: boolean }) {
+  const reduire = useReduireAnimations();
+  const v = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!choisi || reduire) return;
+    v.setValue(0.6);
+    const a = Animated.spring(v, { toValue: 1, damping: 6, stiffness: 260, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [choisi, reduire, v]);
+  return (
+    <Animated.View style={{ transform: [{ scale: v }] }}>
+      <Icone nom={nom} taille={22} couleur={choisi ? Couleurs.blanc : Couleurs.texteSecondaire} />
+    </Animated.View>
   );
 }
 
@@ -220,7 +252,7 @@ export function BarreOnglets({ onglets, actif }: { onglets: Onglet[]; actif: num
               accessibilityState={{ selected: choisi }}
             >
               <View>
-                <Icone nom={icone} taille={22} couleur={choisi ? Couleurs.blanc : Couleurs.texteSecondaire} />
+                <IconeOnglet nom={icone} choisi={choisi} />
                 {o.pastille ? (
                   <View style={styles.bulleOnglet}>
                     <Texte allowFontScaling={false} couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold, fontSize: 10, lineHeight: 13 }}>
@@ -247,6 +279,7 @@ export function BarreOnglets({ onglets, actif }: { onglets: Onglet[]; actif: num
 
 const styles = StyleSheet.create({
   plein: { flex: 1 },
+  bulleEntete: { position: 'absolute', borderRadius: 999, backgroundColor: alpha(Couleurs.blanc, 0.09) },
   bulleOnglet: {
     position: 'absolute',
     top: -6,

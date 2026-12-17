@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, StyleProp, View, ViewStyle } from 'react-native';
+import { createContext, useContext, useEffect, useRef } from 'react';
+import { Animated, Easing, Image, StyleProp, View, ViewStyle } from 'react-native';
 import { Mascotte, PoseMarmotte, especeDe, nomMascotte } from '../core/mascotte';
 import { TrancheAge } from '../core/trancheAge';
 import { useTranche } from './TrancheContexte';
+import { useReduireAnimations } from './Anime';
 
 // Mascottes : illustrations 3D de la bibliothèque libre « Fluent Emoji » de Microsoft (licence MIT,
 // voir src/images/LICENCE-fluent-emoji.txt), choisies le 17/12/2026 pour remplacer les dessins provisoires
@@ -68,21 +69,6 @@ type Props = {
   /** Âge dont on veut les mascottes (sinon : celui de l'écran, puis celui de l'enfant). */
   tranche?: TrancheAge;
 };
-
-/** Suit le réglage « Réduire les animations » de l'iPhone. */
-function useReduireAnimations(): boolean {
-  const [reduire, setReduire] = useState(false);
-  useEffect(() => {
-    let actif = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => actif && setReduire(v)).catch(() => {});
-    const abonnement = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduire);
-    return () => {
-      actif = false;
-      abonnement.remove();
-    };
-  }, []);
-  return reduire;
-}
 
 /**
  * Une mascotte de la bande, animée : respiration douce au repos, petits sauts au « bravo ».
