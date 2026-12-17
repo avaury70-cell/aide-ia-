@@ -52,7 +52,14 @@ export function OngletAccueil({
 
       <TitreSection titre="Mes règles du jour" />
       <CarteGrise>
-        <LigneReglage icone="hourglass" titre={`${texteDuree(prog.plafond)} d'écran au maximum`} texte="Choisi par ton parent pour aujourd'hui" />
+        <LigneReglage icone="gift" titre={`${texteDuree(prog.base)} d'écran offertes`} texte="Ton temps de base, chaque jour, sans rien faire" />
+        {prog.base < prog.plafond ? (
+          <LigneReglage
+            icone="hourglass"
+            titre={`${texteDuree(prog.plafond)} au maximum`}
+            texte={r.tempsAGagner ? 'Le reste se gagne avec les jeux et les tâches' : 'Ton parent peut te donner du temps en plus'}
+          />
+        ) : null}
         {r.pause.active ? (
           <LigneReglage icone="eye" titre="Pause des yeux" texte={`${texteDuree(r.pause.duree)} de pause après ${texteDuree(r.pause.ecranMax)} d'écran`} />
         ) : null}

@@ -13,6 +13,8 @@ import { ChoixDuree, Interrupteur, Reglette } from './Commandes';
 const LIMITE_MIN = 15;
 const LIMITE_MAX = 240;
 const borner = (m: number) => Math.max(LIMITE_MIN, Math.min(LIMITE_MAX, m));
+/** La moitié du maximum, arrondie à 5 minutes (temps de base proposé quand le parent en choisit un). */
+export const moitie = (m: number) => Math.max(5, Math.round(m / 2 / 5) * 5);
 
 /** Temps d'écran maximum par jour (semaine, week-end). */
 export function ReglagesTempsEcran() {
@@ -55,6 +57,38 @@ export function ReglagesTempsEcran() {
         <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
           Le temps gagné ne dépasse jamais ce maximum. Conseillé pour {profil ? `${profil.age} ans` : 'cet âge'} :{' '}
           {texteDuree(profil ? INFO_TRANCHE[profil.tranche].plafondParDefautMinutes : 60)} au plus.
+        </Texte>
+      </CarteGrise>
+
+      <CarteGrise>
+        <Texte variante="corpsFort">Temps de base, chaque jour</Texte>
+        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+          {profil?.prenom ?? 'Ton enfant'} l'a tous les jours sans rien faire.
+        </Texte>
+        <LigneReglage
+          icone="gift"
+          titre="Tout le maximum du jour"
+          droite={
+            <Interrupteur
+              valeur={r.tempsDeBase === null}
+              onChange={(v) => prog.modifierReglages((x) => ({ ...x, tempsDeBase: v ? null : moitie(prog.limiteSemaine) }))}
+              libelle="Temps de base : tout le maximum du jour"
+            />
+          }
+        />
+        {r.tempsDeBase !== null ? (
+          <ChoixDuree
+            valeur={Math.min(r.tempsDeBase, prog.limiteSemaine)}
+            min={5}
+            max={prog.limiteSemaine}
+            onValider={(m) => prog.modifierReglages((x) => ({ ...x, tempsDeBase: Math.max(0, Math.round(m)) }))}
+            libelle="Temps d'écran de base par jour"
+          />
+        ) : null}
+        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+          {r.tempsAGagner
+            ? `Avec les jeux et les tâches, ${profil?.prenom ?? 'ton enfant'} peut gagner le reste, jusqu'au maximum du jour.`
+            : 'Tu peux aussi donner du temps en plus à tout moment (onglet Écran), sans dépasser le maximum.'}
         </Texte>
       </CarteGrise>
     </>

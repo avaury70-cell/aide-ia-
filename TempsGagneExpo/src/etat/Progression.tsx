@@ -4,7 +4,7 @@ import { Niveau, NIVEAU_INITIAL, apresReponse } from '../core/exercices';
 import { HORAIRES_PAR_DEFAUT, Horaires, estNuit } from '../core/horaires';
 import { EvenementJournal } from '../core/journal';
 import {
-  BilanJour, arreterSession, bilanDuJour, cleJour, crediterTempsFixe, demarrerSession, gagner, resteMs, retirer, utiliseMs,
+  BilanJour, arreterSession, bilanDuJour, cleJour, baseDuJour, crediterTempsFixe, demarrerSession, gagner, resteMs, retirer, utiliseMs,
 } from '../core/minutes';
 import { nomMarmotteDuProfil } from '../core/profil';
 import {
@@ -48,6 +48,11 @@ export type ReglagesJeu = {
    * tâches ; false (par défaut) = contrôle parental simple, le temps du jour est le maximum fixé par le parent.
    */
   tempsAGagner: boolean;
+  /**
+   * Temps d'écran de base, donné chaque jour sans rien faire (17/12/2026), en minutes ; null = tout le maximum du jour.
+   * Avec « temps à gagner », l'enfant gagne le reste jusqu'au maximum.
+   */
+  tempsDeBase: number | null;
   /** Sites pour adultes bloqués dans Safari (filtre automatique d'Apple) ; actif par défaut. */
   filtreWeb: boolean;
 };
@@ -64,6 +69,7 @@ export const REGLAGES_INITIAUX: ReglagesJeu = {
   difficulte: null,
   seuil: 0,
   tempsAGagner: false,
+  tempsDeBase: null,
   filtreWeb: true,
 };
 
@@ -88,9 +94,11 @@ export function protectionsDe(r: ReglagesJeu): Protections {
 export function calculerEcran(reglages: ReglagesJeu, bilan: BilanJour, maintenant: number, tranche: TrancheAge | null) {
   const limiteSemaine = reglages.plafond ?? (tranche ? INFO_TRANCHE[tranche].plafondParDefautMinutes : 60);
   const p = protectionsDe(reglages);
+  const plafond = limiteDuJour(maintenant, limiteSemaine, reglages.plafondWeekend);
   return {
     limiteSemaine,
-    plafond: limiteDuJour(maintenant, limiteSemaine, reglages.plafondWeekend),
+    plafond,
+    base: baseDuJour(reglages.tempsDeBase, plafond),
     nuit: estNuit(maintenant, reglages.horaires),
     blocage: blocageActuel(maintenant, bilan, p),
     finPrevue: finPrevue(maintenant, bilan, p),
@@ -125,6 +133,8 @@ export type Progression = {
   reglages: ReglagesJeu;
   /** Temps d'écran maximum par jour, en semaine (le plafond du jour peut être celui du week-end). */
   limiteSemaine: number;
+  /** Temps d'écran de base du jour, donné sans rien faire (jamais au-delà du maximum du jour). */
+  base: number;
   nuit: boolean;
   /** Ce qui bloque l'écran maintenant (parent, nuit, école, pause obligatoire), ou null. */
   blocage: Blocage | null;
@@ -202,7 +212,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
   const [historique, setHistorique] = useState<Historique>({});
 
   const calcul = calculerEcran(reglages, bilan, maintenant, tranche);
-  const { limiteSemaine, plafond, nuit, blocage } = calcul;
+  const { limiteSemaine, plafond, base, nuit, blocage } = calcul;
   const protections = protectionsDe;
 
   const bilanRef = useRef(bilan);
@@ -343,14 +353,14 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
     ScreenTime.filtrerSitesAdultes(reglages.filtreWeb);
   }, [pret, surIPhoneEnfant, reglages.filtreWeb]);
 
-  // Contrôle parental simple (pas de « temps à gagner ») : le temps du jour est le maximum fixé par le parent.
+  // Temps de base : donné chaque jour sans rien faire (choisi par le parent ; par défaut tout le maximum).
   useEffect(() => {
-    if (!pret || reglages.tempsAGagner) return;
+    if (!pret) return;
     const t = Date.now();
     if (bilan.jour !== cleJour(t)) return; // le nouveau jour est préparé par l'horloge
-    const n = crediterTempsFixe(bilan, plafond, t);
+    const n = crediterTempsFixe(bilan, base, t, plafond);
     if (n !== bilan) changerBilan(n);
-  }, [pret, reglages.tempsAGagner, plafond, bilan, changerBilan]);
+  }, [pret, base, plafond, bilan, changerBilan]);
 
   // Tâches du jour : remises à faire chaque jour, et adaptées à l'âge.
   const jour = cleJour(maintenant);
@@ -414,6 +424,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
     plafond,
     reglages,
     limiteSemaine,
+    base,
     nuit,
     blocage,
     finPrevue: calcul.finPrevue,

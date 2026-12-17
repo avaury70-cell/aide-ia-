@@ -1,5 +1,5 @@
 import { STATS_VIDES, noterPartie } from '../badges';
-import { bilanVide, crediterTempsFixe, gagner, resteMinutes, retirer } from '../minutes';
+import { baseDuJour, bilanVide, crediterTempsFixe, gagner, resteMinutes, retirer } from '../minutes';
 import { PointTrajet, ajouterAuTrajet, resumeTrajet, texteDistance, trajetRecent } from '../position';
 import { BLOCAGE_SANS_FIN, ECOLE_PAR_DEFAUT, PAUSE_PAR_DEFAUT, blocageActuel, estBlocageSansFin } from '../protection';
 import { HORAIRES_PAR_DEFAUT } from '../horaires';
@@ -103,5 +103,32 @@ describe('trajets des dernières 24 h', () => {
     let t: PointTrajet[] = [];
     for (let i = 0; i < 30; i++) t = ajouterAuTrajet(t, p(45 + i * 0.01, 4.8, i));
     expect(t).toHaveLength(24);
+  });
+});
+
+describe('temps de base (sans rien faire)', () => {
+  const t = new Date(2026, 11, 17, 10, 0).getTime();
+
+  test('par défaut, tout le maximum ; sinon le temps choisi, jamais au-delà du maximum', () => {
+    expect(baseDuJour(null, 60)).toBe(60);
+    expect(baseDuJour(30, 60)).toBe(30);
+    expect(baseDuJour(90, 60)).toBe(60);
+    expect(baseDuJour(-5, 60)).toBe(0);
+  });
+
+  test("l'enfant a son temps de base dès le matin, puis gagne le reste jusqu'au maximum", () => {
+    let b = crediterTempsFixe(bilanVide(t), 30, t, 60);
+    expect(b.gagnees).toBe(30);
+    expect(resteMinutes(b, t)).toBe(30);
+    b = gagner(b, 45, 60).bilan;
+    expect(b.gagnees).toBe(60);
+  });
+
+  test('augmenter le temps de base ne dépasse jamais le maximum', () => {
+    let b = crediterTempsFixe(bilanVide(t), 30, t, 60);
+    b = gagner(b, 20, 60).bilan; // 50
+    b = crediterTempsFixe(b, 60, t, 60);
+    expect(b.gagnees).toBe(60);
+    expect(crediterTempsFixe(b, 60, t, 60)).toBe(b);
   });
 });

@@ -73,6 +73,7 @@ export function FournisseurProgressionDistante({ enfant, children }: { enfant: E
     plafond: calcul.plafond,
     reglages,
     limiteSemaine: calcul.limiteSemaine,
+    base: calcul.base,
     nuit: calcul.nuit,
     blocage: calcul.blocage,
     finPrevue: calcul.finPrevue,

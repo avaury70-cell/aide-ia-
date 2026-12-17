@@ -106,14 +106,27 @@ export function retirer(bilan: BilanJour, minutes: number, maintenant: number): 
 }
 
 /**
- * Contrôle parental sans « temps à gagner » (choix du parent, 17/12/2026) : chaque jour, l'enfant a
- * d'office le temps maximum fixé par le parent. Si le maximum change dans la journée, l'écart est ajouté
- * ou enlevé (jamais sous le temps déjà utilisé). Ce que le parent a retiré à la main reste retiré.
+ * Temps de base du jour (demande du 17/12/2026 : « l'enfant doit avoir un temps d'écran de base sans rien faire,
+ * le parent choisit le temps ») : celui choisi par le parent (null = tout le maximum du jour), jamais au-delà du maximum.
  */
-export function crediterTempsFixe(bilan: BilanJour, maximum: number, maintenant: number): BilanJour {
+export function baseDuJour(tempsDeBase: number | null, plafond: number): number {
+  if (tempsDeBase === null) return plafond;
+  return Math.max(0, Math.min(Math.round(tempsDeBase), plafond));
+}
+
+/**
+ * Chaque jour, l'enfant a d'office son temps de base, sans rien faire. Si le parent le change dans la journée,
+ * l'écart est ajouté ou enlevé (jamais sous le temps déjà utilisé, jamais au-delà du maximum `plafond` quand
+ * il est donné). Ce que le parent a retiré à la main reste retiré. Le temps gagné (option) vient en plus.
+ */
+export function crediterTempsFixe(bilan: BilanJour, maximum: number, maintenant: number, plafond?: number): BilanJour {
   const credite = bilan.credite ?? 0;
   if (credite === maximum) return bilan;
-  if (maximum > credite) return { ...bilan, gagnees: bilan.gagnees + (maximum - credite), credite: maximum };
+  if (maximum > credite) {
+    const ecart = maximum - credite;
+    const ajout = plafond === undefined ? ecart : Math.max(0, Math.min(ecart, plafond - bilan.gagnees));
+    return { ...bilan, gagnees: bilan.gagnees + ajout, credite: maximum };
+  }
   const r = retirer(bilan, credite - maximum, maintenant);
   return { ...r.bilan, credite: maximum };
 }

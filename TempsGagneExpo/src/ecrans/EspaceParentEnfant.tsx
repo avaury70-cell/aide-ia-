@@ -29,7 +29,7 @@ import { EtapeChoixApps } from './configuration/ConfigurationEnfant';
 import { NommerMascotte } from './NommerMascotte';
 import { Interrupteur, Reglette } from './parent/Commandes';
 import { ReglagesDesJeux } from './parent/ReglagesDesJeux';
-import { ReglagesEcole, ReglagesPause, ReglagesTempsEcran } from './parent/ReglagesEcran';
+import { ReglagesEcole, ReglagesPause, ReglagesTempsEcran, moitie } from './parent/ReglagesEcran';
 import { LiaisonSurIPhoneEnfant } from './parent/Liaison';
 import { EnteteEcran, TableauEcran } from './parent/TableauEcran';
 import { TachesParent } from './parent/TachesParent';
@@ -218,7 +218,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
 
           <TitreSection titre="Protéger" />
           <Grille>
-            <TuileMenu icone="hourglass" titre="Temps d'écran" resume={`${texteDuree(prog.limiteSemaine)} par jour${r.plafondWeekend !== null ? ` · ${texteDuree(r.plafondWeekend)} le week-end` : ''}`} actif onPress={() => setSection('temps')} />
+            <TuileMenu icone="hourglass" titre="Temps d'écran" resume={`${texteDuree(prog.limiteSemaine)} par jour${r.plafondWeekend !== null ? ` · ${texteDuree(r.plafondWeekend)} le week-end` : ''}${r.tempsDeBase !== null ? ` · ${texteDuree(Math.min(r.tempsDeBase, prog.limiteSemaine))} de base` : ''}`} actif onPress={() => setSection('temps')} />
             <TuileMenu icone="eye" titre="Pause des yeux" resume={r.pause.active ? `${texteDuree(r.pause.duree)} après ${texteDuree(r.pause.ecranMax)}` : 'Désactivée'} actif={r.pause.active} onPress={() => setSection('pause')} />
             <TuileMenu icone="moon" titre="Mode nuit" resume={r.horaires.modeNuitActif ? `${texteHeure(r.horaires.coucher)} → ${texteHeure(r.horaires.lever)}` : 'Désactivé'} actif={r.horaires.modeNuitActif} onPress={() => setSection('nuit')} />
             <TuileMenu icone="school" titre="Heures d'école" resume={r.ecole.active ? `${texteHeure(r.ecole.debut)} → ${texteHeure(r.ecole.fin)}` : 'Désactivées'} actif={r.ecole.active} onPress={() => setSection('ecole')} />
@@ -277,9 +277,16 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
           <>
             <LigneInterrupteur
               titre="Gagner du temps en jouant"
-              texte={r.tempsAGagner ? `${prenom} gagne son temps d'écran avec les jeux et les tâches, jusqu'au maximum du jour.` : `${prenom} a chaque jour le temps d'écran maximum que tu as choisi. Les jeux restent là pour apprendre, sans rapporter de minutes.`}
+              texte={r.tempsAGagner ? `${prenom} a chaque jour son temps de base (${texteDuree(prog.base)}) sans rien faire, et gagne le reste avec les jeux et les tâches, jusqu'au maximum du jour.` : `${prenom} a chaque jour son temps de base (${texteDuree(prog.base)}) sans rien faire. Les jeux restent là pour apprendre, sans rapporter de minutes.`}
               valeur={r.tempsAGagner}
-              onChange={(v) => prog.modifierReglages((x) => ({ ...x, tempsAGagner: v }))}
+              onChange={(v) =>
+                prog.modifierReglages((x) => ({
+                  ...x,
+                  tempsAGagner: v,
+                  // Pour laisser du temps à gagner, le temps de base devient la moitié du maximum (modifiable dans Temps d'écran).
+                  tempsDeBase: v && x.tempsDeBase === null ? moitie(prog.limiteSemaine) : x.tempsDeBase,
+                }))
+              }
             />
             <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
               Dans les deux cas, tes protections restent les mêmes : maximum par jour, pause des yeux, nuit, école, blocage. Tu vois toujours les résultats de {prenom} dans l'onglet Résultats.
