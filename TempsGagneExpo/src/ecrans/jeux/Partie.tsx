@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { niveauExpertDe } from '../../core/badges';
+import { ErreurNotee } from '../../core/compteRendu';
 import { Activite, Exercice, choisirExercices } from '../../core/exercices';
 import { NIVEAUX_EXPERT, BONNES_POUR_REUSSIR, estActiviteExpert, exercicesExpert, niveauOuvert, niveauReussi, niveauxExpert } from '../../core/mathsExpert';
 import { NOM_MEDAILLE, medailleDuNiveau } from '../../core/rangs';
@@ -24,7 +25,7 @@ import { CommentJouer } from './CommentJouer';
 import { VueChoix, VueOrdre, VuePaires } from './Vues';
 
 /** Une partie : 5 exercices d'une activité, puis les minutes gagnées. */
-export function Partie({ activite, surFermer }: { activite: Activite; surFermer: () => void }) {
+export function Partie({ activite, etape, surFermer }: { activite: Activite; etape?: number; surFermer: () => void }) {
   const etat = useEtat();
   const prog = useProgression();
   const tranche = etat.profil?.tranche ?? 'ile';
@@ -49,6 +50,7 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
   const [bonnes, setBonnes] = useState(0);
   const [minutes, setMinutes] = useState(0);
   const [ajoutees, setAjoutees] = useState<number | null>(null);
+  const [erreurs, setErreurs] = useState<ErreurNotee[]>([]);
 
   useEffect(() => () => arreterLecture(), []);
 
@@ -57,6 +59,8 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
 
   const surFinExercice = (juste: boolean) => {
     prog.repondre(activite.id, exercice.id, juste);
+    // Question ratée : gardée pour le compte rendu du jour du parent.
+    if (!juste) setErreurs((l) => [...l, erreurDe(exercice, activite)]);
     // 3–5 ans : aucune erreur n'est punie, chaque exercice terminé rapporte ses minutes.
     const gagne = juste || bienveillant;
     const nb = bonnes + (gagne ? 1 : 0);
@@ -76,6 +80,9 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
         matiere: activite.matiere,
         activite: activite.id,
         niveauExpertReussi: reussi && niveauExpert !== null ? niveauExpert : 0,
+        etape,
+        questions: exercices.length,
+        erreurs: juste ? erreurs : [...erreurs, erreurDe(exercice, activite)],
       }),
     );
   };
@@ -85,6 +92,7 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
     setTour((t) => t + 1);
     setIndex(0);
     setBonnes(0);
+    setErreurs([]);
     setMinutes(0);
     setAjoutees(null);
     setMedailleGagnee(false);
@@ -94,6 +102,7 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
     setTour((t) => t + 1);
     setIndex(0);
     setBonnes(0);
+    setErreurs([]);
     setMinutes(0);
     setAjoutees(null);
     setMedailleGagnee(false);
@@ -204,12 +213,30 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
             <Bouton titre={`Niveau ${niveauExpert + 1}`} variante="orange" onPress={() => commencerNiveau(niveauExpert + 1)} />
           ) : null}
           <Bouton titre={expert ? 'Rejouer ce niveau' : 'Rejouer'} variante={expert && medailleGagnee ? 'secondaire' : 'orange'} onPress={rejouer} />
-          {expert ? <Bouton titre="Choisir un niveau" variante="secondaire" onPress={() => { setNiveauExpert(null); setAjoutees(null); setIndex(0); setBonnes(0); }} /> : null}
+          {expert ? <Bouton titre="Choisir un niveau" variante="secondaire" onPress={() => { setNiveauExpert(null); setAjoutees(null); setIndex(0); setBonnes(0); setErreurs([]); }} /> : null}
           <Bouton titre="Retour aux jeux" variante="secondaire" onPress={surFermer} />
         </View>
       ) : null}
     </PageVive>
   );
+}
+
+/** Une question ratée, en texte, pour le compte rendu du parent. */
+function erreurDe(e: Exercice, a: Activite): ErreurNotee {
+  const bonne =
+    e.type === 'ordre'
+      ? (e.elements ?? []).join(' → ')
+      : e.type === 'paires'
+        ? (e.paires ?? []).map((p) => `${p[0]} = ${p[1]}`).join(', ')
+        : (e.choix ?? [])[e.bonneReponse ?? 0] ?? '';
+  const consigne = e.type === 'dictee' && e.mot ? `${e.consigne} (mot : ${e.mot})` : e.consigne;
+  return {
+    jeu: a.titre,
+    matiere: a.matiere,
+    consigne: e.illustration && e.type !== 'dictee' && !e.ombre ? `${consigne} ${e.illustration}` : consigne,
+    bonneReponse: bonne,
+    explication: e.explication,
+  };
 }
 
 /** Maths Expert : les 5 niveaux, chacun avec sa médaille ; un niveau s'ouvre quand le précédent est réussi. */

@@ -10,6 +10,7 @@ import { AnneauTemps } from '../../ui/AnneauTemps';
 import { BarreOnglets, CarteVive, PageVive } from '../../ui/PageVive';
 import { Texte } from '../../ui/Texte';
 import { Couleurs, alpha } from '../../ui/theme';
+import { etapeActuelle } from '../../core/chemin';
 import { Partie } from '../jeux/Partie';
 import { EnteteEnfant } from './commun';
 import { OngletAccueil } from './OngletAccueil';
@@ -27,10 +28,15 @@ export function EspaceEnfant() {
   const prog = useProgression();
   const [onglet, setOnglet] = useState<Onglet>('accueil');
   const [partie, setPartie] = useState<Activite | null>(null);
+  // Étape du chemin de l'île jouée. Une partie lancée d'ailleurs (défis du jour) compte pour l'étape
+  // actuelle : chaque partie fait avancer sur le chemin.
+  const [etape, setEtape] = useState<number | undefined>(undefined);
   const aFaire = prog.taches.filter((t) => t.etat === 'aFaire').length;
 
-  const jouer = (a: Activite) => {
-    if (!prog.blocage) setPartie(a);
+  const jouer = (a: Activite, numero?: number) => {
+    if (prog.blocage) return;
+    setEtape(numero ?? etapeActuelle(prog.stats.chemin));
+    setPartie(a);
   };
 
   return (
@@ -64,7 +70,7 @@ export function EspaceEnfant() {
       </PageVive>
 
       <Modal visible={partie !== null} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => setPartie(null)}>
-        {partie ? <Partie activite={partie} surFermer={() => setPartie(null)} /> : null}
+        {partie ? <Partie activite={partie} etape={etape} surFermer={() => setPartie(null)} /> : null}
       </Modal>
     </>
   );

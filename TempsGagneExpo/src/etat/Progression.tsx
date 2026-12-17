@@ -398,7 +398,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
       const t = Date.now();
       const r = gagner(bilanDuJour(bilanRef.current, t), minutes, plafond);
       changerBilan(r.bilan);
-      const s = noterPartie(stats, bonnes, cleJour(t), infos);
+      const s = noterPartie(stats, bonnes, cleJour(t), { ...(infos ?? {}), minutes: r.ajoutees });
       setStats(s);
       Stockage.ecrireJeu(CLES_JEU.stats, s);
       etat.noter('partieTerminee', r.ajoutees);

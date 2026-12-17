@@ -1,3 +1,6 @@
+import { Chemin, etoilesPour, noterEtape } from './chemin';
+import { CompteRendu, ErreurNotee, noterDansCompteRendu } from './compteRendu';
+
 /** Badges de Lumi : sa lumière grandit avec la progression. Calculés à partir de simples compteurs. */
 
 export type Statistiques = {
@@ -10,10 +13,27 @@ export type Statistiques = {
   parMatiere?: Record<string, number>;
   /** Maths Expert : meilleur niveau réussi par activité (« c2-expert » → 3). */
   expert?: Record<string, number>;
+  /** Le chemin de l'île : étoiles par étape jouée. */
+  chemin?: Chemin;
+  /** Compte rendu du jour pour le parent, et celui du dernier jour joué avant. */
+  compteRendu?: CompteRendu;
+  compteRenduAvant?: CompteRendu;
 };
 
 /** Ce que la partie apporte en plus des bonnes réponses. */
-export type InfosPartie = { matiere?: string; activite?: string; niveauExpertReussi?: number };
+export type InfosPartie = {
+  matiere?: string;
+  activite?: string;
+  niveauExpertReussi?: number;
+  /** Étape du chemin jouée (absente : partie lancée hors du chemin). */
+  etape?: number;
+  /** Nombre de questions de la partie. */
+  questions?: number;
+  /** Minutes vraiment ajoutées. */
+  minutes?: number;
+  /** Questions ratées (pour le compte rendu du parent). */
+  erreurs?: ErreurNotee[];
+};
 
 export const STATS_VIDES: Statistiques = { partiesJouees: 0, bonnesReponses: 0, tachesValidees: 0, joursJoues: [] };
 
@@ -43,7 +63,28 @@ export function noterPartie(s: Statistiques, bonnes: number, jour: string, infos
   if (infos.activite && infos.niveauExpertReussi) {
     expert[infos.activite] = Math.max(expert[infos.activite] ?? 0, infos.niveauExpertReussi);
   }
-  return { ...s, partiesJouees: s.partiesJouees + 1, bonnesReponses: s.bonnesReponses + bonnes, joursJoues: jours, parMatiere, expert };
+  const questions = infos.questions ?? 0;
+  const chemin = infos.etape ? noterEtape(s.chemin, infos.etape, etoilesPour(bonnes, questions)) : s.chemin;
+  // Un nouveau jour : le compte rendu d'avant est gardé pour « hier ».
+  const nouveauJour = !!s.compteRendu && s.compteRendu.jour !== jour;
+  const compteRendu = noterDansCompteRendu(s.compteRendu, jour, {
+    matiere: infos.matiere ?? 'Autre',
+    bonnes,
+    questions,
+    minutes: infos.minutes ?? 0,
+    erreurs: infos.erreurs ?? [],
+  });
+  return {
+    ...s,
+    partiesJouees: s.partiesJouees + 1,
+    bonnesReponses: s.bonnesReponses + bonnes,
+    joursJoues: jours,
+    parMatiere,
+    expert,
+    chemin,
+    compteRendu,
+    compteRenduAvant: nouveauJour ? s.compteRendu : s.compteRenduAvant,
+  };
 }
 
 /** Meilleur niveau de Maths Expert réussi pour une activité (0 : aucun). */

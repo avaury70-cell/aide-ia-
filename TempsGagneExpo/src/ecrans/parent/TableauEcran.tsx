@@ -8,6 +8,7 @@ import { resteMinutes, sessionEnCours, utiliseMs } from '../../core/minutes';
 import { estEnLigne, texteVu } from '../../core/synchro';
 import { texteDuree } from '../../core/texte';
 import { useProgression } from '../../etat/Progression';
+import { CompteRenduJour } from './CompteRenduJour';
 import { AnneauTemps } from '../../ui/AnneauTemps';
 import { Bouton } from '../../ui/Bouton';
 import { RoueDuree } from '../../ui/RoueDuree';
@@ -194,6 +195,8 @@ export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: () => voi
 
   return (
     <>
+      <CompteRenduJour />
+
       <TitreSection titre="Cette semaine" compteur={`moyenne ${texteDuree(moyenne)} / jour`} />
       <CarteGrise>
         <View style={styles.graphe} accessible accessibilityLabel={jours.map((j) => `${j.libelle} : ${texteDuree(j.minutes)}`).join(', ')}>
