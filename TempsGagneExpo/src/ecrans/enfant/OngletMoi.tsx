@@ -4,6 +4,8 @@ import { nomMarmotteDuProfil } from '../../core/profil';
 import { INFO_TRANCHE } from '../../core/trancheAge';
 import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
+import { router } from 'expo-router';
+import { Bouton } from '../../ui/Bouton';
 import { Icone } from '../../ui/Elements';
 import { MascotteVue } from '../../ui/Mascottes';
 import { CarteGrise } from '../../ui/Pate';
@@ -39,6 +41,15 @@ export function OngletMoi() {
           </View>
         </CarteGrise>
       ) : null}
+
+      <TitreSection titre="Pour les parents" />
+      <CarteGrise>
+        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+          Ces boutons demandent le code parent.
+        </Texte>
+        <Bouton titre="Espace parent" variante="secondaire" onPress={() => router.push('/espace-parent')} />
+        <Bouton titre="Revenir au choix parent / enfant" variante="secondaire" onPress={() => router.push('/espace-parent?action=changer')} />
+      </CarteGrise>
 
       <TitreSection titre="Mes badges" compteur={`${obtenus} / ${liste.length}`} />
       <View style={styles.grille}>

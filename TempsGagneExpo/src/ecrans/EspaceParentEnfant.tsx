@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Modal, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { PAS_HORAIRE, decalerHeure, texteHeure } from '../core/horaires';
@@ -31,10 +31,18 @@ import { TachesParent } from './parent/TachesParent';
 /** Espace parent sur l'iPhone de l'enfant, protégé par le code parent. */
 export function EspaceParentEnfant() {
   const [deverrouille, setDeverrouille] = useState(false);
+  const params = useLocalSearchParams();
   if (!deverrouille) {
     return (
       <Fond parent>
-        <VerificationCode surSucces={() => setDeverrouille(true)} />
+        <VerificationCode
+          message={
+            params.action === 'changer'
+              ? 'Pour revenir au choix parent / enfant, tape le code parent. Seul ton parent le connaît.'
+              : 'Seul ton parent connaît ce code.'
+          }
+          surSucces={() => setDeverrouille(true)}
+        />
         <Bouton titre="Fermer" variante="secondaire" onPress={() => router.back()} />
       </Fond>
     );
@@ -68,6 +76,14 @@ function Reglages() {
       },
     });
 
+  // Venu du bouton « Revenir au choix parent / enfant » de l'enfant : on demande tout de suite la confirmation.
+  const demandeChangement = params.action === 'changer';
+  useEffect(() => {
+    if (demandeChangement) reinitialiser();
+    // Une seule fois, à l'ouverture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <PageVive
       entete={
@@ -77,7 +93,12 @@ function Reglages() {
             nomMarmotte={profil ? nomMarmotteDuProfil(profil) : undefined}
             titre={profil?.prenom ?? 'Espace parent'}
             sousTitre={profil ? `Espace parent · ${profil.age} ans` : 'Espace parent'}
-            droite={<BoutonRond icone="close" libelle="Fermer l'espace parent" onPress={() => router.back()} />}
+            droite={
+              <View style={styles.boutonsHaut}>
+                <BoutonRond icone="swap-horizontal" libelle="Revenir au choix parent / enfant" onPress={reinitialiser} />
+                <BoutonRond icone="close" libelle="Fermer l'espace parent" onPress={() => router.back()} />
+              </View>
+            }
           />
           {onglet === 'resume' ? <EnteteEcran /> : null}
         </>
@@ -303,5 +324,6 @@ function Info({ libelle, valeur }: { libelle: string; valeur: string }) {
 
 const styles = StyleSheet.create({
   info: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  boutonsHaut: { flexDirection: 'row', gap: 10 },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 14 },
 });
