@@ -184,7 +184,7 @@ function Etape({
           <Flotte amplitude={7} duree={1200} style={[styles.guide, x > 0 ? { right: 92 } : { left: 92 }]}>
             <MascotteVue mascotte={activite.mascotte} taille={50} anime={false} decorative />
             <View style={styles.bulleTexte}>
-              <Texte variante="legende" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }} allowFontScaling={false}>
+              <Texte variante="legende" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }} allowFontScaling={false} numberOfLines={1}>
                 À toi !
               </Texte>
             </View>
@@ -263,8 +263,8 @@ const styles = StyleSheet.create({
     maxWidth: 150,
   },
   bulleEtGuide: { width: 88 },
-  guide: { position: 'absolute', top: 6, alignItems: 'center' },
-  bulleTexte: { backgroundColor: Couleurs.temps, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, marginTop: -6 },
+  guide: { position: 'absolute', top: 6, width: 72, alignItems: 'center' },
+  bulleTexte: { backgroundColor: Couleurs.temps, borderRadius: 10, paddingHorizontal: 8, minWidth: 60, alignItems: 'center', paddingVertical: 2, marginTop: -6 },
   fiche: {
     marginTop: 14,
     marginBottom: 6,
