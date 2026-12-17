@@ -110,7 +110,10 @@ export function Trajets({ trajet, prenom, maintenant }: { trajet: PointTrajet[];
         <View style={styles.chiffres}>
           <View style={[styles.chiffre, { backgroundColor: alpha(BLEU, 0.1) }]}>
             <Texte variante="legende" couleur={BLEU} style={{ fontFamily: Polices.bold }}>Horaires</Texte>
-            <Texte variante="corpsFort" numberOfLines={1} adjustsFontSizeToFit>{texteHorloge(r.debut ?? maintenant)} → {texteHorloge(r.fin ?? maintenant)}</Texte>
+            <Texte variante="corpsFort" centre>
+              {texteHorloge(r.debut ?? maintenant)}
+              {'\n'}→ {texteHorloge(r.fin ?? maintenant)}
+            </Texte>
           </View>
           <View style={[styles.chiffre, { backgroundColor: alpha('#E0457B', 0.1) }]}>
             <Texte variante="legende" couleur="#C2325F" style={{ fontFamily: Polices.bold }}>Distance</Texte>
