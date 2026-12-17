@@ -14,23 +14,24 @@ const fichiers = execSync('git ls-files --cached --others --exclude-standard src
   .toString().trim().split('\n')
   .filter((f) => !f.includes('__tests__'));
 
-// Images (mascottes, médailles) : Snack les télécharge depuis GitHub, à la version (commit) déjà envoyée.
-// Elles doivent donc être enregistrées dans git et poussées avant de lancer ce script.
+// Images (mascottes, médailles) : envoyées d'abord au stockage d'images de Snack (comme le fait l'outil
+// officiel snack-sdk), puis référencées par leur adresse. Une adresse GitHub ne marche pas : Snack lit
+// alors l'image comme du code.
 const IMAGE = /\.(png|jpe?g)$/i;
-const commit = execSync('git rev-parse HEAD', { cwd: racine }).toString().trim();
-const dossierDepot = execSync('git rev-parse --show-prefix', { cwd: racine }).toString().trim();
-const pousse = execSync(`git branch -r --contains ${commit}`, { cwd: racine }).toString().trim();
-if (!pousse) throw new Error(`Le commit ${commit} n'est pas encore poussé sur GitHub : les images ne seraient pas trouvées.`);
+async function envoyerImage(f) {
+  const formulaire = new FormData();
+  const octets = readFileSync(new URL(`../${f}`, import.meta.url));
+  formulaire.append('asset', new Blob([octets], { type: 'image/png' }), f.split('/').pop());
+  const r = await fetch('https://exp.host/--/api/v2/snack/uploadAsset', { method: 'POST', body: formulaire });
+  const d = await r.json().catch(() => ({}));
+  if (!d.url) throw new Error(`Snack a refusé l'image ${f} (${r.status})`);
+  return d.url;
+}
 
 const code = { 'App.js': { type: 'CODE', contents: "import 'expo-router/entry';\n" } };
 for (const f of fichiers) {
   if (IMAGE.test(f)) {
-    const modifie = execSync(`git status --porcelain -- "${f}"`, { cwd: racine }).toString().trim();
-    if (modifie) throw new Error(`Image pas encore enregistrée dans git : ${f}`);
-    code[f.replace(/^src\//, '')] = {
-      type: 'ASSET',
-      contents: `https://raw.githubusercontent.com/avaury70-cell/aide-ia-/${commit}/${dossierDepot}${f}`,
-    };
+    code[f.replace(/^src\//, '')] = { type: 'ASSET', contents: await envoyerImage(f) };
     continue;
   }
   if (!/\.(tsx?|jsx?|json)$/.test(f)) continue;

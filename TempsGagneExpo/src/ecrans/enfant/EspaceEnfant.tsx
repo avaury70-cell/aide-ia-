@@ -48,9 +48,9 @@ export function EspaceEnfant() {
             actif={ORDRE.indexOf(onglet)}
             onglets={[
               { icone: 'home', libelle: 'Accueil', onPress: () => setOnglet('accueil') },
-              { icone: 'boat', libelle: 'Île aux jeux', onPress: () => setOnglet('ile') },
+              { icone: 'boat', libelle: 'Jeux', onPress: () => setOnglet('ile') },
               { icone: 'time', libelle: 'Temps', onPress: () => setOnglet('temps') },
-              { icone: 'checkbox', libelle: aFaire > 0 ? `Tâches (${aFaire})` : 'Tâches', onPress: () => setOnglet('taches') },
+              { icone: 'checkbox', libelle: 'Tâches', pastille: aFaire, onPress: () => setOnglet('taches') },
               { icone: 'star', libelle: 'Moi', onPress: () => setOnglet('moi') },
             ]}
           />

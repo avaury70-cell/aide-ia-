@@ -220,7 +220,13 @@ export function LigneReglage({
   );
 }
 
-export type Onglet = { icone: NomIcone; libelle: string; onPress?: () => void };
+export type Onglet = {
+  icone: NomIcone;
+  libelle: string;
+  onPress?: () => void;
+  /** Petit nombre dans une bulle orange (ex. tâches à faire) ; rien si 0. */
+  pastille?: number;
+};
 
 /**
  * Barre d'onglets du bas : flottante, arrondie, l'onglet actif dans une pastille violette (icône pleine + nom),
@@ -240,10 +246,19 @@ export function BarreOnglets({ onglets, actif }: { onglets: Onglet[]; actif: num
               onPress={o.onPress}
               style={({ pressed }) => [styles.onglet, choisi && styles.ongletChoisi, pressed && !choisi && { backgroundColor: Couleurs.violetClair }]}
               accessibilityRole="tab"
-              accessibilityLabel={o.libelle}
+              accessibilityLabel={o.pastille ? `${o.libelle}, ${o.pastille} à faire` : o.libelle}
               accessibilityState={{ selected: choisi }}
             >
-              <Icone nom={icone} taille={22} couleur={choisi ? Couleurs.blanc : Couleurs.texteSecondaire} />
+              <View>
+                <Icone nom={icone} taille={22} couleur={choisi ? Couleurs.blanc : Couleurs.texteSecondaire} />
+                {o.pastille ? (
+                  <View style={styles.bulleOnglet}>
+                    <Texte allowFontScaling={false} couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold, fontSize: 10, lineHeight: 13 }}>
+                      {o.pastille > 9 ? '9+' : o.pastille}
+                    </Texte>
+                  </View>
+                ) : null}
+              </View>
               <Texte
                 numberOfLines={1}
                 allowFontScaling={false}
@@ -262,6 +277,20 @@ export function BarreOnglets({ onglets, actif }: { onglets: Onglet[]; actif: num
 
 const styles = StyleSheet.create({
   plein: { flex: 1 },
+  bulleOnglet: {
+    position: 'absolute',
+    top: -6,
+    right: -10,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: Couleurs.temps,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: Couleurs.blanc,
+  },
   debordHaut: { position: 'absolute', left: 0, right: 0, top: -1000, height: 1000, backgroundColor: Couleurs.violetVif },
   defilement: { flexGrow: 1 },
   entete: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 56, gap: 18 },

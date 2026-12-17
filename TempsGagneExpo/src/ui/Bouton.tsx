@@ -36,9 +36,18 @@ export function Bouton({ titre, onPress, variante = 'principal', desactive, char
         Haptics.selectionAsync().catch(() => {});
         onPress();
       }}
-      style={[{ opacity: inactif && !chargement ? 0.45 : 1 }, style]}
+      style={style}
     >
       {({ pressed }) => {
+        // Bouton inactif : fond gris clair et texte gris foncé, lisible sur tous les fonds (plus de transparence,
+        // qui rendait le texte illisible sur l'en-tête violet).
+        if (inactif && !chargement) {
+          return (
+            <View style={[styles.plein, styles.inactif, { minHeight: hauteur, borderRadius: hauteur / 2 }]}>
+              <Contenu titre={titre} couleur={Couleurs.texteSecondaire} icone={icone} grand={variante === 'orange'} />
+            </View>
+          );
+        }
         if (variante === 'secondaire') {
           return (
             <View
@@ -101,6 +110,7 @@ function Contenu({ titre, couleur, icone, grand }: { titre: string; couleur: str
 }
 
 const styles = StyleSheet.create({
+  inactif: { backgroundColor: Couleurs.carteGrise, borderWidth: 2, borderColor: Couleurs.bordure },
   plein: {
     alignItems: 'center',
     justifyContent: 'center',
