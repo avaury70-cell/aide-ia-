@@ -1,5 +1,5 @@
 import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Statistiques, STATS_VIDES, noterPartie } from '../core/badges';
+import { InfosPartie, Statistiques, STATS_VIDES, noterPartie } from '../core/badges';
 import { Niveau, NIVEAU_INITIAL, apresReponse } from '../core/exercices';
 import { HORAIRES_PAR_DEFAUT, Horaires, estNuit } from '../core/horaires';
 import { EvenementJournal } from '../core/journal';
@@ -135,7 +135,7 @@ export type Progression = {
   /** Après chaque réponse : la difficulté de l'activité s'adapte. */
   repondre(activite: string, exerciceId: string, juste: boolean): void;
   /** Fin d'une partie : ajoute les minutes (sans dépasser le plafond) et renvoie celles vraiment ajoutées. */
-  finirPartie(minutes: number, bonnes: number): number;
+  finirPartie(minutes: number, bonnes: number, infos?: InfosPartie): number;
   ouvrirTemps(): void;
   remettrePause(): void;
   terminerTache(id: string): void;
@@ -394,14 +394,14 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
       });
     },
 
-    finirPartie(minutes, bonnes) {
+    finirPartie(minutes, bonnes, infos) {
       const t = Date.now();
       const r = gagner(bilanDuJour(bilanRef.current, t), minutes, plafond);
       changerBilan(r.bilan);
-      const s = noterPartie(stats, bonnes, cleJour(t));
+      const s = noterPartie(stats, bonnes, cleJour(t), infos);
       setStats(s);
       Stockage.ecrireJeu(CLES_JEU.stats, s);
-      etat.noter('partieTerminee');
+      etat.noter('partieTerminee', r.ajoutees);
       return r.ajoutees;
     },
 
@@ -454,7 +454,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
       const r = gagner(bilanDuJour(bilanRef.current, t), minutes, plafond);
       if (r.ajoutees <= 0) return;
       changerBilan(r.bilan);
-      etat.noter('tempsDonne');
+      etat.noter('tempsDonne', r.ajoutees);
       setMaintenant(t);
     },
 
@@ -463,7 +463,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
       const r = retirer(bilanDuJour(bilanRef.current, t), minutes, t);
       if (r.retirees <= 0) return;
       changerBilan(r.bilan);
-      etat.noter('tempsRetire');
+      etat.noter('tempsRetire', -r.retirees);
       // Session en cours : l'alerte « Plus que 5 minutes » est reprogrammée sur la nouvelle fin.
       if (r.bilan.sessionDebut !== null) programmerAlerteFin(finPrevue(t, r.bilan, protections(reglagesRef.current)), t);
       setMaintenant(t);
@@ -503,11 +503,12 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
       const r = validerTache(tachesEnr.liste, id);
       changerTaches(r.taches);
       if (r.minutes > 0) {
-        changerBilan(gagner(bilanDuJour(bilanRef.current, Date.now()), r.minutes, plafond).bilan);
+        const g = gagner(bilanDuJour(bilanRef.current, Date.now()), r.minutes, plafond);
+        changerBilan(g.bilan);
         const s = { ...stats, tachesValidees: stats.tachesValidees + 1 };
         setStats(s);
         Stockage.ecrireJeu(CLES_JEU.stats, s);
-        etat.noter('tacheValidee');
+        etat.noter('tacheValidee', g.ajoutees);
       }
     },
 

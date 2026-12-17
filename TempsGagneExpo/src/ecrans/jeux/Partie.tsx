@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { niveauExpertDe } from '../../core/badges';
 import { Activite, Exercice, choisirExercices } from '../../core/exercices';
+import { NIVEAUX_EXPERT, BONNES_POUR_REUSSIR, estActiviteExpert, exercicesExpert, niveauOuvert, niveauReussi, niveauxExpert } from '../../core/mathsExpert';
+import { NOM_MEDAILLE, medailleDuNiveau } from '../../core/rangs';
 import { minutesGagnees } from '../../core/reglagesJeux';
 import { texteDuree } from '../../core/texte';
 import { TOUS_LES_EXERCICES } from '../../contenu';
@@ -13,7 +16,10 @@ import { MascotteVue } from '../../ui/Mascottes';
 import { BoutonRond, PageVive } from '../../ui/PageVive';
 import { BarreProgression } from '../../ui/Pastille';
 import { Texte } from '../../ui/Texte';
-import { Couleurs } from '../../ui/theme';
+import { Icone } from '../../ui/Elements';
+import { MedailleVue } from '../../ui/Medaille';
+import { Couleurs, Polices } from '../../ui/theme';
+import { CommentJouer } from './CommentJouer';
 import { VueChoix, VueOrdre, VuePaires } from './Vues';
 
 /** Une partie : 5 exercices d'une activité, puis les minutes gagnées. */
@@ -23,13 +29,21 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
   const tranche = etat.profil?.tranche ?? 'ile';
   const bienveillant = activite.cycle === 1;
   const [tour, setTour] = useState(0);
+  // Maths Expert : l'enfant choisit d'abord son niveau (null : écran des niveaux).
+  const expert = estActiviteExpert(activite.id);
+  const [niveauExpert, setNiveauExpert] = useState<number | null>(null);
+  const meilleurExpert = niveauExpertDe(prog.stats, activite.id);
 
   // Les exercices sont tirés au début de chaque partie (difficulté adaptée, sans répéter les derniers).
   const exercices: Exercice[] = useMemo(
-    () => choisirExercices(TOUS_LES_EXERCICES, activite.id, prog.niveau(activite.id).difficulte, prog.dejaFaits(activite.id)),
+    () =>
+      expert
+        ? exercicesExpert(activite.cycle, niveauExpert ?? 1)
+        : choisirExercices(TOUS_LES_EXERCICES, activite.id, prog.niveau(activite.id).difficulte, prog.dejaFaits(activite.id)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activite.id, tour],
+    [activite.id, tour, niveauExpert],
   );
+  const [medailleGagnee, setMedailleGagnee] = useState(false);
   const [index, setIndex] = useState(0);
   const [bonnes, setBonnes] = useState(0);
   const [minutes, setMinutes] = useState(0);
@@ -54,7 +68,25 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
     const reglage = prog.reglageJeu(activite.id, activite.cycle);
     const mn = minutesGagnees(reglage.minutes, nb, exercices.length, bienveillant, prog.reglages.seuil);
     setMinutes(mn);
-    setAjoutees(prog.finirPartie(mn, nb));
+    const reussi = expert && niveauExpert !== null && niveauReussi(nb, activite.cycle);
+    setMedailleGagnee(reussi);
+    setAjoutees(
+      prog.finirPartie(mn, nb, {
+        matiere: activite.matiere,
+        activite: activite.id,
+        niveauExpertReussi: reussi && niveauExpert !== null ? niveauExpert : 0,
+      }),
+    );
+  };
+
+  const commencerNiveau = (n: number) => {
+    setNiveauExpert(n);
+    setTour((t) => t + 1);
+    setIndex(0);
+    setBonnes(0);
+    setMinutes(0);
+    setAjoutees(null);
+    setMedailleGagnee(false);
   };
 
   const rejouer = () => {
@@ -63,7 +95,15 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
     setBonnes(0);
     setMinutes(0);
     setAjoutees(null);
+    setMedailleGagnee(false);
   };
+
+  const choixNiveau = expert && niveauExpert === null;
+  const objectif = expert
+    ? activite.cycle === 1
+      ? 'Finis les 5 questions pour gagner la médaille.'
+      : `Réussis ${BONNES_POUR_REUSSIR} questions sur 5 pour gagner la médaille et ouvrir le niveau suivant.`
+    : `${exercices.length} questions : plus tu as de bonnes réponses, plus tu gagnes de temps.`;
 
   return (
     <PageVive
@@ -75,7 +115,7 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
             <Texte variante="sousTitre" couleur={Couleurs.blanc} accessibilityRole="header">
               {activite.emoji} {activite.titre}
             </Texte>
-            {!fini ? (
+            {!fini && !choixNiveau ? (
               <BarreProgression
                 valeur={index / Math.max(1, exercices.length)}
                 couleur={Couleurs.orange}
@@ -87,11 +127,16 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
         </View>
       }
     >
-      {!fini && exercice ? (
+      {choixNiveau ? (
+        <ChoixNiveauExpert cycle={activite.cycle} meilleur={meilleurExpert} surChoisir={commencerNiveau} />
+      ) : null}
+
+      {!fini && !choixNiveau && exercice ? (
         <>
           <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-            Question {index + 1} sur {exercices.length}
+            {expert && niveauExpert !== null ? `Niveau ${niveauExpert} · ` : ''}Question {index + 1} sur {exercices.length}
           </Texte>
+          <CommentJouer exercice={exercice} bienveillant={bienveillant} objectif={objectif} />
           <Texte variante="titre">{exercice.consigne}</Texte>
           {exercice.type === 'paires' ? (
             <VuePaires key={`${tour}-${exercice.id}`} exercice={exercice} bienveillant={bienveillant} surFin={surFinExercice} />
@@ -103,7 +148,7 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
         </>
       ) : null}
 
-      {fini ? (
+      {fini && !choixNiveau ? (
         <View style={styles.bravo}>
           <View style={{ alignItems: 'center' }}>
             <MascotteVue mascotte="marmotte" pose="bravo" nomMarmotte={etat.profil ? nomMarmotteDuProfil(etat.profil) : undefined} taille={150} />
@@ -114,6 +159,25 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
           <Texte centre couleur={Couleurs.texteSecondaire}>
             {bonnes} bonne{bonnes > 1 ? 's' : ''} réponse{bonnes > 1 ? 's' : ''} sur {exercices.length}
           </Texte>
+          {expert && niveauExpert !== null ? (
+            medailleGagnee ? (
+              <View style={styles.medaille}>
+                <MedailleVue medaille={medailleDuNiveau(niveauExpert)} taille={96} />
+                <Texte variante="sousTitre" centre>
+                  Niveau {niveauExpert} réussi : tu gagnes la {NOM_MEDAILLE[medailleDuNiveau(niveauExpert)]} !
+                </Texte>
+                {niveauExpert < NIVEAUX_EXPERT ? (
+                  <Texte centre couleur={Couleurs.texteSecondaire}>Le niveau {niveauExpert + 1} est débloqué 🔓</Texte>
+                ) : (
+                  <Texte centre couleur={Couleurs.texteSecondaire}>Tu as fini tous les niveaux : tu es une vraie légende des maths !</Texte>
+                )}
+              </View>
+            ) : (
+              <Texte centre variante="corpsFort">
+                Encore un effort : il faut {BONNES_POUR_REUSSIR} bonnes réponses sur 5 pour la médaille. Tu peux y arriver !
+              </Texte>
+            )
+          ) : null}
           <View style={styles.gain} accessible accessibilityLabel={`Tu as gagné ${texteDuree(ajoutees ?? 0)}`}>
             <Texte variante="grandChiffre" couleur={Couleurs.blanc} centre>
               + {texteDuree(ajoutees ?? 0)}
@@ -127,7 +191,11 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
           {ajoutees === 0 && minutes > 0 ? (
             <Texte centre variante="corpsFort">Tu as déjà gagné tout ton temps pour aujourd'hui. Reviens demain !</Texte>
           ) : null}
-          <Bouton titre="Rejouer" variante="orange" onPress={rejouer} />
+          {expert && medailleGagnee && niveauExpert !== null && niveauExpert < NIVEAUX_EXPERT ? (
+            <Bouton titre={`Niveau ${niveauExpert + 1}`} variante="orange" onPress={() => commencerNiveau(niveauExpert + 1)} />
+          ) : null}
+          <Bouton titre={expert ? 'Rejouer ce niveau' : 'Rejouer'} variante={expert && medailleGagnee ? 'secondaire' : 'orange'} onPress={rejouer} />
+          {expert ? <Bouton titre="Choisir un niveau" variante="secondaire" onPress={() => { setNiveauExpert(null); setAjoutees(null); setIndex(0); setBonnes(0); }} /> : null}
           <Bouton titre="Retour aux jeux" variante="secondaire" onPress={surFermer} />
         </View>
       ) : null}
@@ -135,7 +203,56 @@ export function Partie({ activite, surFermer }: { activite: Activite; surFermer:
   );
 }
 
+/** Maths Expert : les 5 niveaux, chacun avec sa médaille ; un niveau s'ouvre quand le précédent est réussi. */
+function ChoixNiveauExpert({ cycle, meilleur, surChoisir }: { cycle: number; meilleur: number; surChoisir: (n: number) => void }) {
+  const ouvert = niveauOuvert(meilleur);
+  return (
+    <View style={{ gap: 12 }}>
+      <Texte variante="titre" accessibilityRole="header">Choisis ton niveau</Texte>
+      <Texte couleur={Couleurs.texteSecondaire}>
+        {cycle === 1
+          ? 'Chaque niveau terminé te donne une médaille et ouvre le suivant.'
+          : `Réussis ${BONNES_POUR_REUSSIR} questions sur 5 pour gagner la médaille et ouvrir le niveau suivant. Les calculs changent à chaque partie !`}
+      </Texte>
+      {niveauxExpert(cycle).map((n) => {
+        const gagne = n.niveau <= meilleur;
+        const verrouille = n.niveau > ouvert;
+        return (
+          <Pressable
+            key={n.niveau}
+            onPress={() => surChoisir(n.niveau)}
+            disabled={verrouille}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: verrouille }}
+            accessibilityLabel={`Niveau ${n.niveau} : ${n.titre}. ${n.texte}. ${gagne ? 'Médaille gagnée' : verrouille ? 'Verrouillé' : 'À jouer'}`}
+            style={({ pressed }) => [styles.niveau, gagne ? styles.niveauGagne : null, { opacity: verrouille ? 0.55 : pressed ? 0.8 : 1 }]}
+          >
+            <MedailleVue medaille={medailleDuNiveau(n.niveau)} taille={52} gagnee={gagne} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Texte variante="corpsFort">Niveau {n.niveau} · {n.titre}</Texte>
+              <Texte variante="legende" couleur={Couleurs.texteSecondaire}>{n.texte}</Texte>
+            </View>
+            {verrouille ? (
+              <Icone nom="lock-closed" taille={22} couleur={Couleurs.texteSecondaire} />
+            ) : gagne ? (
+              <Icone nom="checkmark-circle" taille={26} couleur={Couleurs.succes} />
+            ) : (
+              <View style={styles.jouer}>
+                <Texte variante="legende" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }}>Jouer</Texte>
+              </View>
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  medaille: { alignItems: 'center', gap: 6, backgroundColor: Couleurs.soleil, borderRadius: 28, padding: 16 },
+  niveau: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Couleurs.carteGrise, borderRadius: 22, padding: 12, minHeight: 72 },
+  niveauGagne: { backgroundColor: Couleurs.soleil },
+  jouer: { backgroundColor: Couleurs.temps, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
   entete: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   bravo: { alignItems: 'stretch', gap: 14 },
   gain: { backgroundColor: Couleurs.orange, borderRadius: 28, paddingVertical: 10, alignSelf: 'center', paddingHorizontal: 28 },

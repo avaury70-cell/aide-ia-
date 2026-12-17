@@ -23,7 +23,17 @@ export type GenreEvenement =
   | 'telephoneRelie'
   | 'pauseObligatoire';
 
-export type EvenementJournal = { genre: GenreEvenement; date: number };
+export type EvenementJournal = {
+  genre: GenreEvenement;
+  date: number;
+  /** Temps ajouté (positif) ou retiré (négatif), en minutes, s'il y en a. */
+  minutes?: number;
+};
+
+/** Événements qui changent le temps de l'enfant (historique « + 15 min / − 10 min »). */
+export function mouvementsDeTemps(journal: EvenementJournal[]): EvenementJournal[] {
+  return journal.filter((e) => typeof e.minutes === 'number' && e.minutes !== 0);
+}
 
 export const TAILLE_MAX_JOURNAL = 200;
 

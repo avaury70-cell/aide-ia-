@@ -8,6 +8,7 @@ import { distanceMetres, doitEnregistrer, estPerimee, texteIlYA } from '../posit
 import { minutesGagnees, decalerMinutesJeu, minutesParDefaut, reglageDuJeu } from '../reglagesJeux';
 import { ajouterTache, changerMinutesTache, refuserTache, supprimerTache, tachesParDefaut, terminerTache, validerTache } from '../taches';
 import { TRANCHES, INFO_TRANCHE } from '../trancheAge';
+import { estActiviteExpert } from '../mathsExpert';
 import { TOUS_LES_EXERCICES, activitesDuCycle, exercicesDuCycle } from '../../contenu';
 
 const MIDI = new Date(2026, 11, 15, 12, 0).getTime();
@@ -111,7 +112,7 @@ describe('contenu pédagogique', () => {
     for (const t of TRANCHES) {
       const cycle = INFO_TRANCHE[t].cycle;
       expect({ t, n: exercicesDuCycle(cycle).length >= 30 }).toEqual({ t, n: true });
-      for (const a of activitesDuCycle(cycle)) {
+      for (const a of activitesDuCycle(cycle).filter((x) => !estActiviteExpert(x.id))) {
         const n = TOUS_LES_EXERCICES.filter((e) => e.activite === a.id).length;
         expect({ a: a.id, assez: n >= 5 }).toEqual({ a: a.id, assez: true });
       }

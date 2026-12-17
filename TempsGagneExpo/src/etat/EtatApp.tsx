@@ -33,7 +33,8 @@ type EtatApp = {
   enregistrerSelection(s: ResumeSelection): void;
   activerPause(active: boolean): void;
   /** Ajoute un événement au journal du parent. */
-  noter(genre: GenreEvenement): void;
+  /** Note un événement ; `minutes` : temps ajouté (+) ou retiré (−), pour l'historique du temps. */
+  noter(genre: GenreEvenement, minutes?: number): void;
   terminerConfiguration(): void;
 };
 
@@ -77,9 +78,9 @@ export function FournisseurEtat({ children }: { children: ReactNode }) {
     })();
   }, [screenTimeDisponible]);
 
-  const noter = useCallback((genre: GenreEvenement) => {
+  const noter = useCallback((genre: GenreEvenement, minutes?: number) => {
     setJournal((j) => {
-      const nouveau = ajouterEvenement(j, { genre, date: Date.now() });
+      const nouveau = ajouterEvenement(j, minutes === undefined ? { genre, date: Date.now() } : { genre, date: Date.now(), minutes });
       Stockage.ecrireJournal(nouveau);
       return nouveau;
     });

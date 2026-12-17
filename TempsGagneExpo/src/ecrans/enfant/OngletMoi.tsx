@@ -1,5 +1,10 @@
 import { StyleSheet, View } from 'react-native';
-import { badges, lumiere } from '../../core/badges';
+import { badges, lumiere, niveauExpertDe } from '../../core/badges';
+import { NIVEAUX_EXPERT } from '../../core/mathsExpert';
+import { RANGS, medailleDuNiveau, rangDe } from '../../core/rangs';
+import { activitesDuCycle } from '../../contenu';
+import { MedailleVue } from '../../ui/Medaille';
+import { BarreProgression } from '../../ui/Pastille';
 import { nomMarmotteDuProfil } from '../../core/profil';
 import { INFO_TRANCHE } from '../../core/trancheAge';
 import { useEtat } from '../../etat/EtatApp';
@@ -51,6 +56,8 @@ export function OngletMoi() {
         <Bouton titre="Revenir au choix parent / enfant" variante="secondaire" onPress={() => router.push('/espace-parent?action=changer')} />
       </CarteGrise>
 
+      <MesMedailles />
+
       <TitreSection titre="Mes badges" compteur={`${obtenus} / ${liste.length}`} />
       <View style={styles.grille}>
         {liste.map((b) => (
@@ -78,6 +85,65 @@ export function OngletMoi() {
   );
 }
 
+/** Rangs par matière (Apprenti → Légende) et médailles de Maths Expert. */
+function MesMedailles() {
+  const etat = useEtat();
+  const prog = useProgression();
+  const cycle = INFO_TRANCHE[etat.profil?.tranche ?? 'ile'].cycle;
+  const activites = activitesDuCycle(cycle);
+  const matieres = activites.map((a) => a.matiere).filter((m, i, l) => l.indexOf(m) === i);
+  const parMatiere = prog.stats.parMatiere ?? {};
+  const idExpert = `c${cycle}-expert`;
+  const meilleurExpert = niveauExpertDe(prog.stats, idExpert);
+  const niveaux = [1, 2, 3, 4, 5].slice(0, NIVEAUX_EXPERT);
+  return (
+    <>
+      <TitreSection titre="Mes médailles" />
+      <CarteGrise>
+        <Texte variante="corpsFort">🏆 Maths Expert</Texte>
+        <View style={styles.rangeeMedailles}>
+          {niveaux.map((n) => (
+            <View key={n} style={{ alignItems: 'center', gap: 2 }}>
+              <MedailleVue medaille={medailleDuNiveau(n)} taille={44} gagnee={n <= meilleurExpert} />
+              <Texte variante="legende" couleur={Couleurs.texteSecondaire}>Niv. {n}</Texte>
+            </View>
+          ))}
+        </View>
+        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+          {meilleurExpert >= NIVEAUX_EXPERT
+            ? 'Toutes les médailles ! Tu es une légende des maths.'
+            : `Réussis le niveau ${meilleurExpert + 1} dans l'île aux jeux pour gagner la suivante.`}
+        </Texte>
+      </CarteGrise>
+      {matieres.map((m) => {
+        const bonnes = parMatiere[m] ?? 0;
+        const r = rangDe(bonnes);
+        return (
+          <CarteGrise key={m}>
+            <View
+              style={styles.ligne}
+              accessible
+              accessibilityLabel={`${m} : ${r.rang ? r.rang.nom : 'pas encore de rang'}. ${bonnes} bonnes réponses.${r.prochain ? ` Encore ${r.restant} pour devenir ${r.prochain.nom}.` : ''}`}
+            >
+              <MedailleVue medaille={(r.rang ?? RANGS[0]).medaille} taille={52} gagnee={!!r.rang} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Texte variante="corpsFort">{m}</Texte>
+                <Texte variante="legende" couleur={Couleurs.violet} style={{ fontWeight: '800' }}>
+                  {r.rang ? `${r.rang.nom} · rang ${r.rang.niveau} sur ${RANGS.length}` : 'Pas encore de rang'}
+                </Texte>
+                <BarreProgression valeur={r.part} couleur={Couleurs.orange} />
+                <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+                  {r.prochain ? `Encore ${r.restant} bonne${r.restant > 1 ? 's' : ''} réponse${r.restant > 1 ? 's' : ''} pour devenir ${r.prochain.nom} !` : 'Rang maximum : Légende !'}
+                </Texte>
+              </View>
+            </View>
+          </CarteGrise>
+        );
+      })}
+    </>
+  );
+}
+
 function Ligne({ libelle, valeur }: { libelle: string; valeur: number }) {
   return (
     <View style={styles.info} accessible accessibilityLabel={`${libelle} : ${valeur}`}>
@@ -90,6 +156,7 @@ function Ligne({ libelle, valeur }: { libelle: string; valeur: number }) {
 const styles = StyleSheet.create({
   centre: { alignItems: 'center', gap: 6 },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rangeeMedailles: { flexDirection: 'row', justifyContent: 'space-between' },
   grille: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   badge: { flexBasis: '46%', flexGrow: 1, borderRadius: 24, padding: 14, alignItems: 'center', gap: 4, borderWidth: 1, borderColor: alpha(Couleurs.encre, 0.05) },
   info: { flexDirection: 'row', justifyContent: 'space-between' },

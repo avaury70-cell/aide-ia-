@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { texteDuree } from '../../core/texte';
 import { Bouton } from '../../ui/Bouton';
+import { RoueDuree } from '../../ui/RoueDuree';
 import { Texte } from '../../ui/Texte';
 import { Couleurs, Polices } from '../../ui/theme';
 
@@ -94,4 +97,60 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Couleurs.bordure,
   },
+});
+
+/**
+ * Une durée réglée à la minute près : on touche « Modifier », on fait tourner la roue (heures, minutes),
+ * puis « Valider ». Rien ne change tant que le parent n'a pas validé.
+ */
+export function ChoixDuree({
+  valeur,
+  onValider,
+  min,
+  max,
+  libelle,
+}: {
+  valeur: number;
+  onValider: (minutes: number) => void;
+  min: number;
+  max: number;
+  libelle: string;
+}) {
+  const [ouvert, setOuvert] = useState(false);
+  const [brouillon, setBrouillon] = useState(valeur);
+  if (!ouvert) {
+    return (
+      <View style={stylesChoix.ligne}>
+        <Texte variante="titre" accessibilityLabel={`${libelle} : ${texteDuree(valeur)}`}>
+          {texteDuree(valeur)}
+        </Texte>
+        <Bouton
+          titre="Modifier"
+          variante="secondaire"
+          style={{ flex: 0, paddingHorizontal: 22 }}
+          onPress={() => {
+            setBrouillon(valeur);
+            setOuvert(true);
+          }}
+        />
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: 10 }}>
+      <RoueDuree minutes={brouillon} onChange={setBrouillon} min={min} max={max} libelle={libelle} />
+      <Bouton
+        titre={`Valider : ${texteDuree(brouillon)}`}
+        onPress={() => {
+          onValider(brouillon);
+          setOuvert(false);
+        }}
+      />
+      <Bouton titre="Annuler" variante="secondaire" onPress={() => setOuvert(false)} />
+    </View>
+  );
+}
+
+const stylesChoix = StyleSheet.create({
+  ligne: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
 });

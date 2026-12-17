@@ -22,6 +22,11 @@ const fichiers = execSync('git ls-files --cached --others --exclude-standard src
 const files = { 'App.js': { type: 'CODE', contents: "import 'expo-router/entry';\n" } };
 for (const f of fichiers) {
   const chemin = f.replace(/^src\//, '');
+  if (/\.(png|jpe?g)$/i.test(f)) {
+    files[chemin] = { type: 'ASSET', contents: `https://raw.githubusercontent.com/${DEPOT}/${commit}/${DOSSIER}/${f}` };
+    continue;
+  }
+  if (!/\.(tsx?|jsx?|json)$/.test(f)) continue;
   if (f === 'src/screentime/index.ts') {
     // Screen Time n'existe pas dans Expo Go : Snack reçoit une copie sans la bibliothèque native
     // (mode démo), rangée dans snack/ et à pousser sur GitHub avec le reste.

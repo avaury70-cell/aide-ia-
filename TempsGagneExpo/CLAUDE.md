@@ -34,7 +34,7 @@ L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC)
 - les types qui listent des textes (`'parent' | 'enfant'`) sont permis ;
 - pas de `react-native-reanimated` (animations avec `Animated` de React Native) ;
 - pas de `react-native-svg` : dans Snack sur iPhone, son paquet embarque une copie de React Native et plante
-  (« PlatformConstants could not be found ») ; les mascottes sont dessinées avec des `View` ;
+  (« PlatformConstants could not be found ») ; les mascottes sont des images PNG (`Image` de React Native) ;
 - pas de `Alert.alert` (rien ne s'affiche dans l'aperçu web) : utiliser `useConfirmation` (`src/ui/Confirmation.tsx`) ;
 - chaque module importé doit être déclaré dans `package.json` (sinon Snack ne le trouve pas sur iPhone) ;
 - `npm run verifier:snack` contrôle tout ça (CI), y compris le passage dans le transformateur de Snack ;
@@ -53,8 +53,11 @@ Les protections passent donc avant le temps gagné, et le temps gagné ne les co
 - **pause obligatoire** (active par défaut : 10 min après 30 min d'écran d'affilée ; arrêter puis rouvrir ne remet pas le compteur à zéro tant que la pause n'a pas été faite) ;
 - **mode nuit** (actif par défaut) et **heures d'école** (désactivées par défaut, jours au choix) : apps et jeux en pause ;
 - **blocage immédiat** par le parent (1 h ou jusqu'au lever), « Arrêter le temps maintenant », et la **roue du temps**
-  (`RoueTemps`, sur les deux iPhones) : + donne 15 min (sans dépasser le maximum du jour : pour donner plus, le parent
-  augmente le maximum), − en retire 15 (jamais sous le temps déjà utilisé) ;
+  (`RoueTemps`, sur les deux iPhones, refaite le 17/12/2026) : « Donner » ou « Retirer », durée choisie **minute par minute**
+  sur des roues heures / minutes (`src/ui/RoueDuree.tsx`), puis bouton **« Valider : donner X »** pour confirmer (rien ne
+  change avant). Jamais au-delà du maximum du jour (pour donner plus, le parent augmente le maximum), jamais sous le temps
+  déjà utilisé. Section « Historique du temps » : chaque + / − avec sa cause (`mouvementsDeTemps`, champ `minutes` du journal) ;
+- maximums par jour réglés eux aussi minute par minute (`ChoixDuree` : « Modifier », roue, « Valider ») ;
 - **alerte « Plus que 5 minutes »** : notification locale programmée sur l'iPhone de l'enfant (`src/etat/alertes.ts`) ;
 - espace parent : premier onglet « Écran » (temps du jour, état, gestes du parent, graphique des 7 derniers jours,
   résumé des protections) ; Réglages commencent par « Temps d'écran » et « Pause obligatoire ».
@@ -73,11 +76,13 @@ Les protections passent donc avant le temps gagné, et le temps gagné ne les co
 | Identifiants | `fr.tempsgagne.app`, `group.fr.tempsgagne.shared` ; Team ID Apple à remplir dans `app.json` (`A_REMPLIR`) |
 | Temps par défaut par âge | C'est le **plafond** de minutes gagnables par jour (30 / 60 / 90 / 120 min) |
 | Nom de la marmotte | Le nom choisi par l'enfant remplace partout le nom par défaut (y compris « Compte avec Momo ») ; balises `{marmotte}`, `{de marmotte}`, `{que marmotte}` (`src/core/gabarit.ts`) |
-| Mascottes | Dessins provisoires en formes React Native (`src/ui/Mascottes.tsx`) en attendant ceux de `design/` (à importer en images PNG) |
+| Mascottes (17/12/2026) | Images 3D **Fluent Emoji** de Microsoft (licence MIT, `src/images/LICENCE-fluent-emoji.txt`), PNG locales dans `src/images/mascottes/` (les dessins en formes étaient jugés « trop IA ») : la marmotte devient un castor, Pixel un robot, Lumi une coccinelle (halo doré selon sa lumière), Tic le hérisson, Lenti le paresseux ; accessoires selon la pose (chrono, fête, dodo). `npm run snack` envoie les images à Snack par leur adresse GitHub au commit poussé (il faut donc pousser avant). |
+| Récompenses (17/12/2026) | **Rangs par matière** (`src/core/rangs.ts`) : Apprenti (bronze, 5 bonnes réponses), Explorateur (argent, 20), Champion (or, 50), Super-As (coupe, 100), Légende (diamant, 200) ; compteurs `parMatiere` dans les statistiques. **Maths Expert** (`src/core/mathsExpert.ts`, activité `c{cycle}-expert`) : 5 niveaux par âge, calculs tirés au hasard à chaque partie (programme du cycle, à relire par un enseignant), 4 bonnes sur 5 pour gagner la médaille du niveau et ouvrir le suivant (3–5 ans : finir suffit). Onglet Moi › « Mes médailles ». |
+| Explications des jeux (17/12/2026) | Carte « Comment jouer » toujours visible au-dessus de chaque question (`src/ecrans/jeux/CommentJouer.tsx`) ; l'explication après la réponse reste jusqu'à « Suivant ». |
 | Code parent | Salé + étiré (SHA-256 × 2000, en TypeScript pur), stocké dans `expo-secure-store` ; blocage progressif après 5 erreurs |
 | Persistance | `AsyncStorage` (configuration, journal, sélection) |
 | Liaison parent ↔ enfant (17/12/2026) | **Supabase** (choisi par le porteur du projet), appelé avec un simple `fetch` (pas de SDK) : `src/etat/synchro/`. Chaque iPhone a un compte **anonyme** (aucun e-mail). Base : `supabase/installation.sql` (tables fermées, tout passe par des fonctions qui vérifient qui appelle ; testé sur PostgreSQL 16). Liaison par **code à 6 chiffres** (15 min, usage unique, 10 essais faux par heure au plus) ; un 2e parent rejoint avec un code « parent ». L'iPhone de l'enfant envoie son état toutes les 15 s (app ouverte) et reçoit les réglages (numéro de version : le parent gagne en cas de conflit) et les commandes (donner, retirer, arrêter, tâches), faites une seule fois. Adresse et clé publique dans `src/etat/synchro/config.ts` (vides = liaison pas configurée, l'app marche quand même). Guide : `supabase/LISEZMOI.md`. |
-| Navigation | Espace enfant à 5 onglets en bas (Accueil, Île aux jeux, Temps avec le cercle, Tâches, Moi) ; espace parent sur l'iPhone de l'enfant à 4 onglets (Écran, Tâches, Position, Réglages) ; iPhone du parent à 3 onglets (Enfants, Ajouter, Plus), chaque enfant ouvre la même fiche à 4 onglets, à distance (`/enfant?id=…`, `PanneauParent` + `FournisseurProgressionDistante`) ; onglets faits main (`BarreOnglets`), pas de navigation à onglets d'Expo Router |
+| Navigation | Espace enfant à 5 onglets en bas (Accueil, Île aux jeux, Temps avec le cercle, Tâches, Moi) ; espace parent sur l'iPhone de l'enfant à 4 onglets (Écran, Tâches, Position, Réglages) ; iPhone du parent à 3 onglets (Enfants, Ajouter, Plus), chaque enfant ouvre la même fiche à 4 onglets, à distance (`/enfant?id=…`, `PanneauParent` + `FournisseurProgressionDistante`) ; onglets faits main (`BarreOnglets` : barre blanche flottante aux coins arrondis, onglet actif en pilule violette avec icône pleine, les autres en icône contour grise ; refaite le 17/12/2026), pas de navigation à onglets d'Expo Router |
 | Contenu | `src/contenu/cycle1.ts`…`cycle4.ts` : même forme que les JSON prévus, mais en TypeScript pour que Snack les charge sans réglage |
 | Minutes | `src/core/minutes.ts` : gagnées jusqu'au plafond (réglable par le parent, 15 min à 4 h), utilisées par sessions (les apps s'ouvrent), remise à zéro chaque jour. En mode démo, la fin de session n'est contrôlée que si l'app est ouverte ; le vrai blocage à la fin du temps (DeviceActivity) est à faire avec le development build |
 | Réglages des jeux (15/12/2026) | `src/core/reglagesJeux.ts` : pour chaque jeu, le parent choisit actif / caché et les minutes d'une partie réussie (par défaut 5 / 10 / 10 / 15 min selon le cycle, de 1 min à 1 h). Difficulté automatique ou imposée (facile, moyen, difficile). Récompense au prorata des bonnes réponses, ou « tout ou rien » avec un seuil (3, 4 ou 5 sur 5). Les 3–5 ans gagnent toujours tout. Le champ `minutes` de chaque exercice ne sert plus à la récompense. |
@@ -143,11 +148,11 @@ Source : pages JSON de developer.apple.com (`/tutorials/data/documentation/...js
 
 ## La bande
 
-- La marmotte : guide du chemin du jour (poses chrono, bravo, dodo). L'enfant la baptise (12 lettres max,
+- La marmotte (dessinée en castor depuis le 17/12/2026) : guide du chemin du jour (poses chrono, bravo, dodo). L'enfant la baptise (12 lettres max,
   4 idées par âge, nom validé par le parent, filtre des mots inappropriés ; les 3–5 ans choisissent sans clavier).
 - Pixel, le robot-sablier : défis et quiz.
 - Tic, le hérisson : tâches de la maison.
-- Lumi, la luciole : profil et badges ; sa lumière grandit avec la progression.
+- Lumi, la coccinelle (image 3D) : profil, badges et médailles ; sa lumière grandit avec la progression.
 - Lenti, le paresseux : pause et mode nuit.
 
 Animations : respiration au repos, saut au « bravo » (désactivées si « Réduire les animations »).
@@ -182,6 +187,10 @@ Jeu des ombres : l'emoji est affiché en silhouette (texte transparent + ombre) 
   `#F3F1FA` sans ombre (`CarteGrise`, `LigneReglage`), des cartes de défis colorées (violet, bleu `#2A68CF`,
   vert `#0F7A53`) avec un bouton orange `#E8650F` « + 15 min » (texte blanc très gras 20 pt = grand texte AA),
   et une barre d'onglets en bas côté parent (`BarreOnglets`).
+  Lisibilité (17/12/2026) : le fond derrière l'en-tête est violet sur toute sa hauteur (plus de calque blanc derrière les
+  textes blancs, qui les rendait illisibles) ; seule la feuille est blanche.
+- Inspiration Kidslox (17/12/2026, captures montrées par le porteur du projet) : roue de durée, historique + / − du temps.
+  Idées seulement : ni logo, ni écrans, ni images repris.
 - Écrans de configuration : fond lavande et cartes plates blanches (`Pate`) : rayon 20–28, ombre douce `#3B2C86` à 8 %.
 - Boutons en pilule (`Bouton`) : principal violet, secondaire blanc bordé, blanc plein (sur l'en-tête), orange (récompense) ; ≥ 60 pt chez les 3–8 ans.
 - Pastilles (`src/ui/Pastille.tsx`) : `PastilleTemps` (orange, « 25 min / 1 h »), `EtiquetteMinutes` (« + 15 min »),

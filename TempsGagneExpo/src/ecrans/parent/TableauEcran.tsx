@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { texteHeure } from '../../core/horaires';
+import { mouvementsDeTemps } from '../../core/journal';
+import { useEtat } from '../../etat/EtatApp';
 import { LIBELLE_BLOCAGE, prochaineHeure, septDerniersJours, texteHorloge } from '../../core/protection';
 import { resteMinutes, sessionEnCours, utiliseMs } from '../../core/minutes';
 import { estEnLigne, texteVu } from '../../core/synchro';
@@ -8,31 +10,48 @@ import { texteDuree } from '../../core/texte';
 import { useProgression } from '../../etat/Progression';
 import { AnneauTemps } from '../../ui/AnneauTemps';
 import { Bouton } from '../../ui/Bouton';
+import { RoueDuree } from '../../ui/RoueDuree';
 import { Icone } from '../../ui/Elements';
 import { BarreTemps, CarteVive, LigneReglage, TitreSection } from '../../ui/PageVive';
 import { CarteGrise } from '../../ui/Pate';
 import { Texte } from '../../ui/Texte';
 import { Couleurs, alpha } from '../../ui/theme';
 
-/** Pas de la roue du temps (minutes données ou retirées d'un appui). */
-const PAS_ROUE = 15;
-
 /**
- * La roue du temps : ce qu'il reste à l'enfant aujourd'hui, avec − et + pour retirer ou donner 15 min.
+ * La roue du temps : l'anneau de ce qu'il reste aujourd'hui, puis « Donner » ou « Retirer »,
+ * une durée choisie minute par minute sur la roue, et un bouton Valider pour confirmer.
  * La même sur l'iPhone de l'enfant (espace parent) et sur celui du parent.
  */
 export function RoueTemps() {
   const prog = useProgression();
+  const [sens, setSens] = useState<'donner' | 'retirer'>('donner');
+  const [duree, setDuree] = useState(15);
+  const [fait, setFait] = useState<string | null>(null);
   const reste = resteMinutes(prog.bilan, prog.maintenant);
   const utilise = Math.ceil(utiliseMs(prog.bilan, prog.maintenant) / 60000);
-  const peutRetirer = prog.bilan.gagnees > utilise;
-  const peutDonner = !prog.blocage && prog.bilan.gagnees < prog.plafond;
-  const prenom = prog.enfant?.prenom ?? 'Ton enfant';
+  const maxDonner = prog.blocage ? 0 : Math.max(0, prog.plafond - prog.bilan.gagnees);
+  const maxRetirer = Math.max(0, prog.bilan.gagnees - utilise);
+  const max = sens === 'donner' ? maxDonner : maxRetirer;
+  const choisie = Math.min(duree, max);
+  const prenom = prog.enfant?.prenom ?? 'ton enfant';
+
+  useEffect(() => {
+    if (!fait) return;
+    const id = setTimeout(() => setFait(null), 5000);
+    return () => clearTimeout(id);
+  }, [fait]);
+
+  const valider = () => {
+    if (choisie <= 0) return;
+    if (sens === 'donner') prog.donnerTemps(choisie);
+    else prog.retirerTemps(choisie);
+    setFait(sens === 'donner' ? `✓ ${texteDuree(choisie)} donnée${choisie > 1 ? 's' : ''} à ${prenom}` : `✓ ${texteDuree(choisie)} retirée${choisie > 1 ? 's' : ''} à ${prenom}`);
+  };
+
   return (
-    <View style={styles.roue}>
-      <BoutonRoue icone="remove" libelle={`Retirer ${PAS_ROUE} minutes à ${prenom}`} actif={peutRetirer} onPress={() => prog.retirerTemps(PAS_ROUE)} />
-      <View accessible accessibilityLabel={`Il reste ${texteDuree(reste)} à ${prenom}, sur un maximum de ${texteDuree(prog.plafond)} aujourd'hui`}>
-        <AnneauTemps part={prog.plafond > 0 ? reste / prog.plafond : 0} taille={130} fond={alpha(Couleurs.blanc, 0.22)}>
+    <View style={{ gap: 14 }}>
+      <View style={{ alignItems: 'center' }} accessible accessibilityLabel={`Il reste ${texteDuree(reste)} à ${prenom}, sur un maximum de ${texteDuree(prog.plafond)} aujourd'hui`}>
+        <AnneauTemps part={prog.plafond > 0 ? reste / prog.plafond : 0} taille={150} fond={alpha(Couleurs.blanc, 0.22)}>
           <Texte variante="titre" centre couleur={Couleurs.blanc} allowFontScaling={false}>
             {texteDuree(reste)}
           </Texte>
@@ -41,25 +60,56 @@ export function RoueTemps() {
           </Texte>
         </AnneauTemps>
       </View>
-      <BoutonRoue icone="add" libelle={`Donner ${PAS_ROUE} minutes à ${prenom}`} actif={peutDonner} onPress={() => prog.donnerTemps(PAS_ROUE)} />
-    </View>
-  );
-}
 
-function BoutonRoue({ icone, libelle, actif, onPress }: { icone: string; libelle: string; actif: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={actif ? onPress : undefined}
-      accessibilityRole="button"
-      accessibilityLabel={libelle}
-      accessibilityState={{ disabled: !actif }}
-      style={({ pressed }) => [styles.boutonRoue, { opacity: actif ? (pressed ? 0.7 : 1) : 0.35 }]}
-    >
-      <Icone nom={icone} taille={26} couleur={Couleurs.violet} />
-      <Texte variante="legende" couleur={Couleurs.violet} allowFontScaling={false}>
-        {PAS_ROUE} min
-      </Texte>
-    </Pressable>
+      <View style={styles.sens} accessibilityRole="tablist">
+        {(['donner', 'retirer'] as ('donner' | 'retirer')[]).map((x) => (
+          <Pressable
+            key={x}
+            onPress={() => setSens(x)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: sens === x }}
+            style={[styles.sensBouton, sens === x && styles.sensChoisi]}
+          >
+            <Icone nom={x === 'donner' ? 'add-circle' : 'remove-circle'} taille={20} couleur={sens === x ? Couleurs.violet : Couleurs.blanc} />
+            <Texte variante="corpsFort" couleur={sens === x ? Couleurs.violet : Couleurs.blanc}>
+              {x === 'donner' ? 'Donner' : 'Retirer'}
+            </Texte>
+          </Pressable>
+        ))}
+      </View>
+
+      {max > 0 ? (
+        <>
+          <RoueDuree
+            minutes={choisie}
+            onChange={setDuree}
+            min={1}
+            max={max}
+            libelle={sens === 'donner' ? `Temps à donner à ${prenom}` : `Temps à retirer à ${prenom}`}
+          />
+          <Bouton
+            titre={sens === 'donner' ? `Valider : donner ${texteDuree(choisie)}` : `Valider : retirer ${texteDuree(choisie)}`}
+            variante={sens === 'donner' ? 'orange' : 'blanc'}
+            onPress={valider}
+          />
+        </>
+      ) : (
+        <Texte variante="legende" couleur={Couleurs.blanc}>
+          {sens === 'donner'
+            ? prog.blocage
+              ? "L'écran est bloqué : débloque-le d'abord pour donner du temps."
+              : `Maximum du jour atteint (${texteDuree(prog.plafond)}). Pour donner plus, augmente-le dans Réglages.`
+            : `Rien à retirer : ${prenom} n'a pas de temps gagné inutilisé.`}
+        </Texte>
+      )}
+      {fait ? (
+        <View style={styles.fait} accessibilityLiveRegion="polite">
+          <Texte variante="corpsFort" couleur={Couleurs.succes}>
+            {fait}
+          </Texte>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -128,15 +178,7 @@ export function EnteteEcran() {
       ) : (
         <Bouton titre="Bloquer l'écran maintenant" variante="blanc" onPress={() => setChoix(true)} />
       )}
-      {!b && prog.bilan.gagnees >= prog.plafond ? (
-        <Texte variante="legende" couleur={Couleurs.blanc}>
-          Maximum du jour atteint ({texteDuree(prog.plafond)}). Pour donner plus, augmente-le dans Réglages.
-        </Texte>
-      ) : (
-        <Texte variante="legende" couleur={Couleurs.blanc}>
-          Touche + pour donner 15 min (jusqu'au maximum du jour, {texteDuree(prog.plafond)}), − pour en retirer.
-        </Texte>
-      )}
+
     </CarteVive>
   );
 }
@@ -174,6 +216,8 @@ export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: () => voi
         </Texte>
       </CarteGrise>
 
+      <HistoriqueTemps />
+
       <TitreSection titre="Protections" />
       <CarteGrise>
         <LigneReglage
@@ -205,16 +249,55 @@ export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: () => voi
   );
 }
 
+const LIBELLE_MOUVEMENT: Record<string, string> = {
+  tempsDonne: 'Donné par un parent',
+  tempsRetire: 'Retiré par un parent',
+  partieTerminee: 'Gagné en jouant',
+  tacheValidee: 'Tâche validée',
+};
+
+/** Historique du temps : chaque minute ajoutée ou retirée, avec d'où elle vient. */
+function HistoriqueTemps() {
+  const etat = useEtat();
+  const prog = useProgression();
+  const journal = prog.distant ? prog.distant.journal : etat.journal;
+  const liste = mouvementsDeTemps(journal).slice(-12).reverse();
+  return (
+    <>
+      <TitreSection titre="Historique du temps" />
+      <CarteGrise>
+        {liste.length === 0 ? <Texte couleur={Couleurs.texteSecondaire}>Aucun temps gagné, donné ou retiré pour l'instant.</Texte> : null}
+        {liste.map((e, i) => {
+          const m = e.minutes ?? 0;
+          return (
+            <View key={`${e.date}-${i}`} style={styles.mouvement} accessible accessibilityLabel={`${m > 0 ? 'Plus' : 'Moins'} ${texteDuree(Math.abs(m))}, ${LIBELLE_MOUVEMENT[e.genre] ?? ''}`}>
+              <View style={[styles.pastilleMouvement, { backgroundColor: m > 0 ? Couleurs.menthe : Couleurs.peche }]}>
+                <Icone nom={m > 0 ? 'add' : 'remove'} taille={18} couleur={m > 0 ? Couleurs.succes : Couleurs.temps} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Texte variante="corpsFort">{LIBELLE_MOUVEMENT[e.genre] ?? 'Temps'}</Texte>
+                <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+                  {new Date(e.date).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                </Texte>
+              </View>
+              <Texte variante="corpsFort" couleur={m > 0 ? Couleurs.succes : Couleurs.temps}>
+                {m > 0 ? '+' : '−'} {texteDuree(Math.abs(m))}
+              </Texte>
+            </View>
+          );
+        })}
+      </CarteGrise>
+    </>
+  );
+}
+
 const styles = StyleSheet.create({
-  roue: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  boutonRoue: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: Couleurs.blanc,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  mouvement: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  pastilleMouvement: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  sens: { flexDirection: 'row', backgroundColor: alpha(Couleurs.blanc, 0.18), borderRadius: 999, padding: 4, gap: 4 },
+  sensBouton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46, borderRadius: 999 },
+  sensChoisi: { backgroundColor: Couleurs.blanc },
+  fait: { backgroundColor: Couleurs.blanc, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14 },
   ligneDistante: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   point: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
   graphe: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6, height: 150 },

@@ -30,17 +30,21 @@ export function PageVive({
 }) {
   return (
     <TrancheContexte.Provider value={tranche ?? null}>
-      <LinearGradient colors={[Couleurs.violetVif, Couleurs.violetVifBas]} style={styles.plein}>
-        {/* Bas blanc : quand on tire la page vers le haut, on voit la feuille et pas le violet. */}
-        <View style={styles.basBlanc} />
+      <View style={[styles.plein, { backgroundColor: Couleurs.violetVif }]}>
         <SafeAreaView style={styles.plein} edges={['top', 'left', 'right']}>
-          <ScrollView style={styles.plein} contentContainerStyle={styles.defilement} keyboardShouldPersistTaps="handled">
-            <View style={styles.entete}>{entete}</View>
+          {/* Le fond de la page défilante est blanc ; le violet appartient à l'en-tête seul, quelle que soit sa hauteur
+              (avant, un fond blanc fixe passait derrière les textes blancs d'un en-tête haut : illisible). */}
+          <ScrollView style={[styles.plein, { backgroundColor: Couleurs.blanc }]} contentContainerStyle={styles.defilement} keyboardShouldPersistTaps="handled">
+            <LinearGradient colors={[Couleurs.violetVif, Couleurs.violetVifBas]} style={styles.entete}>
+              {/* Violet au-dessus, quand on tire la page vers le bas. */}
+              <View style={styles.debordHaut} />
+              {entete}
+            </LinearGradient>
             <View style={styles.feuille}>{children}</View>
           </ScrollView>
           {pied}
         </SafeAreaView>
-      </LinearGradient>
+      </View>
     </TrancheContexte.Provider>
   );
 }
@@ -218,40 +222,52 @@ export function LigneReglage({
 
 export type Onglet = { icone: NomIcone; libelle: string; onPress?: () => void };
 
-/** Barre d'onglets du bas (espace parent). */
+/**
+ * Barre d'onglets du bas : flottante, arrondie, l'onglet actif dans une pastille violette (icône pleine + nom),
+ * les autres en gris. Grandes zones à toucher (56 pt de haut).
+ */
 export function BarreOnglets({ onglets, actif }: { onglets: Onglet[]; actif: number }) {
   const marges = useSafeAreaInsets();
   return (
-    <View style={[styles.onglets, { paddingBottom: Math.max(marges.bottom, 10) }]} accessibilityRole="tablist">
-      {onglets.map((o, i) => {
-        const couleur = i === actif ? Couleurs.violet : Couleurs.texteSecondaire;
-        return (
-          <Pressable
-            key={o.libelle}
-            onPress={o.onPress}
-            style={styles.onglet}
-            accessibilityRole="tab"
-            accessibilityLabel={o.libelle}
-            accessibilityState={{ selected: i === actif }}
-          >
-            <Icone nom={o.icone} taille={24} couleur={couleur} />
-            <Texte variante="legende" couleur={couleur} style={{ fontFamily: Polices.bold, fontSize: 12, lineHeight: 16 }}>
-              {o.libelle}
-            </Texte>
-          </Pressable>
-        );
-      })}
+    <View style={[styles.ongletsZone, { paddingBottom: Math.max(marges.bottom, 12) }]}>
+      <View style={styles.onglets} accessibilityRole="tablist">
+        {onglets.map((o, i) => {
+          const choisi = i === actif;
+          const icone = choisi || o.icone.endsWith('-outline') ? o.icone : `${o.icone}-outline`;
+          return (
+            <Pressable
+              key={`${i}-${o.icone}`}
+              onPress={o.onPress}
+              style={({ pressed }) => [styles.onglet, choisi && styles.ongletChoisi, pressed && !choisi && { backgroundColor: Couleurs.violetClair }]}
+              accessibilityRole="tab"
+              accessibilityLabel={o.libelle}
+              accessibilityState={{ selected: choisi }}
+            >
+              <Icone nom={icone} taille={22} couleur={choisi ? Couleurs.blanc : Couleurs.texteSecondaire} />
+              <Texte
+                numberOfLines={1}
+                allowFontScaling={false}
+                couleur={choisi ? Couleurs.blanc : Couleurs.texteSecondaire}
+                style={{ fontFamily: Polices.bold, fontSize: 11, lineHeight: 14 }}
+              >
+                {o.libelle}
+              </Texte>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   plein: { flex: 1 },
-  basBlanc: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '50%', backgroundColor: Couleurs.blanc },
+  debordHaut: { position: 'absolute', left: 0, right: 0, top: -1000, height: 1000, backgroundColor: Couleurs.violetVif },
   defilement: { flexGrow: 1 },
-  entete: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 28, gap: 18 },
+  entete: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 56, gap: 18 },
   feuille: {
     flexGrow: 1,
+    marginTop: -28,
     backgroundColor: Couleurs.blanc,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
@@ -296,12 +312,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  ongletsZone: { backgroundColor: Couleurs.blanc, paddingHorizontal: 12, paddingTop: 6 },
   onglets: {
     flexDirection: 'row',
     backgroundColor: Couleurs.blanc,
-    borderTopWidth: 1,
-    borderTopColor: Couleurs.bordure,
-    paddingTop: 8,
+    borderRadius: 28,
+    padding: 6,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: Couleurs.bordure,
+    shadowColor: '#3B2C86',
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
-  onglet: { flex: 1, alignItems: 'center', gap: 2, minHeight: 44 },
+  onglet: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 56, borderRadius: 22, paddingHorizontal: 2 },
+  ongletChoisi: { backgroundColor: Couleurs.violet },
 });

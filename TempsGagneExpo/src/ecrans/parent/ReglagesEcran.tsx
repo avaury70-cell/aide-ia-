@@ -8,7 +8,7 @@ import { LigneReglage, TitreSection } from '../../ui/PageVive';
 import { CarteGrise } from '../../ui/Pate';
 import { Texte } from '../../ui/Texte';
 import { Couleurs, Polices } from '../../ui/theme';
-import { Interrupteur, Reglette } from './Commandes';
+import { ChoixDuree, Interrupteur, Reglette } from './Commandes';
 
 const LIMITE_MIN = 15;
 const LIMITE_MAX = 240;
@@ -26,11 +26,12 @@ export function ReglagesEcran() {
       <TitreSection titre="Temps d'écran" />
       <CarteGrise>
         <Texte variante="corpsFort">Maximum par jour (lundi → vendredi)</Texte>
-        <Reglette
-          valeur={texteDuree(prog.limiteSemaine)}
-          moins={() => prog.modifierReglages((x) => ({ ...x, plafond: borner(prog.limiteSemaine - 15) }))}
-          plus={() => prog.modifierReglages((x) => ({ ...x, plafond: borner(prog.limiteSemaine + 15) }))}
-          libelle="Temps d'écran maximum par jour"
+        <ChoixDuree
+          valeur={prog.limiteSemaine}
+          min={LIMITE_MIN}
+          max={LIMITE_MAX}
+          onValider={(m) => prog.modifierReglages((x) => ({ ...x, plafond: borner(m) }))}
+          libelle="Temps d'écran maximum par jour, en semaine"
         />
         <LigneReglage
           icone="calendar"
@@ -44,10 +45,11 @@ export function ReglagesEcran() {
           }
         />
         {weekend !== null ? (
-          <Reglette
-            valeur={texteDuree(weekend)}
-            moins={() => prog.modifierReglages((x) => ({ ...x, plafondWeekend: borner(weekend - 15) }))}
-            plus={() => prog.modifierReglages((x) => ({ ...x, plafondWeekend: borner(weekend + 15) }))}
+          <ChoixDuree
+            valeur={weekend}
+            min={LIMITE_MIN}
+            max={LIMITE_MAX}
+            onValider={(m) => prog.modifierReglages((x) => ({ ...x, plafondWeekend: borner(m) }))}
             libelle="Temps d'écran maximum le samedi et le dimanche"
           />
         ) : null}

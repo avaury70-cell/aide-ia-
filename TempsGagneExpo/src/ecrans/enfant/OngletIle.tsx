@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import { niveauExpertDe } from '../../core/badges';
 import { Activite } from '../../core/exercices';
+import { NIVEAUX_EXPERT, estActiviteExpert } from '../../core/mathsExpert';
 import { texteDuree } from '../../core/texte';
 import { INFO_TRANCHE } from '../../core/trancheAge';
 import { CarteBlocage } from './commun';
@@ -48,13 +50,16 @@ export function OngletIle({ jouer }: { jouer: (a: Activite) => void }) {
       {activites.map((a) => {
         const max = prog.reglageJeu(a.id, a.cycle).minutes;
         const niveau = prog.niveau(a.id).difficulte;
+        const expert = estActiviteExpert(a.id);
+        const medailles = expert ? niveauExpertDe(prog.stats, a.id) : 0;
+        const detail = expert ? `${medailles} médaille${medailles > 1 ? 's' : ''} sur ${NIVEAUX_EXPERT}` : `niveau ${'★'.repeat(niveau)}${'☆'.repeat(3 - niveau)}`;
         return (
           <Pressable
             key={a.id}
             onPress={() => jouer(a)}
             disabled={!!prog.blocage}
             accessibilityRole="button"
-            accessibilityLabel={`${a.titre}. ${a.texte}. Jusqu'à ${texteDuree(max)}. Niveau ${niveau} sur 3.`}
+            accessibilityLabel={`${a.titre}. ${a.texte}. Jusqu'à ${texteDuree(max)}. ${expert ? detail : `Niveau ${niveau} sur 3`}.`}
           >
             {({ pressed }) => (
               <CarteGrise style={{ opacity: pressed || !!prog.blocage ? 0.6 : 1 }}>
@@ -65,7 +70,7 @@ export function OngletIle({ jouer }: { jouer: (a: Activite) => void }) {
                   <View style={{ flex: 1, gap: 2 }}>
                     <Texte variante="corpsFort">{a.titre}</Texte>
                     <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-                      {a.matiere} · niveau {'★'.repeat(niveau)}{'☆'.repeat(3 - niveau)}
+                      {a.matiere} · {detail}
                     </Texte>
                   </View>
                   <View style={styles.gain}>
