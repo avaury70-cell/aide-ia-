@@ -36,6 +36,7 @@ describe('chemin de l’île', () => {
     expect(etapesAvantZoneSuivante(1)).toBe(ETAPES_PAR_ZONE);
     expect(etapesVisibles(2)[0]).toBe(1);
     expect(etapesVisibles(10)).toContain(7);
+    expect(etapesVisibles(1)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
   });
 });
 

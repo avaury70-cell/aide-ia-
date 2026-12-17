@@ -69,7 +69,7 @@ export function etapesAvantZoneSuivante(etape: number): number {
 }
 
 /** Étapes montrées sur la carte : un peu du passé, l'étape actuelle et la suite (aucune n'est fermée). */
-export function etapesVisibles(actuelle: number, avant = 3, apres = 11): number[] {
+export function etapesVisibles(actuelle: number, avant = 3, apres = 23): number[] {
   const debut = Math.max(1, actuelle - avant);
   return Array.from({ length: actuelle + apres - debut + 1 }, (_, i) => debut + i);
 }
