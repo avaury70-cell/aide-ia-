@@ -203,7 +203,8 @@ Jeu des ombres : l'emoji est affiché en silhouette (texte transparent + ombre) 
 4. ✅ Moteur d'exercices + contenu des 4 cycles (à relire par un enseignant), île aux jeux (commune aux 4 âges pour l'instant).
 5. Les 3 autres interfaces.
 6. Espace parent, synchronisation, notifications, alertes, localisation. **En cours (17/12/2026)** : liaison Supabase faite et testée
-   (base locale + deux navigateurs) ; reste à brancher le vrai projet Supabase (adresse + clé), puis l'envoi en arrière-plan
+   (base locale + deux navigateurs), puis branchée sur le vrai projet Supabase du porteur du projet (Irlande, eu-west-1 ;
+   `ghrdhmbnnxxbdcdqavzh.supabase.co`, clé publishable dans `config.ts`) : 23 étapes réussies. Reste l'envoi en arrière-plan
    (app fermée) et les notifications au parent, qui demandent le development build.
 7. ✅ Tâches maison validées en personne : faites sur l'iPhone de l'enfant (le parent valide avec son code), tâches personnalisées par le parent (ajout, suppression, minutes).
 8. Abonnement, essai, paywall.
