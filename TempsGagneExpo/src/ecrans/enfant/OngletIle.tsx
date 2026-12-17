@@ -408,10 +408,12 @@ function FicheEtape({
                 <View style={styles.puce}>
                   <Texte variante="legende" style={{ fontFamily: Polices.bold }}>{jeu.matiere}</Texte>
                 </View>
-                <View style={[styles.puce, { backgroundColor: Couleurs.soleil }]}>
-                  <Icone nom="time" taille={14} couleur={Couleurs.temps} />
-                  <Texte variante="legende" couleur={Couleurs.temps} style={{ fontFamily: Polices.bold }}>jusqu'à +{texteDuree(max)}</Texte>
-                </View>
+                {prog.reglages.tempsAGagner ? (
+                  <View style={[styles.puce, { backgroundColor: Couleurs.soleil }]}>
+                    <Icone nom="time" taille={14} couleur={Couleurs.temps} />
+                    <Texte variante="legende" couleur={Couleurs.temps} style={{ fontFamily: Polices.bold }}>jusqu'à +{texteDuree(max)}</Texte>
+                  </View>
+                ) : null}
                 {expert ? (
                   <View style={styles.puce}>
                     <Texte variante="legende" style={{ fontFamily: Polices.bold }}>🏅 {medailles}/{NIVEAUX_EXPERT} médailles</Texte>

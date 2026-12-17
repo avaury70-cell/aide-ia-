@@ -18,7 +18,26 @@ export type Statistiques = {
   /** Compte rendu du jour pour le parent, et celui du dernier jour joué avant. */
   compteRendu?: CompteRendu;
   compteRenduAvant?: CompteRendu;
+  /** Les dernières parties (100 au plus), pour la page « Résultats » du parent. */
+  parties?: PartieResumee[];
 };
+
+/** Une partie, telle que le parent la voit dans « Résultats ». */
+export type PartieResumee = {
+  /** Heure de fin (horodatage). */
+  quand: number;
+  /** « 2026-12-17 » */
+  jour: string;
+  /** Titre du jeu. */
+  jeu: string;
+  matiere: string;
+  bonnes: number;
+  questions: number;
+  /** Minutes gagnées (0 si le parent n'a pas activé « temps à gagner »). */
+  minutes: number;
+};
+
+export const PARTIES_GARDEES = 100;
 
 /** Ce que la partie apporte en plus des bonnes réponses. */
 export type InfosPartie = {
@@ -33,6 +52,9 @@ export type InfosPartie = {
   minutes?: number;
   /** Questions ratées (pour le compte rendu du parent). */
   erreurs?: ErreurNotee[];
+  /** Titre du jeu et heure de fin (pour la liste des parties du parent). */
+  titre?: string;
+  quand?: number;
 };
 
 export const STATS_VIDES: Statistiques = { partiesJouees: 0, bonnesReponses: 0, tachesValidees: 0, joursJoues: [] };
@@ -84,6 +106,18 @@ export function noterPartie(s: Statistiques, bonnes: number, jour: string, infos
     chemin,
     compteRendu,
     compteRenduAvant: nouveauJour ? s.compteRendu : s.compteRenduAvant,
+    parties: [
+      ...(s.parties ?? []),
+      {
+        quand: infos.quand ?? Date.now(),
+        jour,
+        jeu: infos.titre ?? infos.activite ?? 'Jeu',
+        matiere: infos.matiere ?? 'Autre',
+        bonnes,
+        questions,
+        minutes: infos.minutes ?? 0,
+      },
+    ].slice(-PARTIES_GARDEES),
   };
 }
 

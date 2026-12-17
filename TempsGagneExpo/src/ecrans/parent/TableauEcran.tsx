@@ -4,12 +4,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { texteHeure } from '../../core/horaires';
 import { EvenementJournal, GenreEvenement, LIBELLE_EVENEMENT } from '../../core/journal';
 import { useEtat } from '../../etat/EtatApp';
-import { JOURS_SEMAINE, LIBELLE_BLOCAGE, prochaineHeure, septDerniersJours, texteHorloge } from '../../core/protection';
+import { BLOCAGE_SANS_FIN, JOURS_SEMAINE, LIBELLE_BLOCAGE, prochaineHeure, septDerniersJours, texteHorloge } from '../../core/protection';
 import { resteMinutes, sessionEnCours, utiliseMs } from '../../core/minutes';
 import { estEnLigne, texteVu } from '../../core/synchro';
 import { texteDuree } from '../../core/texte';
 import { useProgression } from '../../etat/Progression';
-import { CompteRenduJour } from './CompteRenduJour';
 import { AnneauTemps } from '../../ui/AnneauTemps';
 import { Pulse, useReduireAnimations } from '../../ui/Anime';
 import { Bouton } from '../../ui/Bouton';
@@ -223,7 +222,7 @@ export function EnteteEcran() {
 
       <Feuille visible={panneau === 'bloquer'} icone="lock-closed" titre="Bloquer l'écran" sousTitre="Apps et jeux en pause tout de suite" fermer={() => setPanneau(null)}>
         <Texte couleur={Couleurs.texteSecondaire}>
-          Pendant le blocage, {prenom} ne peut ni utiliser son temps, ni en gagner. Tu peux débloquer quand tu veux.
+          Pendant le blocage, toutes les apps de l'iPhone de {prenom} sont bloquées (les appels d'urgence restent possibles). Tu peux débloquer quand tu veux.
         </Texte>
         <ChoixBlocage icone="hourglass" titre="30 minutes" texte={`Jusqu'à ${texteHorloge(Date.now() + 30 * 60000)}`} onPress={() => bloquer(Date.now() + 30 * 60000)} />
         <ChoixBlocage icone="time" titre="1 heure" texte={`Jusqu'à ${texteHorloge(Date.now() + 60 * 60000)}`} onPress={() => bloquer(Date.now() + 60 * 60000)} />
@@ -232,6 +231,12 @@ export function EnteteEcran() {
           titre={`Jusqu'à demain ${texteHeure(prog.reglages.horaires.lever)}`}
           texte="Jusqu'au lever"
           onPress={() => bloquer(prochaineHeure(Date.now() + 60000, prog.reglages.horaires.lever))}
+        />
+        <ChoixBlocage
+          icone="lock-closed"
+          titre="Jusqu'à ce que je débloque"
+          texte="Tout l'iPhone reste bloqué"
+          onPress={() => bloquer(BLOCAGE_SANS_FIN)}
         />
       </Feuille>
     </CarteVive>
@@ -295,7 +300,6 @@ export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: (section:
         />
       </Grille>
 
-      <CompteRenduJour />
       <Semaine />
       <Activite />
     </>

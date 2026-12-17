@@ -33,6 +33,8 @@ import { ReglagesEcole, ReglagesPause, ReglagesTempsEcran } from './parent/Regla
 import { LiaisonSurIPhoneEnfant } from './parent/Liaison';
 import { EnteteEcran, TableauEcran } from './parent/TableauEcran';
 import { TachesParent } from './parent/TachesParent';
+import { Resultats } from './parent/Resultats';
+import { Trajets } from './parent/Trajets';
 
 /** Espace parent sur l'iPhone de l'enfant, protégé par le code parent. */
 export function EspaceParentEnfant() {
@@ -63,9 +65,9 @@ export function EspaceParentEnfant() {
   return <PanneauParent fermer={() => router.back()} />;
 }
 
-type Onglet = 'resume' | 'taches' | 'position' | 'reglages';
-const ORDRE: Onglet[] = ['resume', 'taches', 'position', 'reglages'];
-type Section = 'temps' | 'pause' | 'nuit' | 'ecole' | 'apps' | 'jeux' | 'enfant' | 'liaison' | 'famille' | 'iphone';
+type Onglet = 'resume' | 'resultats' | 'taches' | 'position' | 'reglages';
+const ORDRE: Onglet[] = ['resume', 'resultats', 'taches', 'position', 'reglages'];
+type Section = 'temps' | 'pause' | 'nuit' | 'ecole' | 'apps' | 'jeux' | 'gagner' | 'web' | 'apple' | 'enfant' | 'liaison' | 'famille' | 'iphone';
 
 const TITRES: Record<Section, { titre: string; icone: string; sousTitre: string }> = {
   temps: { titre: "Temps d'écran", icone: 'hourglass', sousTitre: 'Le maximum par jour' },
@@ -78,6 +80,9 @@ const TITRES: Record<Section, { titre: string; icone: string; sousTitre: string 
   liaison: { titre: 'Liaison', icone: 'link', sousTitre: "Avec l'iPhone du parent" },
   famille: { titre: 'Famille', icone: 'people', sousTitre: 'Les iPhones reliés' },
   iphone: { titre: 'Cet iPhone', icone: 'phone-portrait', sousTitre: 'Changer de mode, tout effacer' },
+  gagner: { titre: 'Temps à gagner', icone: 'trophy', sousTitre: 'En option : gagner du temps en jouant' },
+  web: { titre: 'Sites pour adultes', icone: 'globe', sousTitre: 'Filtre dans Safari' },
+  apple: { titre: 'Appels, SMS et apps', icone: 'call', sousTitre: "Ce qu'Apple permet de voir" },
 };
 
 /**
@@ -135,7 +140,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
     });
 
   // Protections : le maximum par jour est toujours actif ; les autres se règlent.
-  const protections = [true, r.pause.active, r.horaires.modeNuitActif, r.ecole.active, appsEnPause];
+  const protections = [true, r.pause.active, r.horaires.modeNuitActif, r.ecole.active, appsEnPause, r.filtreWeb];
   const actives = protections.filter(Boolean).length;
 
   return (
@@ -162,6 +167,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
           actif={ORDRE.indexOf(onglet)}
           onglets={[
             { icone: 'hourglass', libelle: 'Écran', onPress: () => setOnglet('resume') },
+            { icone: 'ribbon', libelle: 'Résultats', onPress: () => setOnglet('resultats') },
             { icone: 'checkbox', libelle: 'Tâches', pastille: aValider, onPress: () => setOnglet('taches') },
             { icone: 'location', libelle: 'Position', onPress: () => setOnglet('position') },
             { icone: 'settings', libelle: 'Réglages', onPress: () => setOnglet('reglages') },
@@ -177,6 +183,8 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
           }}
         />
       ) : null}
+
+      {onglet === 'resultats' ? <Resultats /> : null}
 
       {onglet === 'taches' ? <TachesParent /> : null}
 
@@ -221,6 +229,13 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
               actif={appsEnPause}
               onPress={() => setSection('apps')}
             />
+            <TuileMenu icone="globe" titre="Sites pour adultes" resume={r.filtreWeb ? 'Bloqués dans Safari' : 'Non filtrés'} actif={r.filtreWeb} onPress={() => setSection('web')} />
+            <TuileMenu icone="call" titre="Appels, SMS et apps" resume="Ce qu'Apple permet" onPress={() => setSection('apple')} />
+          </Grille>
+
+          <TitreSection titre="Apprendre" />
+          <Grille>
+            <TuileMenu icone="trophy" titre="Temps à gagner" resume={r.tempsAGagner ? 'En jouant et avec les tâches' : 'Désactivé (option)'} actif={r.tempsAGagner} onPress={() => setSection('gagner')} />
             <TuileMenu icone="game-controller" titre="Jeux" resume={`${jeuxActifs} jeu${jeuxActifs > 1 ? 'x' : ''} actif${jeuxActifs > 1 ? 's' : ''} sur ${jeux.length}`} onPress={() => setSection('jeux')} />
           </Grille>
 
@@ -258,6 +273,33 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
         {section === 'nuit' ? <ReglagesNuit /> : null}
         {section === 'ecole' ? <ReglagesEcole sansTitre /> : null}
         {section === 'jeux' ? <ReglagesDesJeux sansTitre /> : null}
+        {section === 'gagner' ? (
+          <>
+            <LigneInterrupteur
+              titre="Gagner du temps en jouant"
+              texte={r.tempsAGagner ? `${prenom} gagne son temps d'écran avec les jeux et les tâches, jusqu'au maximum du jour.` : `${prenom} a chaque jour le temps d'écran maximum que tu as choisi. Les jeux restent là pour apprendre, sans rapporter de minutes.`}
+              valeur={r.tempsAGagner}
+              onChange={(v) => prog.modifierReglages((x) => ({ ...x, tempsAGagner: v }))}
+            />
+            <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+              Dans les deux cas, tes protections restent les mêmes : maximum par jour, pause des yeux, nuit, école, blocage. Tu vois toujours les résultats de {prenom} dans l'onglet Résultats.
+            </Texte>
+          </>
+        ) : null}
+        {section === 'web' ? (
+          <>
+            <LigneInterrupteur
+              titre="Bloquer les sites pour adultes"
+              texte="Le filtre automatique d'Apple dans Safari et dans les apps qui affichent des pages web."
+              valeur={r.filtreWeb}
+              onChange={(v) => prog.modifierReglages((x) => ({ ...x, filtreWeb: v }))}
+            />
+            <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+              Le filtre agit avec la version complète de l'app (Temps d'écran d'Apple). Dans l'aperçu (Expo Go), il est seulement enregistré.
+            </Texte>
+          </>
+        ) : null}
+        {section === 'apple' ? <AppelsEtApps prenom={prenom} /> : null}
         {section === 'apps' ? (
           prog.distant ? (
             <CarteGrise>
@@ -449,16 +491,66 @@ function OngletPosition() {
         </CarteGrise>
       ) : null}
 
+      {active ? <Trajets trajet={prog.trajet} prenom={prenom} maintenant={prog.maintenant} /> : null}
+
       <TitreSection titre="Comment ça marche" />
       <CarteGrise>
         <LigneReglage icone="walk" titre="Pas de suivi permanent" texte={`Mise à jour seulement quand ${prenom} se déplace (200 m ou plus).`} />
-        <LigneReglage icone="time" titre="Effacée après 24 h" texte="Seule la dernière position est gardée." />
+        <LigneReglage icone="time" titre="Effacée après 24 h" texte="La dernière position et les trajets du jour, rien de plus ancien." />
         <LigneReglage icone="eye" titre={`${prenom} est prévenu`} texte="« Tes parents voient où tu es » dans son profil." />
         <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
           {distant
             ? `En l'activant d'ici, l'iPhone de ${prenom} demandera l'accès à sa position à la prochaine ouverture de Temps Gagné. Pour l'instant (mode démo), la position se met à jour quand Temps Gagné est ouvert sur son iPhone.`
             : "Pour l'instant (mode démo), la position se met à jour quand l'app est ouverte. Si cet iPhone est relié au tien, tu la vois aussi d'ici."}
         </Texte>
+      </CarteGrise>
+    </>
+  );
+}
+
+function LigneInterrupteur({ titre, texte, valeur, onChange }: { titre: string; texte: string; valeur: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <CarteGrise>
+      <View style={styles.ligne}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Texte variante="corpsFort">{titre}</Texte>
+          <Texte variante="legende" couleur={Couleurs.texteSecondaire}>{texte}</Texte>
+        </View>
+        <Interrupteur valeur={valeur} onChange={onChange} libelle={titre} />
+      </View>
+    </CarteGrise>
+  );
+}
+
+/**
+ * Appels, SMS et apps utilisées (demande du 17/12/2026) : sur iPhone, Apple interdit à toute app de lire
+ * l'historique des appels, les SMS / iMessage et le détail des apps ouvertes. On le dit clairement, et on
+ * guide le parent vers ce qu'Apple propose lui-même dans le Partage familial.
+ */
+function AppelsEtApps({ prenom }: { prenom: string }) {
+  return (
+    <>
+      <CarteGrise>
+        <Texte variante="corpsFort">Pourquoi Temps Gagné ne montre pas les appels et les SMS</Texte>
+        <Texte couleur={Couleurs.texteSecondaire}>
+          Sur iPhone, Apple interdit à toutes les applications de lire l'historique des appels, les SMS, les iMessage et le
+          détail des apps ouvertes. Aucune app de contrôle parental de l'App Store ne peut le faire sur iPhone : c'est
+          réservé au Temps d'écran d'Apple.
+        </Texte>
+      </CarteGrise>
+      <TitreSection titre="Avec le Partage familial d'Apple (gratuit)" />
+      <CarteGrise>
+        <LigneReglage icone="bar-chart" titre="Voir les apps utilisées" texte={`Sur ton iPhone : Réglages › Temps d'écran › ${prenom} › Voir toute l'activité (temps par app et par site).`} />
+        <LigneReglage icone="call" titre="Choisir qui peut l'appeler ou lui écrire" texte={`Réglages › Temps d'écran › ${prenom} › Limites de communication : seulement ses contacts, ou seulement la famille.`} />
+        <LigneReglage icone="shield-checkmark" titre="Sécurité des communications" texte="Floute les images choquantes reçues dans Messages, et propose de l'aide." />
+        <LigneReglage icone="cart" titre="Demander l'achat" texte="Tu valides chaque app ou achat avant qu'il soit fait." />
+      </CarteGrise>
+      <TitreSection titre="Dans Temps Gagné" />
+      <CarteGrise>
+        <LigneReglage icone="hourglass" titre="Temps d'écran" texte="Le temps de chaque jour, la semaine, l'historique de chaque minute donnée ou retirée." />
+        <LigneReglage icone="ribbon" titre="Résultats" texte="Les parties jouées, la réussite par matière, les questions à revoir." />
+        <LigneReglage icone="location" titre="Position et trajets" texte="Si tu l'actives : sa position et ses trajets des dernières 24 h." />
+        <LigneReglage icone="lock-closed" titre="Blocage total" texte="Onglet Écran › Bloquer l'écran › Jusqu'à ce que je débloque." />
       </CarteGrise>
     </>
   );

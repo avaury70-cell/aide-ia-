@@ -47,6 +47,7 @@ export const CLES_JEU = {
   dejaFaits: 'tg.deja-faits',
   reglages: 'tg.reglages-jeu',
   position: 'tg.derniere-position',
+  trajet: 'tg.trajet-24h',
   historique: 'tg.historique-ecran',
   liaisonEnfant: 'tg.liaison-enfant',
   liaisonParent: 'tg.liaison-parent',
@@ -73,6 +74,25 @@ export const Stockage = {
       return trousseauAbsent ? await AsyncStorage.getItem(CLES_JEU.position) : await SecureStore.getItemAsync(CLES_JEU.position);
     } catch {
       return null;
+    }
+  },
+  /** Trajets des dernières 24 h : eux aussi dans le trousseau. */
+  async lireTrajet(): Promise<string | null> {
+    try {
+      return trousseauAbsent ? await AsyncStorage.getItem(CLES_JEU.trajet) : await SecureStore.getItemAsync(CLES_JEU.trajet);
+    } catch {
+      return null;
+    }
+  },
+  async ecrireTrajet(valeur: string | null) {
+    try {
+      if (valeur === null) {
+        if (trousseauAbsent) await AsyncStorage.removeItem(CLES_JEU.trajet);
+        else await SecureStore.deleteItemAsync(CLES_JEU.trajet);
+      } else if (trousseauAbsent) await AsyncStorage.setItem(CLES_JEU.trajet, valeur);
+      else await SecureStore.setItemAsync(CLES_JEU.trajet, valeur, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+    } catch {
+      // Rien : le trajet n'est qu'une aide.
     }
   },
   async ecrirePosition(valeur: string | null) {

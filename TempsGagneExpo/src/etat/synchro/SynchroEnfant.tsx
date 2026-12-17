@@ -57,6 +57,7 @@ function etatPartage(prog: Progression, pauseApps: boolean, demo: boolean, journ
     stats: prog.stats,
     journal: journal.slice(-TAILLE_JOURNAL_PARTAGE),
     position: prog.reglages.positionActive ? prog.position : null,
+    trajet: prog.reglages.positionActive ? prog.trajet : [],
     pauseApps,
     demo,
     envoyeLe: Date.now(),

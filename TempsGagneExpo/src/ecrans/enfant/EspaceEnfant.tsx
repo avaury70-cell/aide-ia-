@@ -95,8 +95,8 @@ function BlocTemps() {
             {prog.blocage ? texteBlocageEnfant(prog.blocage).titre : ouvert ? 'Tes apps sont ouvertes' : 'Temps à utiliser'}
           </Texte>
           <Texte variante="legende" couleur={Couleurs.blanc}>
-            {reste > 0 ? `${texteDuree(reste)} restantes` : 'Gagne du temps en jouant !'}
-            {` · ${texteDuree(prog.bilan.gagnees)} gagnées sur ${texteDuree(prog.plafond)}`}
+            {reste > 0 ? `${texteDuree(reste)} restantes` : prog.reglages.tempsAGagner ? 'Gagne du temps en jouant !' : 'Plus de temps pour aujourd’hui'}
+            {prog.reglages.tempsAGagner ? ` · ${texteDuree(prog.bilan.gagnees)} gagnées sur ${texteDuree(prog.plafond)}` : ` · ${texteDuree(prog.bilan.gagnees)} pour aujourd’hui`}
           </Texte>
         </View>
       </View>

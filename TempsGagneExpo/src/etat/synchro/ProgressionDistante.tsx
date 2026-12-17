@@ -3,7 +3,7 @@ import { STATS_VIDES, Statistiques } from '../../core/badges';
 import { NIVEAU_INITIAL } from '../../core/exercices';
 import { EvenementJournal } from '../../core/journal';
 import { BilanJour, bilanDuJour } from '../../core/minutes';
-import { DernierePosition, estPerimee } from '../../core/position';
+import { DernierePosition, PointTrajet, estPerimee, trajetRecent } from '../../core/position';
 import { Historique } from '../../core/protection';
 import { reglageDuJeu } from '../../core/reglagesJeux';
 import { Commande, GenreCommande, ValeurCommande, appliquerCommande } from '../../core/synchro';
@@ -23,6 +23,7 @@ type EtatRecu = {
   stats?: Statistiques;
   journal?: EvenementJournal[];
   position?: DernierePosition | null;
+  trajet?: PointTrajet[];
   pauseApps?: boolean;
   demo?: boolean;
 };
@@ -51,6 +52,7 @@ export function FournisseurProgressionDistante({ enfant, children }: { enfant: E
   for (const c of enAttente) vue = appliquerCommande(vue, c, calculerEcran(reglages, vue.bilan, maintenant, tranche).plafond, maintenant);
   const calcul = calculerEcran(reglages, vue.bilan, maintenant, tranche);
   const position = reglages.positionActive && recu.position && !estPerimee(recu.position, maintenant) ? recu.position : null;
+  const trajet = reglages.positionActive ? trajetRecent(recu.trajet ?? [], maintenant) : [];
 
   const changer = (r: ReglagesJeu) => famille.changerReglages(enfant.id, r);
   const commande = (genre: GenreCommande, valeur: ValeurCommande) => famille.envoyer(enfant.id, genre, valeur);
@@ -78,6 +80,7 @@ export function FournisseurProgressionDistante({ enfant, children }: { enfant: E
     taches: vue.taches,
     stats: { ...STATS_VIDES, ...(recu.stats ?? {}) },
     position,
+    trajet,
 
     niveau: () => NIVEAU_INITIAL,
     reglageJeu: (a, cycle) => reglageDuJeu(reglages.jeux, a, cycle),

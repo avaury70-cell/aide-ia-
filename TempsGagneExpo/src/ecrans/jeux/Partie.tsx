@@ -79,6 +79,7 @@ export function Partie({ activite, etape, surFermer }: { activite: Activite; eta
       prog.finirPartie(mn, nb, {
         matiere: activite.matiere,
         activite: activite.id,
+        titre: activite.titre,
         niveauExpertReussi: reussi && niveauExpert !== null ? niveauExpert : 0,
         etape,
         questions: exercices.length,
@@ -113,7 +114,9 @@ export function Partie({ activite, etape, surFermer }: { activite: Activite; eta
     ? activite.cycle === 1
       ? 'Finis les 5 questions pour gagner la médaille.'
       : `Réussis ${BONNES_POUR_REUSSIR} questions sur 5 pour gagner la médaille et ouvrir le niveau suivant.`
-    : `${exercices.length} questions : plus tu as de bonnes réponses, plus tu gagnes de temps.`;
+    : prog.reglages.tempsAGagner
+      ? `${exercices.length} questions : plus tu as de bonnes réponses, plus tu gagnes de temps.`
+      : `${exercices.length} questions : fais de ton mieux, ton parent verra tes progrès !`;
 
   return (
     <PageVive
@@ -196,17 +199,19 @@ export function Partie({ activite, etape, surFermer }: { activite: Activite; eta
               </Texte>
             )
           ) : null}
-          <View style={styles.gain} accessible accessibilityLabel={`Tu as gagné ${texteDuree(ajoutees ?? 0)}`}>
-            <Texte variante="grandChiffre" couleur={Couleurs.blanc} centre>
-              + {texteDuree(ajoutees ?? 0)}
-            </Texte>
-          </View>
-          {ajoutees === 0 && minutes === 0 && prog.reglages.seuil > 0 && !bienveillant ? (
+          {prog.reglages.tempsAGagner ? (
+            <View style={styles.gain} accessible accessibilityLabel={`Tu as gagné ${texteDuree(ajoutees ?? 0)}`}>
+              <Texte variante="grandChiffre" couleur={Couleurs.blanc} centre>
+                + {texteDuree(ajoutees ?? 0)}
+              </Texte>
+            </View>
+          ) : null}
+          {prog.reglages.tempsAGagner && ajoutees === 0 && minutes === 0 && prog.reglages.seuil > 0 && !bienveillant ? (
             <Texte centre variante="corpsFort">
               Il faut {Math.min(prog.reglages.seuil, exercices.length)} bonnes réponses sur {exercices.length} pour gagner du temps. Tu vas y arriver !
             </Texte>
           ) : null}
-          {ajoutees === 0 && minutes > 0 ? (
+          {prog.reglages.tempsAGagner && ajoutees === 0 && minutes > 0 ? (
             <Texte centre variante="corpsFort">Tu as déjà gagné tout ton temps pour aujourd'hui. Reviens demain !</Texte>
           ) : null}
           {expert && medailleGagnee && niveauExpert !== null && niveauExpert < NIVEAUX_EXPERT ? (

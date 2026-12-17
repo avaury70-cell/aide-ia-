@@ -8,7 +8,7 @@
 import { Statistiques } from './badges';
 import { EvenementJournal } from './journal';
 import { BilanJour, arreterSession, bilanDuJour, gagner, retirer } from './minutes';
-import { DernierePosition } from './position';
+import { DernierePosition, PointTrajet } from './position';
 import { Historique } from './protection';
 import {
   Tache, ajouterTache, changerMinutesTache, refuserTache, supprimerTache, validerTache,
@@ -29,6 +29,8 @@ export type EtatPartage = {
   journal: EvenementJournal[];
   /** Seulement si le parent a activé la position. */
   position: DernierePosition | null;
+  /** Trajets des dernières 24 h, seulement si le parent a activé la position. */
+  trajet?: PointTrajet[];
   /** Apps choisies en pause (réglage de l'iPhone de l'enfant). */
   pauseApps: boolean;
   /** Mode démo : Temps d'écran simulé (Expo Go). */

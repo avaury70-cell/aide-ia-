@@ -19,6 +19,11 @@ export type BilanJour = {
   derniereFin: number | null;
   /** Pause obligatoire en cours jusqu'à cette heure (horodatage), ou null. */
   pauseJusqua: number | null;
+  /**
+   * Temps donné d'office aujourd'hui quand le parent n'a pas choisi « temps à gagner » (minutes) :
+   * le temps du jour est alors simplement le maximum fixé par le parent.
+   */
+  credite?: number;
 };
 
 export function cleJour(date: number): string {
@@ -29,7 +34,7 @@ export function cleJour(date: number): string {
 }
 
 export function bilanVide(maintenant: number): BilanJour {
-  return { jour: cleJour(maintenant), gagnees: 0, utiliseMs: 0, sessionDebut: null, serieMs: 0, derniereFin: null, pauseJusqua: null };
+  return { jour: cleJour(maintenant), gagnees: 0, utiliseMs: 0, sessionDebut: null, serieMs: 0, derniereFin: null, pauseJusqua: null, credite: 0 };
 }
 
 /** Le bilan d'aujourd'hui : si le bilan enregistré date d'un autre jour, on repart de zéro. */
@@ -98,4 +103,17 @@ export function retirer(bilan: BilanJour, minutes: number, maintenant: number): 
   const plancher = Math.min(bilan.gagnees, Math.ceil(utiliseMs(bilan, maintenant) / 60000));
   const nouveau = Math.max(plancher, bilan.gagnees - Math.max(0, Math.round(minutes)));
   return { bilan: { ...bilan, gagnees: nouveau }, retirees: bilan.gagnees - nouveau };
+}
+
+/**
+ * Contrôle parental sans « temps à gagner » (choix du parent, 17/12/2026) : chaque jour, l'enfant a
+ * d'office le temps maximum fixé par le parent. Si le maximum change dans la journée, l'écart est ajouté
+ * ou enlevé (jamais sous le temps déjà utilisé). Ce que le parent a retiré à la main reste retiré.
+ */
+export function crediterTempsFixe(bilan: BilanJour, maximum: number, maintenant: number): BilanJour {
+  const credite = bilan.credite ?? 0;
+  if (credite === maximum) return bilan;
+  if (maximum > credite) return { ...bilan, gagnees: bilan.gagnees + (maximum - credite), credite: maximum };
+  const r = retirer(bilan, credite - maximum, maintenant);
+  return { ...r.bilan, credite: maximum };
 }

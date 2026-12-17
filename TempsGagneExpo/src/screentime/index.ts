@@ -133,6 +133,38 @@ export function mettreEnPause(): void {
   lib.blockSelection({ activitySelectionId: ID_SELECTION }, 'pauseParent');
 }
 
+/**
+ * Blocage total décidé par le parent (17/12/2026) : toutes les apps de l'iPhone de l'enfant sont bloquées,
+ * pas seulement celles choisies (mode « tout bloquer » de la bibliothèque). D'après Apple, Téléphone et les
+ * appels d'urgence restent possibles (à vérifier sur un vrai iPhone).
+ */
+export function toutBloquer(actif: boolean): void {
+  const lib = rnda();
+  if (!lib) return;
+  try {
+    if (actif) {
+      configurerEcranPause(lib);
+      lib.enableBlockAllMode('blocageParent');
+    } else {
+      lib.disableBlockAllMode('blocageParentLeve');
+    }
+  } catch {
+    // Pas d'autorisation Screen Time : rien à bloquer.
+  }
+}
+
+/** Filtre des sites pour adultes dans Safari (filtre automatique d'Apple). */
+export function filtrerSitesAdultes(actif: boolean): void {
+  const lib = rnda();
+  if (!lib) return;
+  try {
+    if (actif) lib.setWebContentFilterPolicy({ type: 'auto' }, 'filtreWeb');
+    else lib.clearWebContentFilterPolicy('filtreWebArrete');
+  } catch {
+    // Pas d'autorisation Screen Time.
+  }
+}
+
 export function leverPause(): void {
   rnda()?.resetBlocks('pauseSuspendue');
 }

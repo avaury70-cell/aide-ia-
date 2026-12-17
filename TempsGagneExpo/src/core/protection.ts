@@ -131,8 +131,18 @@ export type Protections = {
 };
 
 /** Pourquoi l'écran est bloqué maintenant (le parent d'abord), ou null s'il ne l'est pas. */
+/**
+ * Blocage « jusqu'à ce que je débloque » (demande du 17/12/2026 : « le parent doit pouvoir bloquer totalement
+ * le téléphone ») : une date très lointaine, que seul le parent lève.
+ */
+export const BLOCAGE_SANS_FIN = 4102444800000; // 1er janvier 2100
+
+export function estBlocageSansFin(jusqua: number | null): boolean {
+  return jusqua !== null && jusqua >= BLOCAGE_SANS_FIN;
+}
+
 export function blocageActuel(maintenant: number, bilan: BilanJour, p: Protections): Blocage | null {
-  if (p.bloqueJusqua !== null && maintenant < p.bloqueJusqua) return { raison: 'parent', jusqua: p.bloqueJusqua };
+  if (p.bloqueJusqua !== null && maintenant < p.bloqueJusqua) return { raison: 'parent', jusqua: estBlocageSansFin(p.bloqueJusqua) ? null : p.bloqueJusqua };
   if (estNuit(maintenant, p.horaires)) return { raison: 'nuit', jusqua: prochaineHeure(maintenant, p.horaires.lever) };
   if (dansPlage(maintenant, p.ecole)) return { raison: 'ecole', jusqua: prochaineHeure(maintenant, p.ecole.fin) };
   if (p.pause.active && bilan.pauseJusqua !== null && maintenant < bilan.pauseJusqua) return { raison: 'pause', jusqua: bilan.pauseJusqua };

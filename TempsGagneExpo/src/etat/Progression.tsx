@@ -4,14 +4,14 @@ import { Niveau, NIVEAU_INITIAL, apresReponse } from '../core/exercices';
 import { HORAIRES_PAR_DEFAUT, Horaires, estNuit } from '../core/horaires';
 import { EvenementJournal } from '../core/journal';
 import {
-  BilanJour, arreterSession, bilanDuJour, cleJour, demarrerSession, gagner, resteMs, retirer, utiliseMs,
+  BilanJour, arreterSession, bilanDuJour, cleJour, crediterTempsFixe, demarrerSession, gagner, resteMs, retirer, utiliseMs,
 } from '../core/minutes';
 import { nomMarmotteDuProfil } from '../core/profil';
 import {
   Blocage, ECOLE_PAR_DEFAUT, Historique, PAUSE_PAR_DEFAUT, PauseObligatoire, PlageHoraire, Protections,
   appliquerPause, avantSession, blocageActuel, finPrevue, limiteDuJour, noterJour,
 } from '../core/protection';
-import { DernierePosition, doitEnregistrer, estPerimee } from '../core/position';
+import { DernierePosition, PointTrajet, ajouterAuTrajet, doitEnregistrer, estPerimee, trajetRecent } from '../core/position';
 import { ReglageJeu, reglageDuJeu } from '../core/reglagesJeux';
 import {
   Tache, ajouterTache, changerMinutesTache, refuserTache, remettreAZero, supprimerTache, tachesParDefaut, terminerTache, validerTache,
@@ -43,6 +43,13 @@ export type ReglagesJeu = {
   difficulte: number | null;
   /** Bonnes réponses exigées sur 5 pour gagner le temps ; 0 = au prorata des bonnes réponses. */
   seuil: number;
+  /**
+   * « Temps à gagner » (option du parent, 17/12/2026) : true = l'enfant gagne son temps avec les jeux et les
+   * tâches ; false (par défaut) = contrôle parental simple, le temps du jour est le maximum fixé par le parent.
+   */
+  tempsAGagner: boolean;
+  /** Sites pour adultes bloqués dans Safari (filtre automatique d'Apple) ; actif par défaut. */
+  filtreWeb: boolean;
 };
 
 export const REGLAGES_INITIAUX: ReglagesJeu = {
@@ -56,6 +63,8 @@ export const REGLAGES_INITIAUX: ReglagesJeu = {
   jeux: {},
   difficulte: null,
   seuil: 0,
+  tempsAGagner: false,
+  filtreWeb: true,
 };
 
 /** Réglages lus (stockage, serveur) : on complète ce qui manque avec les valeurs par défaut. */
@@ -126,6 +135,8 @@ export type Progression = {
   taches: Tache[];
   stats: Statistiques;
   position: DernierePosition | null;
+  /** Trajets des dernières 24 h (si le parent a activé la position). */
+  trajet: PointTrajet[];
 
   /** Niveau de l'activité ; la difficulté est celle imposée par le parent s'il l'a choisie. */
   niveau(activite: string): Niveau;
@@ -181,6 +192,13 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
   const [niveaux, setNiveaux] = useState<Record<string, Niveau>>({});
   const [faits, setFaits] = useState<Record<string, string[]>>({});
   const [position, setPosition] = useState<DernierePosition | null>(null);
+  const [trajet, setTrajet] = useState<PointTrajet[]>([]);
+  const trajetRef = useRef(trajet);
+  trajetRef.current = trajet;
+  const changerTrajet = useCallback((t: PointTrajet[]) => {
+    setTrajet(t);
+    Stockage.ecrireTrajet(t.length ? JSON.stringify(t) : null);
+  }, []);
   const [historique, setHistorique] = useState<Historique>({});
 
   const calcul = calculerEcran(reglages, bilan, maintenant, tranche);
@@ -207,6 +225,12 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
         Stockage.lirePosition(),
         Stockage.lireJeu<Historique>(CLES_JEU.historique, {}),
       ]);
+      try {
+        const tr = await Stockage.lireTrajet();
+        if (tr) setTrajet(trajetRecent(JSON.parse(tr) as PointTrajet[], Date.now()));
+      } catch {
+        Stockage.ecrireTrajet(null);
+      }
       setHistorique(h);
       // Le jour enregistré n'est plus aujourd'hui : on garde son temps d'écran dans l'historique.
       if (b && b.jour !== cleJour(Date.now())) {
@@ -245,6 +269,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
     setNiveaux({});
     setFaits({});
     setPosition(null);
+    setTrajet([]);
     setHistorique({});
   }, [pret, reinitialise]);
 
@@ -298,11 +323,34 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
         setPosition(null);
         Stockage.ecrirePosition(null);
       }
+      const tr = trajetRef.current;
+      if (tr.length && trajetRecent(tr, t).length !== tr.length) changerTrajet(trajetRecent(tr, t));
     };
     const id = setInterval(tic, 5000);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pauseVoulue, changerBilan, noterHistorique]);
+
+  // Sur l'iPhone de l'enfant : blocage total décidé par le parent, et filtre des sites pour adultes.
+  const surIPhoneEnfant = etat.configuration.mode === 'enfant';
+  const bloqueParParent = blocage?.raison === 'parent';
+  useEffect(() => {
+    if (!pret || !surIPhoneEnfant) return;
+    ScreenTime.toutBloquer(bloqueParParent);
+  }, [pret, surIPhoneEnfant, bloqueParParent]);
+  useEffect(() => {
+    if (!pret || !surIPhoneEnfant) return;
+    ScreenTime.filtrerSitesAdultes(reglages.filtreWeb);
+  }, [pret, surIPhoneEnfant, reglages.filtreWeb]);
+
+  // Contrôle parental simple (pas de « temps à gagner ») : le temps du jour est le maximum fixé par le parent.
+  useEffect(() => {
+    if (!pret || reglages.tempsAGagner) return;
+    const t = Date.now();
+    if (bilan.jour !== cleJour(t)) return; // le nouveau jour est préparé par l'horloge
+    const n = crediterTempsFixe(bilan, plafond, t);
+    if (n !== bilan) changerBilan(n);
+  }, [pret, reglages.tempsAGagner, plafond, bilan, changerBilan]);
 
   // Tâches du jour : remises à faire chaque jour, et adaptées à l'âge.
   const jour = cleJour(maintenant);
@@ -337,6 +385,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
       if (!doitEnregistrer(positionRef.current, p)) return;
       setPosition(p);
       Stockage.ecrirePosition(JSON.stringify(p));
+      changerTrajet(ajouterAuTrajet(trajetRef.current, p));
     }) : Promise.resolve(() => {}))).then((a) => {
       if (fini) a();
       else arreter = a;
@@ -372,6 +421,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
     taches: tachesEnr.liste,
     stats,
     position,
+    trajet,
 
     niveau: (a) => {
       const n = niveaux[a] ?? NIVEAU_INITIAL;
@@ -396,7 +446,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
 
     finirPartie(minutes, bonnes, infos) {
       const t = Date.now();
-      const r = gagner(bilanDuJour(bilanRef.current, t), minutes, plafond);
+      const r = gagner(bilanDuJour(bilanRef.current, t), reglages.tempsAGagner ? minutes : 0, plafond);
       changerBilan(r.bilan);
       const s = noterPartie(stats, bonnes, cleJour(t), { ...(infos ?? {}), minutes: r.ajoutees });
       setStats(s);
@@ -478,6 +528,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
       if (avant.positionActive && !r.positionActive) {
         setPosition(null);
         Stockage.ecrirePosition(null);
+        changerTrajet([]);
       }
       setMaintenant(Date.now());
     },
@@ -502,8 +553,8 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
     validerTache(id) {
       const r = validerTache(tachesEnr.liste, id);
       changerTaches(r.taches);
-      if (r.minutes > 0) {
-        const g = gagner(bilanDuJour(bilanRef.current, Date.now()), r.minutes, plafond);
+      if (r.minutes > 0 || !reglages.tempsAGagner) {
+        const g = gagner(bilanDuJour(bilanRef.current, Date.now()), reglages.tempsAGagner ? r.minutes : 0, plafond);
         changerBilan(g.bilan);
         const s = { ...stats, tachesValidees: stats.tachesValidees + 1 };
         setStats(s);
@@ -536,6 +587,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
       if (!active) {
         setPosition(null);
         Stockage.ecrirePosition(null);
+        changerTrajet([]);
       }
       etat.noter(active ? 'positionActivee' : 'positionDesactivee');
       return true;

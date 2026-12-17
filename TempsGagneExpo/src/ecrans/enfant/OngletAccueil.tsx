@@ -51,8 +51,8 @@ export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) 
                   emoji={a.emoji}
                   titre={a.titre}
                   texte={a.texte}
-                  bouton={`+ ${texteDuree(minutes)}`}
-                  libelle={`${a.titre}. ${a.texte}. Gagner jusqu'à ${texteDuree(minutes)}`}
+                  bouton={prog.reglages.tempsAGagner ? `+ ${texteDuree(minutes)}` : 'Jouer'}
+                  libelle={prog.reglages.tempsAGagner ? `${a.titre}. ${a.texte}. Gagner jusqu'à ${texteDuree(minutes)}` : `${a.titre}. ${a.texte}.`}
                   onPress={() => jouer(a)}
                 />
               </Apparait>
@@ -67,7 +67,7 @@ export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) 
         mascotte="tic"
         emoji="🧹"
         titre={aFaire > 0 ? `${aFaire} tâche${aFaire > 1 ? 's' : ''} à faire` : 'Tout est fait, bravo !'}
-        texte={aValider > 0 ? `${aValider} à vérifier par ton parent` : 'Aide à la maison et gagne du temps'}
+        texte={aValider > 0 ? `${aValider} à vérifier par ton parent` : prog.reglages.tempsAGagner ? 'Aide à la maison et gagne du temps' : 'Aide à la maison'}
         bouton="Voir"
         iconeBouton="checkbox"
         onPress={allerAuxTaches}

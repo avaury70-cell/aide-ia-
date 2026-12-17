@@ -53,6 +53,8 @@ export function OngletTaches() {
 }
 
 function CarteTache({ tache, rang, surFini }: { tache: Tache; rang: number; surFini: () => void }) {
+  // Sans « temps à gagner » (choix du parent), les tâches ne rapportent pas de minutes.
+  const gagne = useProgression().reglages.tempsAGagner;
   if (tache.etat === 'aValider') {
     return (
       <View style={[styles.carte, styles.attente]} accessible accessibilityLabel={`${tache.titre} : ton parent va vérifier avec toi.`}>
@@ -73,14 +75,14 @@ function CarteTache({ tache, rang, surFini }: { tache: Tache; rang: number; surF
   }
   if (tache.etat === 'validee') {
     return (
-      <View style={[styles.carte, styles.validee]} accessible accessibilityLabel={`${tache.titre} : validée, ${texteDuree(tache.minutes)} gagnées.`}>
+      <View style={[styles.carte, styles.validee]} accessible accessibilityLabel={gagne ? `${tache.titre} : validée, ${texteDuree(tache.minutes)} gagnées.` : `${tache.titre} : validée.`}>
         <View style={[styles.bulle, { backgroundColor: Couleurs.blanc }]}>
           <Texte allowFontScaling={false} style={styles.emoji}>{tache.emoji}</Texte>
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <Texte variante="corpsFort">{tache.titre}</Texte>
           <Texte variante="legende" couleur={Couleurs.succes} style={{ fontFamily: Polices.extraBold }}>
-            Validée ! + {texteDuree(tache.minutes)}
+            {gagne ? `Validée ! + ${texteDuree(tache.minutes)}` : 'Validée ! Bravo !'}
           </Texte>
         </View>
         <Pulse echelle={1.12} duree={1000}>
@@ -103,12 +105,14 @@ function CarteTache({ tache, rang, surFini }: { tache: Tache; rang: number; surF
           <Texte variante="sousTitre" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }}>
             {tache.titre}
           </Texte>
-          <View style={styles.gain}>
-            <Icone nom="time" taille={14} couleur={teinte[1]} />
-            <Texte variante="legende" couleur={teinte[1]} style={{ fontFamily: Polices.extraBold }}>
-              + {texteDuree(tache.minutes)}
-            </Texte>
-          </View>
+          {gagne ? (
+            <View style={styles.gain}>
+              <Icone nom="time" taille={14} couleur={teinte[1]} />
+              <Texte variante="legende" couleur={teinte[1]} style={{ fontFamily: Polices.extraBold }}>
+                + {texteDuree(tache.minutes)}
+              </Texte>
+            </View>
+          ) : null}
         </View>
       </View>
       <Pressable
@@ -118,7 +122,7 @@ function CarteTache({ tache, rang, surFini }: { tache: Tache; rang: number; surF
         }}
         accessibilityRole="button"
         accessibilityLabel={`J'ai fini : ${tache.titre}`}
-        accessibilityHint={`Ton parent vient vérifier, puis tu gagnes ${texteDuree(tache.minutes)}`}
+        accessibilityHint={gagne ? `Ton parent vient vérifier, puis tu gagnes ${texteDuree(tache.minutes)}` : 'Ton parent vient vérifier'}
         style={({ pressed }) => [styles.bouton, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}
       >
         <Icone nom="checkmark-circle" taille={24} couleur={teinte[1]} />

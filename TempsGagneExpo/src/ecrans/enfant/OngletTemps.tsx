@@ -59,17 +59,19 @@ export function OngletTemps({ allerAuxJeux }: { allerAuxJeux: () => void }) {
         </Texte>
       ) : (
         <Texte centre couleur={Couleurs.texteSecondaire}>
-          {reste > 0 ? 'Tes apps sont en pause. Utilise ton temps quand tu veux.' : 'Joue sur l’île pour gagner du temps !'}
+          {reste > 0 ? 'Tes apps sont en pause. Utilise ton temps quand tu veux.' : prog.reglages.tempsAGagner ? 'Joue sur l’île pour gagner du temps !' : 'Plus de temps d’écran pour aujourd’hui. À demain !'}
         </Texte>
       )}
       <BoutonTemps />
-      {reste <= 0 && !prog.blocage ? <Bouton titre="Aller jouer" variante="secondaire" onPress={allerAuxJeux} /> : null}
+      {reste <= 0 && !prog.blocage && prog.reglages.tempsAGagner ? <Bouton titre="Aller jouer" variante="secondaire" onPress={allerAuxJeux} /> : null}
       <CarteGrise>
         <Texte variante="corpsFort">Aujourd'hui</Texte>
         <Texte couleur={Couleurs.texteSecondaire}>
-          Gagné : {texteDuree(prog.bilan.gagnees)} sur {texteDuree(prog.plafond)} au maximum
+          {prog.reglages.tempsAGagner
+            ? `Gagné : ${texteDuree(prog.bilan.gagnees)} sur ${texteDuree(prog.plafond)} au maximum`
+            : `Ton temps d’écran aujourd’hui : ${texteDuree(prog.bilan.gagnees)}, choisi par ton parent`}
         </Texte>
-        <BarreProgression valeur={prog.bilan.gagnees / Math.max(1, prog.plafond)} couleur={Couleurs.orange} libelle="Temps gagné aujourd'hui" />
+        {prog.reglages.tempsAGagner ? <BarreProgression valeur={prog.bilan.gagnees / Math.max(1, prog.plafond)} couleur={Couleurs.orange} libelle="Temps gagné aujourd'hui" /> : null}
         {prog.reglages.pause.active ? (
           <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
             Pause pour tes yeux : {texteDuree(prog.reglages.pause.duree)} après {texteDuree(prog.reglages.pause.ecranMax)} d'écran d'affilée.
