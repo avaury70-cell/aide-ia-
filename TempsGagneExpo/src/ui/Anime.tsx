@@ -86,6 +86,16 @@ export function Derive({ children, style, distance = 60, duree = 9000, delai = 0
   return <Animated.View style={[style, { transform: [{ translateX: tx }] }]}>{children}</Animated.View>;
 }
 
+/** Tombe doucement puis recommence (flocons, feuilles), en s'effaçant en bas. */
+export function Chute({ children, style, distance = 120, duree = 5000, delai = 0 }: PropsAnime & { distance?: number; duree?: number }) {
+  const reduire = useReduireAnimations();
+  const v = useBoucle(duree, !reduire, false, delai);
+  const ty = v.interpolate({ inputRange: [0, 1], outputRange: [0, distance] });
+  const tx = v.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 10, 0] });
+  const o = v.interpolate({ inputRange: [0, 0.15, 0.8, 1], outputRange: [0, 1, 1, 0] });
+  return <Animated.View style={[style, { opacity: reduire ? 1 : o, transform: [{ translateY: ty }, { translateX: tx }] }]}>{children}</Animated.View>;
+}
+
 /** Halo qui s'agrandit et s'efface, en boucle (« c'est ici ! »). */
 export function Onde({ taille, couleur, style }: { taille: number; couleur: string; style?: StyleProp<ViewStyle> }) {
   const reduire = useReduireAnimations();
@@ -134,6 +144,33 @@ export const DECORS: Record<string, number> = {
   coche: require('../images/decor/coche.png'),
   coquillage: require('../images/decor/coquillage.png'),
   poisson: require('../images/decor/poisson.png'),
+  crabe: require('../images/decor/crabe.png'),
+  dauphin: require('../images/decor/dauphin.png'),
+  parasol: require('../images/decor/parasol.png'),
+  vague: require('../images/decor/vague.png'),
+  tortue: require('../images/decor/tortue.png'),
+  ile: require('../images/decor/ile.png'),
+  arbre: require('../images/decor/arbre.png'),
+  herbe: require('../images/decor/herbe.png'),
+  hibiscus: require('../images/decor/hibiscus.png'),
+  singe: require('../images/decor/singe.png'),
+  perroquet: require('../images/decor/perroquet.png'),
+  champignon: require('../images/decor/champignon.png'),
+  feuille: require('../images/decor/feuille.png'),
+  lezard: require('../images/decor/lezard.png'),
+  papillon: require('../images/decor/papillon.png'),
+  montagne: require('../images/decor/montagne.png'),
+  montagneNeige: require('../images/decor/montagne-neige.png'),
+  sapin: require('../images/decor/sapin.png'),
+  rocher: require('../images/decor/rocher.png'),
+  flocon: require('../images/decor/flocon.png'),
+  bonhomme: require('../images/decor/bonhomme-de-neige.png'),
+  colombe: require('../images/decor/colombe.png'),
+  cerfVolant: require('../images/decor/cerf-volant.png'),
+  etoile: require('../images/decor/etoile.png'),
+  parachute: require('../images/decor/parachute.png'),
+  oiseau: require('../images/decor/oiseau.png'),
+  lune: require('../images/decor/lune.png'),
 };
 
 /** Image de décor (cachée à VoiceOver). */

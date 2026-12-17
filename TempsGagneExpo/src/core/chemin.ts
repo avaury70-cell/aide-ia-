@@ -51,10 +51,10 @@ export const ETAPES_PAR_ZONE = 10;
 export type Zone = { numero: number; nom: string; fond: [string, string]; decors: string[] };
 
 export const ZONES: Zone[] = [
-  { numero: 1, nom: 'La plage', fond: ['#FFF2D2', '#D9F1FF'], decors: ['palmier', 'coquillage', 'bateau', 'poisson'] },
-  { numero: 2, nom: 'La jungle', fond: ['#DDF6E4', '#C4EBD2'], decors: ['palmier', 'arcEnCiel', 'nuage', 'etincelles'] },
-  { numero: 3, nom: 'Les montagnes', fond: ['#ECE7FB', '#DCD3F7'], decors: ['nuage', 'soleil', 'etincelles', 'arcEnCiel'] },
-  { numero: 4, nom: 'Le ciel', fond: ['#D6ECFF', '#BFE0FF'], decors: ['nuage', 'soleil', 'arcEnCiel', 'etincelles'] },
+  { numero: 1, nom: 'La plage', fond: ['#FFE6A8', '#F5CF7A'], decors: ['palmier', 'parasol', 'crabe', 'coquillage', 'tortue'] },
+  { numero: 2, nom: 'La jungle', fond: ['#47B872', '#1F7A45'], decors: ['arbre', 'singe', 'perroquet', 'champignon', 'hibiscus', 'papillon', 'lezard'] },
+  { numero: 3, nom: 'Les montagnes', fond: ['#D2DEF2', '#9DB0D3'], decors: ['sapin', 'rocher', 'montagneNeige', 'bonhomme', 'sapin', 'montagne'] },
+  { numero: 4, nom: 'Le ciel', fond: ['#7CC6FF', '#CDEBFF'], decors: ['colombe', 'cerfVolant', 'etoile', 'parachute', 'oiseau', 'arcEnCiel'] },
 ];
 
 /** Zone d'une étape (après la dernière, on recommence le tour des zones). */

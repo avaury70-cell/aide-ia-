@@ -7,6 +7,7 @@ import {
   ETAPES_PAR_ZONE, etapeActuelle, etapeJouee, etapesAvantZoneSuivante, etapesVisibles, indexJeuDeEtape, totalEtoiles, zoneDe,
 } from '../../core/chemin';
 import { Activite } from '../../core/exercices';
+import { Paysage, decorsDuCote } from './Paysages';
 import { NIVEAUX_EXPERT, estActiviteExpert } from '../../core/mathsExpert';
 import { texteDuree } from '../../core/texte';
 import { INFO_TRANCHE } from '../../core/trancheAge';
@@ -180,13 +181,13 @@ function Troncon({ a, b, fait }: { a: Point; b: Point; fait: boolean }) {
   const dy = b.y - a.y;
   const longueur = Math.sqrt(dx * dx + dy * dy);
   const angle = `${Math.atan2(dy, dx)}rad`;
-  const piece = (epaisseur: number, couleur: string) => (
+  const piece = (epaisseur: number, couleur: string, decalage = 0) => (
     <View
       pointerEvents="none"
       style={{
         position: 'absolute',
         left: (a.x + b.x) / 2 - (longueur + epaisseur) / 2,
-        top: (a.y + b.y) / 2 - epaisseur / 2,
+        top: (a.y + b.y) / 2 - epaisseur / 2 + decalage,
         width: longueur + epaisseur,
         height: epaisseur,
         borderRadius: epaisseur / 2,
@@ -197,6 +198,8 @@ function Troncon({ a, b, fait }: { a: Point; b: Point; fait: boolean }) {
   );
   return (
     <>
+      {piece(38, 'rgba(40, 25, 10, 0.28)', 7)}
+      {piece(38, fait ? '#C98A22' : '#B89766', 4)}
       {piece(38, fait ? '#E7A93A' : '#E2CFA5')}
       {piece(26, fait ? '#FFD966' : '#FFF6DF')}
     </>
@@ -222,8 +225,9 @@ function FondsDesZones({ etapes, pos, largeur }: { etapes: number[]; pos: (e: nu
         // Bannière du côté libre (à l'opposé de la première étape de la zone) pour ne rien cacher.
         const aDroite = pos(etapes[b.debut], b.debut).x < largeur / 2;
         return (
-          <View key={b.numero} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top, height: bas - top }}>
+          <View key={b.numero} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top, height: bas - top, overflow: 'hidden' }}>
             <LinearGradient colors={zone.fond} style={StyleSheet.absoluteFill} />
+            <Paysage zone={zone.numero} largeur={largeur} hauteur={bas - top} graine={b.numero * 100 + 7} />
             {premiereDeZone ? (
               <View style={[styles.banniere, aDroite ? { right: 12 } : { left: 12 }]}>
                 <Texte variante="legende" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }} allowFontScaling={false}>
@@ -247,13 +251,14 @@ function DecorsDuChemin({ etapes, pos, largeur }: { etapes: number[]; pos: (e: n
         const zone = zoneDe(e);
         // Pas de décor à côté de la bannière d'une nouvelle zone.
         if ((e - 1) % ETAPES_PAR_ZONE === 0) return null;
-        const nom = zone.decors[e % zone.decors.length];
         const aGauche = p.x > largeur / 2;
-        const taille = 44 + (e % 3) * 8;
+        const liste = decorsDuCote(zone.numero, aGauche);
+        const nom = liste[e % liste.length];
+        const taille = 52 + (e % 3) * 10;
         const style: ViewStyle = { position: 'absolute', top: p.y - taille / 2 - 10, left: aGauche ? 10 + (e % 2) * 12 : largeur - taille - 10 - (e % 2) * 12 };
         const image = <Decor nom={nom} taille={taille} />;
         if (nom === 'soleil' || nom === 'etincelles') return <Tourne key={`d${e}`} duree={18000} style={style}>{image}</Tourne>;
-        if (nom === 'palmier' || nom === 'bateau') return <Balance key={`d${e}`} angle={5} duree={2000 + (e % 4) * 300} style={style}>{image}</Balance>;
+        if (nom === 'palmier' || nom === 'bateau' || nom === 'cerfVolant' || nom === 'parachute' || nom === 'arbre') return <Balance key={`d${e}`} angle={5} duree={2000 + (e % 4) * 300} style={style}>{image}</Balance>;
         return <Flotte key={`d${e}`} amplitude={6} duree={1700 + (e % 5) * 250} delai={(e % 3) * 300} style={style}>{image}</Flotte>;
       })}
     </>
@@ -302,6 +307,14 @@ function Etape({ numero, jeu, centre, etoiles, actuelle, onPress }: { numero: nu
   );
   return (
     <View style={{ position: 'absolute', left: centre.x - 60, top: centre.y - taille / 2 - 6, width: 120, alignItems: 'center' }}>
+      {/* Socle en bois en relief sous chaque étape. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: taille / 2 + 3 - (taille + 26) / 2 + 8, width: taille + 26, height: taille + 40 }}>
+        <View style={[styles.ombreSocle, { top: taille + 22, left: 4, width: taille + 18 }]} />
+        <View style={[styles.epaisseur, { width: taille + 26, height: taille + 26, borderRadius: 24 }]} />
+        <LinearGradient colors={fait ? ['#FFE08A', '#D99A1E'] : ['#DDA866', '#A8692C']} style={[styles.dalle, { width: taille + 26, height: taille + 26, borderColor: fait ? '#FFF0B8' : '#EBC388' }]}>
+          <View style={styles.dalleInterieur} />
+        </LinearGradient>
+      </View>
       {fait ? <View style={styles.etoilesHaut}><Etoiles nombre={etoiles ?? 0} /></View> : null}
       {actuelle ? (
         <View style={{ position: 'absolute', top: -6, width: taille + 20, height: taille + 20, alignItems: 'center', justifyContent: 'center' }}>
@@ -437,6 +450,10 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   socle: { position: 'absolute', top: 6 },
+  epaisseur: { position: 'absolute', top: 10, backgroundColor: '#6E4318' },
+  dalle: { borderRadius: 24, borderWidth: 3, padding: 7 },
+  dalleInterieur: { flex: 1, borderRadius: 16, borderWidth: 2, borderColor: 'rgba(60, 30, 5, 0.18)' },
+  ombreSocle: { position: 'absolute', height: 14, borderRadius: 10, backgroundColor: 'rgba(20, 10, 0, 0.25)' },
   bulle: { alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: Couleurs.blanc },
   numero: {
     position: 'absolute',
