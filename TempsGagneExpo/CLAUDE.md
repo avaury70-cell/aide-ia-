@@ -169,6 +169,12 @@ JSON par niveau (`content/cycle1.json`…) : niveau, matière, domaine du progra
 Difficulté : monte après 3 réussites, baisse après 2 échecs. Au moins 30 exercices par tranche, marqués
 « à relire par un enseignant ».
 
+**Jeux ajoutés le 17/12/2026** (« il n'y a que 12 jeux » : la route de l'île se répétait) : `src/contenu/cycle1Suite.ts`…`cycle4Suite.ts`, mêlés aux premiers dans l'ordre de la route (`entrelacer`), tous à relire par un enseignant.
+3–5 ans : les formes, les suites, l'intrus, les saisons, grand ou petit (10 jeux + Petit génie des nombres).
+6–8 ans : lire l'heure, lis et comprends, la monnaie, mots d'anglais, les formes, le bon son, suites logiques, les contraires (16 jeux + Maths Expert).
+9–11 ans : géométrie, lis et comprends, English quiz, durées et horaires, homophones, suites logiques, synonymes et contraires, memory des conversions (17 + Maths Expert).
+12–14 ans : calcul rapide, orthographe, numérique malin, géométrie, English challenge, pourcentages, citoyenneté, culture littéraire (16 + Maths Expert).
+
 Façons de jouer (`src/ecrans/jeux/Vues.tsx`) : choisir (texte ou images, quiz chrono), paires (visibles chez les 3–5 ans,
 memory caché ensuite), remettre dans l'ordre, dictée (bouton « Écouter le mot », `src/ui/dictee/lireMot.ts`).
 Une partie = 5 exercices ; elle rapporte les minutes réglées par le parent pour ce jeu, au prorata des bonnes réponses du premier coup ou selon le seuil choisi (3–5 ans : on réessaie, rien n'est perdu, tout est gagné).

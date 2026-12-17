@@ -119,6 +119,22 @@ describe('contenu pédagogique', () => {
     }
   });
 
+  test('chaque question a une bonne réponse parmi ses choix (3 choix au plus chez les 3–5 ans)', () => {
+    for (const e of TOUS_LES_EXERCICES) {
+      if (e.type === 'choix' || e.type === 'dictee') {
+        const n = (e.choix ?? []).length;
+        const ok = n >= 2 && e.bonneReponse !== undefined && e.bonneReponse >= 0 && e.bonneReponse < n && new Set(e.choix).size === n;
+        expect({ id: e.id, ok }).toEqual({ id: e.id, ok: true });
+        if (e.cycle === 1) expect({ id: e.id, n: n <= 3 }).toEqual({ id: e.id, n: true });
+      }
+    }
+  });
+
+  test('au moins 11 jeux par âge (17 dès 6 ans) (la route de l’île se répète moins)', () => {
+    for (const cycle of [1, 2, 3, 4]) expect({ cycle, ok: activitesDuCycle(cycle).length >= 11 }).toEqual({ cycle, ok: true });
+    for (const cycle of [2, 3, 4]) expect({ cycle, ok: activitesDuCycle(cycle).length >= 17 }).toEqual({ cycle, ok: true });
+  });
+
   test('les classes correspondent au cycle', () => {
     for (const e of TOUS_LES_EXERCICES) {
       const tranche = TRANCHES.find((t) => INFO_TRANCHE[t].cycle === e.cycle);
