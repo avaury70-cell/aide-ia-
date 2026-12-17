@@ -1,4 +1,3 @@
-import { StyleSheet, View } from 'react-native';
 import { Activite } from '../../core/exercices';
 import { cleJour } from '../../core/minutes';
 import { INFO_TRANCHE } from '../../core/trancheAge';
@@ -6,15 +5,12 @@ import { CarteBlocage } from './commun';
 import { activitesDuCycle } from '../../contenu';
 import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
-import { Bouton } from '../../ui/Bouton';
-import { MascotteVue } from '../../ui/Mascottes';
-import { CarteDefi, TitreSection } from '../../ui/PageVive';
-import { Carte, CarteGrise } from '../../ui/Pate';
-import { Pastille } from '../../ui/Pastille';
+import { texteDuree } from '../../core/texte';
+import { CarteJeu, teinteCarte } from '../../ui/CarteJeu';
+import { TitreSection } from '../../ui/PageVive';
+import { Carte } from '../../ui/Pate';
 import { Texte } from '../../ui/Texte';
 import { Couleurs } from '../../ui/theme';
-
-const COULEURS_DEFIS = [Couleurs.violet, Couleurs.bleuDefi, Couleurs.vertDefi];
 
 /** Accueil : les 3 défis du jour (ils changent chaque jour), l'état de la pause et des tâches. */
 export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) => void; allerAuxTaches: () => void }) {
@@ -44,37 +40,37 @@ export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) 
       ) : (
         <>
           <TitreSection titre="Défis du jour" />
-          {defis.map((a, i) => (
-            <CarteDefi
-              key={a.id}
-              couleur={COULEURS_DEFIS[i % COULEURS_DEFIS.length]}
-              mascotte={a.mascotte}
-              titre={a.titre}
-              texte={a.texte}
-              minutes={prog.reglageJeu(a.id, a.cycle).minutes}
-              onPress={() => jouer(a)}
-            />
-          ))}
+          {defis.map((a, i) => {
+            const minutes = prog.reglageJeu(a.id, a.cycle).minutes;
+            return (
+              <CarteJeu
+                key={a.id}
+                teinte={teinteCarte(i)}
+                mascotte={a.mascotte}
+                emoji={a.emoji}
+                titre={a.titre}
+                texte={a.texte}
+                detail={a.matiere}
+                bouton={`+ ${texteDuree(minutes)}`}
+                libelle={`${a.titre}. ${a.texte}. Gagner jusqu'à ${texteDuree(minutes)}`}
+                onPress={() => jouer(a)}
+              />
+            );
+          })}
         </>
       )}
 
       <TitreSection titre="Mes tâches" />
-      <CarteGrise>
-        <View style={styles.ligne}>
-          <MascotteVue mascotte="tic" taille={56} anime={false} decorative />
-          <View style={{ flex: 1, gap: 6 }}>
-            <Texte variante="corpsFort">
-              {aFaire > 0 ? `${aFaire} tâche${aFaire > 1 ? 's' : ''} à faire` : 'Toutes tes tâches sont faites !'}
-            </Texte>
-            {aValider > 0 ? <Pastille texte={`${aValider} à vérifier par ton parent`} /> : null}
-          </View>
-        </View>
-        <Bouton titre="Voir mes tâches" variante="secondaire" onPress={allerAuxTaches} />
-      </CarteGrise>
+      <CarteJeu
+        teinte={teinteCarte(3)}
+        mascotte="tic"
+        emoji="🧹"
+        titre={aFaire > 0 ? `${aFaire} tâche${aFaire > 1 ? 's' : ''} à faire` : 'Tout est fait, bravo !'}
+        texte={aValider > 0 ? `${aValider} à vérifier par ton parent` : 'Aide à la maison et gagne du temps'}
+        bouton="Voir"
+        iconeBouton="checkbox"
+        onPress={allerAuxTaches}
+      />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  ligne: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-});

@@ -102,3 +102,17 @@ export function alpha(hex: string, opacite: number): string {
   const [r, g, b] = rvb(hex);
   return `rgba(${r},${g},${b},${opacite})`;
 }
+
+/**
+ * Teintes des grandes cartes de jeux et des carrés d'icônes (dégradé du haut vers le bas).
+ * Inspiré des cartes « Game Center » d'iOS (idée seulement), en version enfant. Toutes assez foncées
+ * pour un texte blanc lisible (contraste AA, testé), et lisibles en texte sur fond blanc (pilule).
+ */
+export const TEINTES_CARTES: [string, string][] = [
+  ['#7656EE', '#5333CF'], // violet
+  ['#2F6FDB', '#1F4FB0'], // bleu
+  ['#12875A', '#0B6646'], // vert
+  ['#C93A76', '#9E2459'], // framboise
+  ['#11808F', '#0B5F6B'], // lagon
+  ['#C2521A', '#9A3E10'], // abricot
+];

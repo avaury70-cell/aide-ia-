@@ -5,12 +5,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Mascotte, PoseMarmotte } from '../core/mascotte';
 import { texteDuree } from '../core/texte';
 import { TrancheAge } from '../core/trancheAge';
-import { Bouton } from './Bouton';
 import { Icone, NomIcone } from './Elements';
+import { TEINTES_CARTES } from './CarteJeu';
 import { MascotteVue } from './Mascottes';
-import { Pate } from './Pate';
 import { Texte } from './Texte';
-import { Couleurs, Formes, Polices, alpha } from './theme';
+import { Couleurs, Polices, alpha } from './theme';
 import { TrancheContexte } from './TrancheContexte';
 
 /**
@@ -125,45 +124,6 @@ export function BarreTemps({ minutes, plafond }: { minutes: number; plafond: num
   );
 }
 
-/** Carte de défi colorée : titre blanc, mascotte à droite, gros bouton orange « + 15 min ». */
-export function CarteDefi({
-  couleur,
-  mascotte,
-  titre,
-  texte,
-  minutes,
-  onPress,
-}: {
-  couleur: string;
-  mascotte: Mascotte;
-  titre: string;
-  texte: string;
-  minutes: number;
-  onPress: () => void;
-}) {
-  return (
-    <Pate couleur={couleur} rayon={Formes.rayonGrand} styleInterieur={styles.defi}>
-      <View style={styles.ligneDefi}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Texte variante="titre" couleur={Couleurs.blanc}>
-            {titre}
-          </Texte>
-          <Texte couleur={Couleurs.blanc}>{texte}</Texte>
-        </View>
-        <View style={styles.bulleMascotte}>
-          <MascotteVue mascotte={mascotte} taille={64} anime={false} decorative />
-        </View>
-      </View>
-      <Bouton
-        titre={`+ ${texteDuree(minutes)}`}
-        variante="orange"
-        indice={`${titre} : gagner ${texteDuree(minutes)}`}
-        onPress={onPress}
-      />
-    </Pate>
-  );
-}
-
 /** Titre de section sur la feuille blanche, avec un compteur facultatif à droite. */
 export function TitreSection({ titre, compteur }: { titre: string; compteur?: string }) {
   return (
@@ -182,7 +142,17 @@ export function TitreSection({ titre, compteur }: { titre: string; compteur?: st
   );
 }
 
-/** Ligne d'une carte grise : icône dans un carré blanc, titre, texte, élément à droite (interrupteur, chevron). */
+/** Couleur fixe d'une icône (toujours la même pour une même icône), parmi les teintes des cartes. */
+function teinteIcone(icone: string): [string, string] {
+  let h = 0;
+  for (let i = 0; i < icone.length; i++) h = (h * 31 + icone.charCodeAt(i)) % 997;
+  return TEINTES_CARTES[h % TEINTES_CARTES.length];
+}
+
+/**
+ * Ligne d'une carte grise : icône blanche dans un carré arrondi coloré (dégradé), titre, texte,
+ * élément à droite (interrupteur, chevron). Inspiré des menus d'iOS, en plus coloré.
+ */
 export function LigneReglage({
   icone,
   titre,
@@ -198,9 +168,9 @@ export function LigneReglage({
 }) {
   const contenu = (
     <View style={styles.ligneReglage}>
-      <View style={styles.carreIcone}>
-        <Icone nom={icone} taille={20} couleur={Couleurs.violet} />
-      </View>
+      <LinearGradient colors={teinteIcone(icone)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.carreIcone}>
+        <Icone nom={icone} taille={22} couleur={Couleurs.blanc} />
+      </LinearGradient>
       <View style={{ flex: 1, gap: 2 }}>
         <Texte variante="corpsFort">{titre}</Texte>
         {texte ? (
@@ -320,24 +290,13 @@ const styles = StyleSheet.create({
   barreTemps: { height: 56, borderRadius: 16, backgroundColor: alpha(Couleurs.blanc, 0.18), overflow: 'hidden', justifyContent: 'center' },
   remplissage: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: Couleurs.orange },
   contenuTemps: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
-  defi: { padding: 20, gap: 16 },
-  ligneDefi: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  bulleMascotte: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: alpha(Couleurs.blanc, 0.9),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   titreSection: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
   compteur: { backgroundColor: Couleurs.carteGrise, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   ligneReglage: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44 },
   carreIcone: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: Couleurs.blanc,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },

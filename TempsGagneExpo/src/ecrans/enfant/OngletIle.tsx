@@ -8,6 +8,7 @@ import { CarteBlocage } from './commun';
 import { activitesDuCycle } from '../../contenu';
 import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
+import { CarteJeu, teinteCarte } from '../../ui/CarteJeu';
 import { MascotteVue } from '../../ui/Mascottes';
 import { CarteGrise } from '../../ui/Pate';
 import { Texte } from '../../ui/Texte';
@@ -47,41 +48,26 @@ export function OngletIle({ jouer }: { jouer: (a: Activite) => void }) {
         </View>
       </View>
 
-      {activites.map((a) => {
+      {activites.map((a, i) => {
         const max = prog.reglageJeu(a.id, a.cycle).minutes;
         const niveau = prog.niveau(a.id).difficulte;
         const expert = estActiviteExpert(a.id);
         const medailles = expert ? niveauExpertDe(prog.stats, a.id) : 0;
-        const detail = expert ? `${medailles} médaille${medailles > 1 ? 's' : ''} sur ${NIVEAUX_EXPERT}` : `niveau ${'★'.repeat(niveau)}${'☆'.repeat(3 - niveau)}`;
+        const detail = expert ? `🏅 ${medailles} / ${NIVEAUX_EXPERT} médailles` : `Niveau ${'★'.repeat(niveau)}${'☆'.repeat(3 - niveau)}`;
         return (
-          <Pressable
+          <CarteJeu
             key={a.id}
+            teinte={teinteCarte(i)}
+            mascotte={a.mascotte}
+            emoji={a.emoji}
+            titre={a.titre}
+            texte={`${a.texte} · jusqu'à +${texteDuree(max)}`}
+            detail={detail}
+            bouton="Jouer"
+            desactive={!!prog.blocage}
+            libelle={`${a.titre}. ${a.texte}. Jusqu'à ${texteDuree(max)}. ${expert ? `${medailles} médailles sur ${NIVEAUX_EXPERT}` : `Niveau ${niveau} sur 3`}.`}
             onPress={() => jouer(a)}
-            disabled={!!prog.blocage}
-            accessibilityRole="button"
-            accessibilityLabel={`${a.titre}. ${a.texte}. Jusqu'à ${texteDuree(max)}. ${expert ? detail : `Niveau ${niveau} sur 3`}.`}
-          >
-            {({ pressed }) => (
-              <CarteGrise style={{ opacity: pressed || !!prog.blocage ? 0.6 : 1 }}>
-                <View style={styles.ligne}>
-                  <View style={styles.pastille}>
-                    <Texte allowFontScaling={false} style={{ fontSize: 30, lineHeight: 38 }}>{a.emoji}</Texte>
-                  </View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Texte variante="corpsFort">{a.titre}</Texte>
-                    <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-                      {a.matiere} · {detail}
-                    </Texte>
-                  </View>
-                  <View style={styles.gain}>
-                    <Texte variante="legende" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }}>
-                      +{texteDuree(max)}
-                    </Texte>
-                  </View>
-                </View>
-              </CarteGrise>
-            )}
-          </Pressable>
+          />
         );
       })}
     </>
@@ -145,8 +131,5 @@ const styles = StyleSheet.create({
   rondProchain: { borderColor: Couleurs.orange },
   etiquette: { backgroundColor: alpha(Couleurs.blanc, 0.85), borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 },
   prochaine: { position: 'absolute', top: -10, right: 4 },
-  ligne: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  pastille: { width: 56, height: 56, borderRadius: 18, backgroundColor: Couleurs.blanc, alignItems: 'center', justifyContent: 'center' },
   // Petit texte blanc : fond « temps » (plus foncé que l'orange des gros boutons) pour rester lisible.
-  gain: { backgroundColor: Couleurs.temps, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
 });

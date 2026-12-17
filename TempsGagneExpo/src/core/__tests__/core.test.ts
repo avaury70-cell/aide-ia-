@@ -2,7 +2,7 @@ import { INFO_TRANCHE, TRANCHES, nomLibreAutorise, trancheDepuisAge, trancheSuiv
 import { INFO_MASCOTTE, nomMascotte } from '../mascotte';
 import { choisirIdee, estInapproprie, ideesNoms, nomMarmotteAffiche, proposerNom } from '../nomMarmotte';
 import { rendreGabarit } from '../gabarit';
-import { ContrasteAA, Couleurs, CouleursAbonnement, contraste } from '../charte';
+import { ContrasteAA, Couleurs, CouleursAbonnement, TEINTES_CARTES, contraste } from '../charte';
 import { texteDuree } from '../texte';
 
 const erreur = <T, E>(r: { ok: true; valeur: T } | { ok: false; erreur: E }) => (r.ok ? null : r.erreur);
@@ -143,6 +143,11 @@ describe('charte', () => {
     ];
     for (const [nom, texte, fond] of paires) {
       expect({ nom, ok: contraste(texte, fond) >= ContrasteAA.texte }).toEqual({ nom, ok: true });
+    }
+    // Cartes de jeux : texte blanc sur les deux bouts du dégradé, et couleur foncée de la pilule sur blanc.
+    for (const [haut, bas] of TEINTES_CARTES) {
+      expect({ haut, ok: contraste(Couleurs.blanc, haut) >= ContrasteAA.texte }).toEqual({ haut, ok: true });
+      expect({ bas, ok: contraste(bas, Couleurs.blanc) >= ContrasteAA.texte }).toEqual({ bas, ok: true });
     }
     // Le bouton orange de l'abonnement n'atteint AA qu'en grand texte gras.
     expect(contraste(Couleurs.blanc, CouleursAbonnement.orange)).toBeGreaterThanOrEqual(ContrasteAA.grandTexte);
