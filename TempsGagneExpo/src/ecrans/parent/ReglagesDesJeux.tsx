@@ -3,7 +3,6 @@ import { activitesDuCycle } from '../../contenu';
 import { CHOIX_DIFFICULTE, CHOIX_SEUIL, decalerMinutesJeu } from '../../core/reglagesJeux';
 import { texteDuree } from '../../core/texte';
 import { INFO_TRANCHE } from '../../core/trancheAge';
-import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
 import { Bouton } from '../../ui/Bouton';
 import { TitreSection } from '../../ui/PageVive';
@@ -14,9 +13,8 @@ import { ChoixPastilles, Interrupteur, Reglette } from './Commandes';
 
 /** Réglages des jeux : difficulté, bonnes réponses exigées, et pour chaque jeu : actif + minutes par partie. */
 export function ReglagesDesJeux() {
-  const etat = useEtat();
   const prog = useProgression();
-  const cycle = INFO_TRANCHE[etat.profil?.tranche ?? 'ile'].cycle;
+  const cycle = INFO_TRANCHE[prog.enfant?.tranche ?? 'ile'].cycle;
   const activites = activitesDuCycle(cycle);
   const r = prog.reglages;
 

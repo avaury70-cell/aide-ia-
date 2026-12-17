@@ -48,7 +48,12 @@ export const CLES_JEU = {
   reglages: 'tg.reglages-jeu',
   position: 'tg.derniere-position',
   historique: 'tg.historique-ecran',
+  liaisonEnfant: 'tg.liaison-enfant',
+  liaisonParent: 'tg.liaison-parent',
 };
+
+/** Session du compte anonyme de cet iPhone sur le serveur de liaison (dans le trousseau). */
+const CLE_SESSION_SERVEUR = 'tg.session-serveur';
 
 export const Stockage = {
   /** Lit une donnée de jeu (valeur par défaut si absente ou illisible). */
@@ -108,7 +113,27 @@ export const Stockage = {
       ? AsyncStorage.setItem(CLES.codeParent, JSON.stringify(c))
       : SecureStore.setItemAsync(CLES.codeParent, JSON.stringify(c), { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
 
+  async lireSessionServeur(): Promise<string | null> {
+    try {
+      return trousseauAbsent ? await AsyncStorage.getItem(CLE_SESSION_SERVEUR) : await SecureStore.getItemAsync(CLE_SESSION_SERVEUR);
+    } catch {
+      return null;
+    }
+  },
+  async ecrireSessionServeur(valeur: string | null) {
+    try {
+      if (valeur === null) {
+        if (trousseauAbsent) await AsyncStorage.removeItem(CLE_SESSION_SERVEUR);
+        else await SecureStore.deleteItemAsync(CLE_SESSION_SERVEUR);
+      } else if (trousseauAbsent) await AsyncStorage.setItem(CLE_SESSION_SERVEUR, valeur);
+      else await SecureStore.setItemAsync(CLE_SESSION_SERVEUR, valeur, { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY });
+    } catch {
+      // Sans session enregistrée, l'iPhone devra être relié à nouveau.
+    }
+  },
+
   async toutEffacer() {
+    await Stockage.ecrireSessionServeur(null);
     await AsyncStorage.multiRemove([CLES.configuration, CLES.verrou, CLES.journal, CLES.selection, ...Object.values(CLES_JEU)]);
     if (!trousseauAbsent) await SecureStore.deleteItemAsync(CLES_JEU.position).catch(() => {});
     if (trousseauAbsent) await AsyncStorage.removeItem(CLES.codeParent);

@@ -24,6 +24,8 @@ const INTERDITS = [
   // Le parseur de Snack sur iPhone a refusé « Parameters<typeof Icone>[0]['nom'] » (« Unexpected token »).
   [/\b(Parameters|ReturnType|ConstructorParameters|InstanceType|ComponentProps|ComponentPropsWithoutRef)</, 'type utilitaire calculé (écrire le type à la main ou l’exporter)'],
   [/^\s*(export\s+)?type\s+\w+\s*=.*(>\s*\[|\w\s*\[\s*['"\d])/, 'type indexé « X[…] » (écrire le type à la main ou l’exporter)'],
+  // Aussi dans une annotation (« genre as Commande['genre'] », « (x: Props['nom']) ») : un nom de type en majuscule suivi de ['…'].
+  [/\b[A-Z][A-Za-z0-9]*\[\s*['"][A-Za-z_]\w*['"]\s*\]/, 'type indexé « Type[\'champ\'] » (écrire le type à la main ou l’exporter)'],
   [/\bkeyof\b/, '« keyof » (écrire la liste à la main ou utiliser string)'],
   [/\bAlert\.alert\(/, 'Alert.alert (ne s’affiche pas dans l’aperçu web de Snack : utiliser useConfirmation)'],
 ];

@@ -2,9 +2,11 @@ import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, u
 import { Statistiques, STATS_VIDES, noterPartie } from '../core/badges';
 import { Niveau, NIVEAU_INITIAL, apresReponse } from '../core/exercices';
 import { HORAIRES_PAR_DEFAUT, Horaires, estNuit } from '../core/horaires';
+import { EvenementJournal } from '../core/journal';
 import {
-  BilanJour, arreterSession, bilanDuJour, cleJour, demarrerSession, gagner, resteMs, utiliseMs,
+  BilanJour, arreterSession, bilanDuJour, cleJour, demarrerSession, gagner, resteMs, retirer, utiliseMs,
 } from '../core/minutes';
+import { nomMarmotteDuProfil } from '../core/profil';
 import {
   Blocage, ECOLE_PAR_DEFAUT, Historique, PAUSE_PAR_DEFAUT, PauseObligatoire, PlageHoraire, Protections,
   appliquerPause, avantSession, blocageActuel, finPrevue, limiteDuJour, noterJour,
@@ -43,7 +45,7 @@ export type ReglagesJeu = {
   seuil: number;
 };
 
-const REGLAGES_INITIAUX: ReglagesJeu = {
+export const REGLAGES_INITIAUX: ReglagesJeu = {
   plafond: null,
   plafondWeekend: null,
   pause: PAUSE_PAR_DEFAUT,
@@ -56,10 +58,58 @@ const REGLAGES_INITIAUX: ReglagesJeu = {
   seuil: 0,
 };
 
+/** Réglages lus (stockage, serveur) : on complète ce qui manque avec les valeurs par défaut. */
+export function completerReglages(r: Partial<ReglagesJeu> | null | undefined): ReglagesJeu {
+  const x = r ?? {};
+  return {
+    ...REGLAGES_INITIAUX,
+    ...x,
+    horaires: { ...HORAIRES_PAR_DEFAUT, ...(x.horaires ?? {}) },
+    pause: { ...PAUSE_PAR_DEFAUT, ...(x.pause ?? {}) },
+    ecole: { ...ECOLE_PAR_DEFAUT, ...(x.ecole ?? {}) },
+    jeux: { ...(x.jeux ?? {}) },
+  };
+}
+
+export function protectionsDe(r: ReglagesJeu): Protections {
+  return { horaires: r.horaires, ecole: r.ecole, pause: r.pause, bloqueJusqua: r.bloqueJusqua };
+}
+
+/** Ce qui se calcule à partir des réglages et du temps du jour (identique sur les deux iPhones). */
+export function calculerEcran(reglages: ReglagesJeu, bilan: BilanJour, maintenant: number, tranche: TrancheAge | null) {
+  const limiteSemaine = reglages.plafond ?? (tranche ? INFO_TRANCHE[tranche].plafondParDefautMinutes : 60);
+  const p = protectionsDe(reglages);
+  return {
+    limiteSemaine,
+    plafond: limiteDuJour(maintenant, limiteSemaine, reglages.plafondWeekend),
+    nuit: estNuit(maintenant, reglages.horaires),
+    blocage: blocageActuel(maintenant, bilan, p),
+    finPrevue: finPrevue(maintenant, bilan, p),
+  };
+}
+
 type TachesEnregistrees = { tranche: TrancheAge | null; jour: string; liste: Tache[] };
 
-type Progression = {
+/** L'enfant dont on parle (sur son iPhone : son profil ; chez le parent : ce qu'envoie son iPhone). */
+export type EnfantVu = { prenom: string; age: number; tranche: TrancheAge; nomMarmotte: string | null };
+
+/** Chez le parent seulement : l'enfant est suivi à distance. */
+export type InfoDistante = {
+  /** Dernière fois que l'iPhone de l'enfant a donné des nouvelles (horodatage), ou null. */
+  vuLe: number | null;
+  /** Commandes envoyées que l'iPhone de l'enfant n'a pas encore faites. */
+  enAttente: number;
+  journal: EvenementJournal[];
+  pauseApps: boolean;
+  demo: boolean;
+  erreur: string | null;
+};
+
+export type Progression = {
   pret: boolean;
+  enfant: EnfantVu | null;
+  /** null sur l'iPhone de l'enfant. */
+  distant: InfoDistante | null;
   maintenant: number;
   bilan: BilanJour;
   plafond: number;
@@ -100,12 +150,17 @@ type Progression = {
   debloquerEcran(): void;
   /** Le parent donne du temps, sans dépasser le maximum du jour (pour le dépasser, il change le maximum). */
   donnerTemps(minutes: number): void;
+  /** Le parent retire du temps gagné (jamais moins que le temps déjà utilisé). */
+  retirerTemps(minutes: number): void;
+  /** Réglages reçus de l'iPhone du parent : ils remplacent ceux-ci. */
+  recevoirReglages(r: ReglagesJeu): void;
   /** Le parent arrête le temps en cours : les apps repassent en pause. */
   arreterTemps(): void;
   activerPosition(active: boolean): Promise<boolean>;
 };
 
-const Contexte = createContext<Progression | null>(null);
+export const ContexteProgression = createContext<Progression | null>(null);
+const Contexte = ContexteProgression;
 
 export function useProgression(): Progression {
   const p = useContext(Contexte);
@@ -128,11 +183,9 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
   const [position, setPosition] = useState<DernierePosition | null>(null);
   const [historique, setHistorique] = useState<Historique>({});
 
-  const limiteSemaine = reglages.plafond ?? (tranche ? INFO_TRANCHE[tranche].plafondParDefautMinutes : 60);
-  const plafond = limiteDuJour(maintenant, limiteSemaine, reglages.plafondWeekend);
-  const protections = (r: ReglagesJeu): Protections => ({ horaires: r.horaires, ecole: r.ecole, pause: r.pause, bloqueJusqua: r.bloqueJusqua });
-  const nuit = estNuit(maintenant, reglages.horaires);
-  const blocage = blocageActuel(maintenant, bilan, protections(reglages));
+  const calcul = calculerEcran(reglages, bilan, maintenant, tranche);
+  const { limiteSemaine, plafond, nuit, blocage } = calcul;
+  const protections = protectionsDe;
 
   const bilanRef = useRef(bilan);
   bilanRef.current = bilan;
@@ -162,14 +215,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
         Stockage.ecrireJeu(CLES_JEU.historique, hh);
       }
       setBilan(bilanDuJour(b, Date.now()));
-      setReglages({
-        ...REGLAGES_INITIAUX,
-        ...r,
-        horaires: { ...HORAIRES_PAR_DEFAUT, ...r.horaires },
-        pause: { ...PAUSE_PAR_DEFAUT, ...r.pause },
-        ecole: { ...ECOLE_PAR_DEFAUT, ...r.ecole },
-        jeux: { ...r.jeux },
-      });
+      setReglages(completerReglages(r));
       setTachesEnr(t);
       setStats({ ...STATS_VIDES, ...s });
       setNiveaux(n);
@@ -286,11 +332,12 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
     if (!pret || !reglages.positionActive || !enfantConfigure) return;
     let arreter: () => void = () => {};
     let fini = false;
-    suivreDeplacements((p) => {
+    // Activée depuis l'iPhone du parent : l'iPhone de l'enfant demande l'accès à la position ici.
+    demanderPermission().then((ok) => (ok && !fini ? suivreDeplacements((p) => {
       if (!doitEnregistrer(positionRef.current, p)) return;
       setPosition(p);
       Stockage.ecrirePosition(JSON.stringify(p));
-    }).then((a) => {
+    }) : Promise.resolve(() => {}))).then((a) => {
       if (fini) a();
       else arreter = a;
     });
@@ -308,8 +355,11 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const profil = etat.profil;
   const valeur: Progression = {
     pret,
+    enfant: profil ? { prenom: profil.prenom, age: profil.age, tranche: profil.tranche, nomMarmotte: nomMarmotteDuProfil(profil) } : null,
+    distant: null,
     maintenant,
     bilan,
     plafond,
@@ -317,7 +367,7 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
     limiteSemaine,
     nuit,
     blocage,
-    finPrevue: finPrevue(maintenant, bilan, protections(reglages)),
+    finPrevue: calcul.finPrevue,
     historique,
     taches: tachesEnr.liste,
     stats,
@@ -406,6 +456,30 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
       changerBilan(r.bilan);
       etat.noter('tempsDonne');
       setMaintenant(t);
+    },
+
+    retirerTemps(minutes) {
+      const t = Date.now();
+      const r = retirer(bilanDuJour(bilanRef.current, t), minutes, t);
+      if (r.retirees <= 0) return;
+      changerBilan(r.bilan);
+      etat.noter('tempsRetire');
+      // Session en cours : l'alerte « Plus que 5 minutes » est reprogrammée sur la nouvelle fin.
+      if (r.bilan.sessionDebut !== null) programmerAlerteFin(finPrevue(t, r.bilan, protections(reglagesRef.current)), t);
+      setMaintenant(t);
+    },
+
+    recevoirReglages(r) {
+      const avant = reglagesRef.current;
+      setReglages(r);
+      Stockage.ecrireJeu(CLES_JEU.reglages, r);
+      if (avant.bloqueJusqua !== r.bloqueJusqua) etat.noter(r.bloqueJusqua !== null ? 'ecranBloque' : 'ecranDebloque');
+      else etat.noter('reglagesRecus');
+      if (avant.positionActive && !r.positionActive) {
+        setPosition(null);
+        Stockage.ecrirePosition(null);
+      }
+      setMaintenant(Date.now());
     },
 
     arreterTemps() {

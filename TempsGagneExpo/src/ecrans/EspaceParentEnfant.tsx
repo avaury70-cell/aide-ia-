@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { PAS_HORAIRE, decalerHeure, texteHeure } from '../core/horaires';
 import { LIBELLE_EVENEMENT } from '../core/journal';
 import { lienPlans, texteIlYA } from '../core/position';
-import { nomMarmotteDuProfil } from '../core/profil';
 import { texteSelection } from '../core/selection';
 import { INFO_TRANCHE } from '../core/trancheAge';
 import { useEtat } from '../etat/EtatApp';
@@ -25,6 +24,7 @@ import { NommerMascotte } from './NommerMascotte';
 import { Interrupteur, Reglette } from './parent/Commandes';
 import { ReglagesDesJeux } from './parent/ReglagesDesJeux';
 import { ReglagesEcole, ReglagesEcran } from './parent/ReglagesEcran';
+import { LiaisonSurIPhoneEnfant } from './parent/Liaison';
 import { EnteteEcran, TableauEcran } from './parent/TableauEcran';
 import { TachesParent } from './parent/TachesParent';
 
@@ -54,16 +54,22 @@ export function EspaceParentEnfant() {
       </Fond>
     );
   }
-  return <Reglages />;
+  return <PanneauParent fermer={() => router.back()} />;
 }
 
 type Onglet = 'resume' | 'taches' | 'position' | 'reglages';
 const ORDRE: Onglet[] = ['resume', 'taches', 'position', 'reglages'];
 
-function Reglages() {
+/**
+ * Espace parent : temps d'écran, tâches, position, réglages.
+ * Sur l'iPhone de l'enfant (avec le code parent) ou, à distance, sur l'iPhone du parent (`prog.distant`).
+ */
+export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; retirerEnfant?: () => void }) {
   const etat = useEtat();
   const prog = useProgression();
-  const profil = etat.profil;
+  const profil = prog.enfant;
+  const distant = prog.distant !== null;
+  const journal = prog.distant ? prog.distant.journal : etat.journal;
   // « ?onglet=reglages » : ouvert depuis l'écran du mode nuit de l'enfant.
   const params = useLocalSearchParams();
   const [onglet, setOnglet] = useState<Onglet>(params.onglet === 'reglages' ? 'reglages' : 'resume');
@@ -101,13 +107,13 @@ function Reglages() {
         <>
           <EnteteProfil
             mascotte="marmotte"
-            nomMarmotte={profil ? nomMarmotteDuProfil(profil) : undefined}
+            nomMarmotte={profil?.nomMarmotte ?? undefined}
             titre={profil?.prenom ?? 'Espace parent'}
-            sousTitre={profil ? `Espace parent · ${profil.age} ans` : 'Espace parent'}
+            sousTitre={profil ? `${distant ? 'Suivi à distance' : 'Espace parent'} · ${profil.age} ans` : 'Espace parent'}
             droite={
               <View style={styles.boutonsHaut}>
-                <BoutonRond icone="swap-horizontal" libelle="Revenir au choix parent / enfant" onPress={revenirAuChoix} />
-                <BoutonRond icone="close" libelle="Fermer l'espace parent" onPress={() => router.back()} />
+                {distant ? null : <BoutonRond icone="swap-horizontal" libelle="Revenir au choix parent / enfant" onPress={revenirAuChoix} />}
+                <BoutonRond icone="close" libelle="Fermer" onPress={fermer} />
               </View>
             }
           />
@@ -129,10 +135,10 @@ function Reglages() {
       {onglet === 'resume' ? (
         <>
           <TableauEcran allerAuxReglages={() => setOnglet('reglages')} />
-          <TitreSection titre="Journal" compteur={etat.journal.length > 0 ? String(etat.journal.length) : undefined} />
+          <TitreSection titre="Journal" compteur={journal.length > 0 ? String(journal.length) : undefined} />
           <CarteGrise>
-            {etat.journal.length === 0 ? <Texte couleur={Couleurs.texteSecondaire}>Rien pour le moment.</Texte> : null}
-            {[...etat.journal]
+            {journal.length === 0 ? <Texte couleur={Couleurs.texteSecondaire}>Rien pour le moment.</Texte> : null}
+            {[...journal]
               .reverse()
               .slice(0, 20)
               .map((e, i) => (
@@ -204,19 +210,65 @@ function Reglages() {
           <ReglagesDesJeux />
 
           <TitreSection titre="Pause" />
-          <CarteGrise>
-            <LigneReglage icone="pause-circle" titre="Apps en pause" droite={<Interrupteur valeur={pause} onChange={etat.activerPause} libelle="Apps en pause" />} />
-            <LigneReglage icone="apps" titre="Apps choisies" texte={texteSelection(etat.selection)} onPress={() => setFenetre('apps')} />
-          </CarteGrise>
+          {prog.distant ? (
+            <CarteGrise>
+              <LigneReglage
+                icone="pause-circle"
+                titre="Apps en pause"
+                texte={`${prog.distant.pauseApps ? 'Oui' : 'Non (suspendue)'}. Le choix des apps se fait sur l'iPhone de ${profil?.prenom ?? 'ton enfant'} (cadenas, code parent).`}
+              />
+              {prog.distant.demo ? (
+                <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+                  Mode démo (Expo Go) : la pause est simulée, et ses réglages ne s'appliquent que quand Temps Gagné est ouvert sur son iPhone.
+                </Texte>
+              ) : null}
+            </CarteGrise>
+          ) : (
+            <CarteGrise>
+              <LigneReglage icone="pause-circle" titre="Apps en pause" droite={<Interrupteur valeur={pause} onChange={etat.activerPause} libelle="Apps en pause" />} />
+              <LigneReglage icone="apps" titre="Apps choisies" texte={texteSelection(etat.selection)} onPress={() => setFenetre('apps')} />
+            </CarteGrise>
+          )}
 
           <TitreSection titre="Enfant" />
           <CarteGrise>
             <Info libelle="Prénom" valeur={profil?.prenom ?? '—'} />
             <Info libelle="Âge" valeur={profil ? `${profil.age} ans` : '—'} />
             <Info libelle="Interface" valeur={profil ? INFO_TRANCHE[profil.tranche].nomInterface : '—'} />
-            <LigneReglage icone="happy" titre="Mascotte" texte={profil ? nomMarmotteDuProfil(profil) : '—'} onPress={() => setFenetre('nom')} />
+            {distant ? (
+              <Info libelle="Mascotte" valeur={profil?.nomMarmotte ?? '—'} />
+            ) : (
+              <LigneReglage icone="happy" titre="Mascotte" texte={profil?.nomMarmotte ?? '—'} onPress={() => setFenetre('nom')} />
+            )}
           </CarteGrise>
 
+          {distant ? null : <LiaisonSurIPhoneEnfant />}
+
+          {distant ? (
+            <>
+              <TitreSection titre="Famille" />
+              <CarteGrise>
+                <LigneReglage
+                  icone="person-remove"
+                  titre={`Retirer ${profil?.prenom ?? 'cet enfant'} de la famille`}
+                  texte="Son iPhone n'est plus relié au tien. Rien n'est effacé sur son iPhone."
+                  onPress={() =>
+                    demander({
+                      titre: `Retirer ${profil?.prenom ?? 'cet enfant'} de la famille ?`,
+                      texte: "Tu ne pourras plus suivre ni régler son iPhone d'ici. Pour le relier à nouveau, il faudra un nouveau code.",
+                      confirmer: 'Retirer',
+                      onConfirmer: () => retirerEnfant?.(),
+                    })
+                  }
+                />
+              </CarteGrise>
+            </>
+          ) : null}
+        </>
+      ) : null}
+
+      {onglet === 'reglages' && !distant ? (
+        <>
           <TitreSection titre="Protections" />
           <CarteGrise>
             <LigneReglage icone="shield-checkmark" titre="Autorisation Temps d'écran" texte={etat.autorisation === 'accordee' ? 'Accordée' : 'Retirée'} />
@@ -240,7 +292,7 @@ function Reglages() {
         </>
       ) : null}
 
-      <Bouton titre="Fermer" onPress={() => router.back()} />
+      <Bouton titre="Fermer" onPress={fermer} />
       {confirmation}
 
       <Modal visible={fenetre !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setFenetre(null)}>
@@ -262,11 +314,11 @@ function Reglages() {
 
 /** La position de l'enfant : dernière position seulement, mise à jour quand il se déplace. */
 function OngletPosition() {
-  const etat = useEtat();
   const prog = useProgression();
   const p = prog.position;
   const [refus, setRefus] = useState(false);
-  const prenom = etat.profil?.prenom ?? 'ton enfant';
+  const prenom = prog.enfant?.prenom ?? 'ton enfant';
+  const distant = prog.distant !== null;
   return (
     <>
       <Texte variante="titre" accessibilityRole="header">
@@ -313,10 +365,11 @@ function OngletPosition() {
         <Texte variante="corpsFort">Comment ça marche</Texte>
         <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
           • Pas de suivi permanent : la position est mise à jour seulement quand {prenom} se déplace (200 m ou plus).{'\n'}
-          • Seule la dernière position est gardée, chiffrée sur cet iPhone, et effacée après 24 h.{'\n'}
+          • Seule la dernière position est gardée, et effacée après 24 h.{'\n'}
           • {prenom} voit « Tes parents voient où tu es » dans son profil.{'\n'}
-          • Pour l'instant, la position se met à jour quand l'app est ouverte, et se lit ici, sur l'iPhone de {prenom}. La voir
-          depuis ton iPhone viendra avec la liaison entre les deux iPhones (étape 6).
+          {distant
+            ? `• En l'activant d'ici, l'iPhone de ${prenom} demandera l'accès à sa position à la prochaine ouverture de Temps Gagné.\n• Pour l'instant (mode démo), la position se met à jour quand Temps Gagné est ouvert sur son iPhone.`
+            : `• Pour l'instant (mode démo), la position se met à jour quand l'app est ouverte. Si cet iPhone est relié au tien, tu la vois aussi d'ici.`}
         </Texte>
       </CarteGrise>
     </>

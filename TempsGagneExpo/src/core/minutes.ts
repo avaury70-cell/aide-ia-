@@ -89,3 +89,13 @@ export function finSession(bilan: BilanJour, maintenant: number): number | null 
   if (bilan.sessionDebut === null) return null;
   return maintenant + resteMs(bilan, maintenant);
 }
+
+/**
+ * Le parent retire du temps gagné. On ne descend jamais sous le temps déjà utilisé (minute entamée comprise) :
+ * s'il ne reste plus rien, la session s'arrête au prochain contrôle. Renvoie aussi combien ont vraiment été retirées.
+ */
+export function retirer(bilan: BilanJour, minutes: number, maintenant: number): { bilan: BilanJour; retirees: number } {
+  const plancher = Math.min(bilan.gagnees, Math.ceil(utiliseMs(bilan, maintenant) / 60000));
+  const nouveau = Math.max(plancher, bilan.gagnees - Math.max(0, Math.round(minutes)));
+  return { bilan: { ...bilan, gagnees: nouveau }, retirees: bilan.gagnees - nouveau };
+}

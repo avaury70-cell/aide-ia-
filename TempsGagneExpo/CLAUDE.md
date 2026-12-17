@@ -52,8 +52,9 @@ Les protections passent donc avant le temps gagné, et le temps gagné ne les co
 - temps d'écran **maximum par jour** (lundi–vendredi, et une autre limite possible le week-end) ; le temps gagné ne le dépasse jamais ;
 - **pause obligatoire** (active par défaut : 10 min après 30 min d'écran d'affilée ; arrêter puis rouvrir ne remet pas le compteur à zéro tant que la pause n'a pas été faite) ;
 - **mode nuit** (actif par défaut) et **heures d'école** (désactivées par défaut, jours au choix) : apps et jeux en pause ;
-- **blocage immédiat** par le parent (1 h ou jusqu'au lever), « Arrêter le temps maintenant », « Donner 15 min »
-  (sans dépasser le maximum du jour : pour donner plus, le parent augmente le maximum) ;
+- **blocage immédiat** par le parent (1 h ou jusqu'au lever), « Arrêter le temps maintenant », et la **roue du temps**
+  (`RoueTemps`, sur les deux iPhones) : + donne 15 min (sans dépasser le maximum du jour : pour donner plus, le parent
+  augmente le maximum), − en retire 15 (jamais sous le temps déjà utilisé) ;
 - **alerte « Plus que 5 minutes »** : notification locale programmée sur l'iPhone de l'enfant (`src/etat/alertes.ts`) ;
 - espace parent : premier onglet « Écran » (temps du jour, état, gestes du parent, graphique des 7 derniers jours,
   résumé des protections) ; Réglages commencent par « Temps d'écran » et « Pause obligatoire ».
@@ -74,15 +75,16 @@ Les protections passent donc avant le temps gagné, et le temps gagné ne les co
 | Nom de la marmotte | Le nom choisi par l'enfant remplace partout le nom par défaut (y compris « Compte avec Momo ») ; balises `{marmotte}`, `{de marmotte}`, `{que marmotte}` (`src/core/gabarit.ts`) |
 | Mascottes | Dessins provisoires en formes React Native (`src/ui/Mascottes.tsx`) en attendant ceux de `design/` (à importer en images PNG) |
 | Code parent | Salé + étiré (SHA-256 × 2000, en TypeScript pur), stocké dans `expo-secure-store` ; blocage progressif après 5 erreurs |
-| Persistance | `AsyncStorage` (configuration, journal, sélection) ; synchronisation parent ↔ enfant à décider à l'étape 6 (CloudKit n'est pas directement accessible depuis Expo) |
-| Navigation | Espace enfant à 5 onglets en bas (Accueil, Île aux jeux, Temps avec le cercle, Tâches, Moi) ; espace parent sur l'iPhone de l'enfant à 4 onglets (Écran, Tâches, Position, Réglages) ; onglets faits main (`BarreOnglets`), pas de navigation à onglets d'Expo Router |
+| Persistance | `AsyncStorage` (configuration, journal, sélection) |
+| Liaison parent ↔ enfant (17/12/2026) | **Supabase** (choisi par le porteur du projet), appelé avec un simple `fetch` (pas de SDK) : `src/etat/synchro/`. Chaque iPhone a un compte **anonyme** (aucun e-mail). Base : `supabase/installation.sql` (tables fermées, tout passe par des fonctions qui vérifient qui appelle ; testé sur PostgreSQL 16). Liaison par **code à 6 chiffres** (15 min, usage unique, 10 essais faux par heure au plus) ; un 2e parent rejoint avec un code « parent ». L'iPhone de l'enfant envoie son état toutes les 15 s (app ouverte) et reçoit les réglages (numéro de version : le parent gagne en cas de conflit) et les commandes (donner, retirer, arrêter, tâches), faites une seule fois. Adresse et clé publique dans `src/etat/synchro/config.ts` (vides = liaison pas configurée, l'app marche quand même). Guide : `supabase/LISEZMOI.md`. |
+| Navigation | Espace enfant à 5 onglets en bas (Accueil, Île aux jeux, Temps avec le cercle, Tâches, Moi) ; espace parent sur l'iPhone de l'enfant à 4 onglets (Écran, Tâches, Position, Réglages) ; iPhone du parent à 3 onglets (Enfants, Ajouter, Plus), chaque enfant ouvre la même fiche à 4 onglets, à distance (`/enfant?id=…`, `PanneauParent` + `FournisseurProgressionDistante`) ; onglets faits main (`BarreOnglets`), pas de navigation à onglets d'Expo Router |
 | Contenu | `src/contenu/cycle1.ts`…`cycle4.ts` : même forme que les JSON prévus, mais en TypeScript pour que Snack les charge sans réglage |
 | Minutes | `src/core/minutes.ts` : gagnées jusqu'au plafond (réglable par le parent, 15 min à 4 h), utilisées par sessions (les apps s'ouvrent), remise à zéro chaque jour. En mode démo, la fin de session n'est contrôlée que si l'app est ouverte ; le vrai blocage à la fin du temps (DeviceActivity) est à faire avec le development build |
 | Réglages des jeux (15/12/2026) | `src/core/reglagesJeux.ts` : pour chaque jeu, le parent choisit actif / caché et les minutes d'une partie réussie (par défaut 5 / 10 / 10 / 15 min selon le cycle, de 1 min à 1 h). Difficulté automatique ou imposée (facile, moyen, difficile). Récompense au prorata des bonnes réponses, ou « tout ou rien » avec un seuil (3, 4 ou 5 sur 5). Les 3–5 ans gagnent toujours tout. Le champ `minutes` de chaque exercice ne sert plus à la récompense. |
 | Tâches personnalisées (15/12/2026) | Le parent ajoute (titre + image + minutes), supprime et change le temps des tâches (onglet Tâches, « Modifier »). La liste par défaut ne revient que si l'âge change. |
 | Retour en arrière (15/12/2026) | Chaque écran a un retour : choix parent / enfant depuis la configuration (bienvenue), l'accueil parent (flèche en haut) et l'espace parent de l'enfant (bouton ⇄ en haut, ou Réglages › Cet iPhone) ; côté enfant, onglet Moi › « Pour les parents » : « Espace parent » et « Revenir au choix parent / enfant », **toujours derrière le code parent**. Revenir au choix **n'efface rien** (`revenirAuChoix`) : rechoisir « enfant » ramène directement à l'espace de l'enfant. Seul « Tout effacer sur cet iPhone » (Réglages › Cet iPhone) supprime tout ; les fenêtres ont un bouton Fermer. |
 | Mode nuit | `src/core/horaires.ts` : par défaut 20 h 30 → 7 h, réglable par pas de 15 min ; tout reste en pause et les jeux dorment |
-| Localisation | Niveau « dernière position » : carte avec la dernière position + zones (arrivée école, départ maison). Désactivé par défaut ; données chiffrées ; seule la dernière position est gardée, historique effacé après 24 h ; l'enfant voit « Tes parents voient où tu es ». **Fait (15/12/2026)** : `expo-location`, mise à jour seulement après un déplacement de 200 m (pas de suivi permanent), stockée dans le trousseau, lisible dans l'espace parent de l'iPhone de l'enfant, bouton « Ouvrir dans Plans » (aucun service de carte tiers). Reste : mises à jour app fermée (development build) et affichage sur l'iPhone du parent (synchronisation, étape 6). Les zones (école, maison) restent à faire. |
+| Localisation | Niveau « dernière position » : carte avec la dernière position + zones (arrivée école, départ maison). Désactivé par défaut ; données chiffrées ; seule la dernière position est gardée, historique effacé après 24 h ; l'enfant voit « Tes parents voient où tu es ». **Fait (15/12/2026)** : `expo-location`, mise à jour seulement après un déplacement de 200 m (pas de suivi permanent), stockée dans le trousseau, lisible dans l'espace parent de l'iPhone de l'enfant, bouton « Ouvrir dans Plans » (aucun service de carte tiers). **17/12/2026** : visible aussi sur l'iPhone du parent via la liaison Supabase (envoyée seulement si le parent l'a activée ; l'activer à distance fait demander l'accès sur l'iPhone de l'enfant à l'ouverture suivante). Reste : mises à jour app fermée (development build). Les zones (école, maison) restent à faire. |
 
 ## Contraintes Screen Time avec Expo
 
@@ -122,6 +124,7 @@ Source : pages JSON de developer.apple.com (`/tutorials/data/documentation/...js
   profil, étapes de configuration, journal, sélection, charte + contraste AA).
 - `src/screentime/` : façade sur `react-native-device-activity` (chargée seulement si le module natif existe).
 - `src/etat/` : état de l'app (`EtatApp.tsx`), données de jeu (`Progression.tsx` : minutes, tâches, badges, horaires, position), stockage, localisation.
+- `src/etat/synchro/` : liaison avec Supabase (`serveur.ts` : fetch ; `SynchroEnfant.tsx` : iPhone de l'enfant ; `Famille.tsx` : iPhone du parent ; `ProgressionDistante.tsx` : l'enfant vu à distance, même forme que `Progression`). Logique pure : `src/core/synchro.ts`.
 - `src/ui/` : charte (thème, pâte à modeler, boutons, mascottes animées, clavier du code).
 - `src/contenu/` : exercices et activités par cycle.
 - `src/ecrans/` : écrans (`enfant/` : onglets de l'enfant ; `jeux/` : partie et façons de jouer) ; `src/app/` : routes Expo Router.
@@ -199,7 +202,9 @@ Jeu des ombres : l'emoji est affiché en silhouette (texte transparent + ombre) 
 3. ✅ Moteur des minutes : gagner, dépenser, plafond, horaires, mode nuit (le blocage natif à la fin du temps reste à brancher avec le development build).
 4. ✅ Moteur d'exercices + contenu des 4 cycles (à relire par un enseignant), île aux jeux (commune aux 4 âges pour l'instant).
 5. Les 3 autres interfaces.
-6. Espace parent, synchronisation, notifications, alertes, localisation.
+6. Espace parent, synchronisation, notifications, alertes, localisation. **En cours (17/12/2026)** : liaison Supabase faite et testée
+   (base locale + deux navigateurs) ; reste à brancher le vrai projet Supabase (adresse + clé), puis l'envoi en arrière-plan
+   (app fermée) et les notifications au parent, qui demandent le development build.
 7. ✅ Tâches maison validées en personne : faites sur l'iPhone de l'enfant (le parent valide avec son code), tâches personnalisées par le parent (ajout, suppression, minutes).
 8. Abonnement, essai, paywall.
 9. Tests, accessibilité, textes App Store, étiquette de confidentialité.

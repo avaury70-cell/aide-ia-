@@ -8,6 +8,8 @@ import { Baloo2_500Medium, Baloo2_600SemiBold, Baloo2_700Bold, Baloo2_800ExtraBo
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurEtat } from '../etat/EtatApp';
 import { FournisseurProgression } from '../etat/Progression';
+import { FournisseurFamille } from '../etat/synchro/Famille';
+import { FournisseurSynchroEnfant } from '../etat/synchro/SynchroEnfant';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -33,12 +35,17 @@ export default function Racine() {
     <SafeAreaProvider>
       <FournisseurEtat>
         <FournisseurProgression>
-        <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="charte" options={{ animation: 'slide_from_right' }} />
-          <Stack.Screen name="espace-parent" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-        </Stack>
+          <FournisseurSynchroEnfant>
+            <FournisseurFamille>
+              <StatusBar style="dark" />
+              <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
+                <Stack.Screen name="index" />
+                <Stack.Screen name="charte" options={{ animation: 'slide_from_right' }} />
+                <Stack.Screen name="espace-parent" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+                <Stack.Screen name="enfant" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+              </Stack>
+            </FournisseurFamille>
+          </FournisseurSynchroEnfant>
         </FournisseurProgression>
       </FournisseurEtat>
     </SafeAreaProvider>

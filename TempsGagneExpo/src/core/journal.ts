@@ -18,6 +18,9 @@ export type GenreEvenement =
   | 'ecranDebloque'
   | 'tempsDonne'
   | 'tempsArrete'
+  | 'tempsRetire'
+  | 'reglagesRecus'
+  | 'telephoneRelie'
   | 'pauseObligatoire';
 
 export type EvenementJournal = { genre: GenreEvenement; date: number };
@@ -43,6 +46,9 @@ export const LIBELLE_EVENEMENT: Record<GenreEvenement, string> = {
   ecranDebloque: "Écran débloqué par le parent",
   tempsDonne: 'Temps donné par le parent',
   tempsArrete: 'Temps en cours arrêté par le parent',
+  tempsRetire: 'Temps retiré par le parent',
+  reglagesRecus: "Réglages changés depuis l'iPhone du parent",
+  telephoneRelie: "iPhone relié à celui du parent",
   pauseObligatoire: "Pause obligatoire : trop d'écran d'affilée",
 };
 

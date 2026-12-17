@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { EMOJIS_TACHE } from '../../core/taches';
 import { texteDuree } from '../../core/texte';
-import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
 import { Bouton } from '../../ui/Bouton';
 import { useConfirmation } from '../../ui/Confirmation';
@@ -21,14 +20,13 @@ const plusTache = (m: number) => borner(m < PAS_TACHE ? PAS_TACHE : m + PAS_TACH
 
 /** Onglet Tâches de l'espace parent : valider en personne, régler le temps, ajouter ou supprimer des tâches. */
 export function TachesParent() {
-  const etat = useEtat();
   const prog = useProgression();
   const [confirmation, demander] = useConfirmation();
   const [modifier, setModifier] = useState(false);
   const [titre, setTitre] = useState('');
   const [emoji, setEmoji] = useState(EMOJIS_TACHE[0]);
   const [minutes, setMinutes] = useState(10);
-  const prenom = etat.profil?.prenom ?? 'ton enfant';
+  const prenom = prog.enfant?.prenom ?? 'ton enfant';
 
   const ajouter = () => {
     if (!titre.trim()) return;

@@ -3,7 +3,6 @@ import { PAS_HORAIRE, decalerHeure, texteHeure } from '../../core/horaires';
 import { CHOIX_DUREE_PAUSE, CHOIX_ECRAN_MAX, JOURS_SEMAINE, PlageHoraire, basculerJour, decalerDansListe } from '../../core/protection';
 import { texteDuree } from '../../core/texte';
 import { INFO_TRANCHE } from '../../core/trancheAge';
-import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
 import { LigneReglage, TitreSection } from '../../ui/PageVive';
 import { CarteGrise } from '../../ui/Pate';
@@ -17,10 +16,9 @@ const borner = (m: number) => Math.max(LIMITE_MIN, Math.min(LIMITE_MAX, m));
 
 /** Réglages qui protègent l'enfant : temps d'écran maximum (semaine, week-end) et pause obligatoire. */
 export function ReglagesEcran() {
-  const etat = useEtat();
   const prog = useProgression();
   const r = prog.reglages;
-  const profil = etat.profil;
+  const profil = prog.enfant;
   const weekend = r.plafondWeekend;
 
   return (
