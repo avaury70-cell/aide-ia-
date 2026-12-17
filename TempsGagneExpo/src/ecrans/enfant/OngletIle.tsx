@@ -26,7 +26,7 @@ import { Couleurs, Polices, alpha } from '../../ui/theme';
 
 /** Hauteur d'une étape sur la carte. */
 const PAS = 116;
-const HAUT = 70;
+const HAUT = 110;
 const OR: [string, string] = ['#FFD45C', '#F0A11F'];
 
 /**
@@ -132,7 +132,7 @@ export function OngletIle({ jouer }: { jouer: (a: Activite, etape?: number) => v
       <View style={[styles.carte, { height: hauteur }]} onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}>
         {largeur > 0 ? (
           <>
-            <FondsDesZones etapes={etapes} />
+            <FondsDesZones etapes={etapes} pos={pos} largeur={largeur} />
             <DecorsDuChemin etapes={etapes} pos={pos} largeur={largeur} />
             {/* La route : bord, puis chaussée (en or quand les deux étapes sont jouées). */}
             {etapes.slice(1).map((e, k) => (
@@ -204,7 +204,7 @@ function Troncon({ a, b, fait }: { a: Point; b: Point; fait: boolean }) {
 }
 
 /** Une bande de couleur par zone, avec son nom en bannière. */
-function FondsDesZones({ etapes }: { etapes: number[] }) {
+function FondsDesZones({ etapes, pos, largeur }: { etapes: number[]; pos: (e: number, k: number) => Point; largeur: number }) {
   const blocs: { debut: number; fin: number; numero: number }[] = [];
   etapes.forEach((e, k) => {
     const z = Math.floor((e - 1) / ETAPES_PAR_ZONE);
@@ -219,11 +219,13 @@ function FondsDesZones({ etapes }: { etapes: number[] }) {
         const top = i === 0 ? 0 : HAUT + b.debut * PAS - PAS / 2;
         const bas = i === blocs.length - 1 ? HAUT * 2 + (etapes.length - 1) * PAS : HAUT + b.fin * PAS + PAS / 2;
         const premiereDeZone = (etapes[b.debut] - 1) % ETAPES_PAR_ZONE === 0;
+        // Bannière du côté libre (à l'opposé de la première étape de la zone) pour ne rien cacher.
+        const aDroite = pos(etapes[b.debut], b.debut).x < largeur / 2;
         return (
           <View key={b.numero} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top, height: bas - top }}>
             <LinearGradient colors={zone.fond} style={StyleSheet.absoluteFill} />
             {premiereDeZone ? (
-              <View style={styles.banniere}>
+              <View style={[styles.banniere, aDroite ? { right: 12 } : { left: 12 }]}>
                 <Texte variante="legende" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }} allowFontScaling={false}>
                   {zone.nom}
                 </Texte>
@@ -243,6 +245,8 @@ function DecorsDuChemin({ etapes, pos, largeur }: { etapes: number[]; pos: (e: n
       {etapes.map((e, k) => {
         const p = pos(e, k);
         const zone = zoneDe(e);
+        // Pas de décor à côté de la bannière d'une nouvelle zone.
+        if ((e - 1) % ETAPES_PAR_ZONE === 0) return null;
         const nom = zone.decors[e % zone.decors.length];
         const aGauche = p.x > largeur / 2;
         const taille = 44 + (e % 3) * 8;
@@ -427,7 +431,6 @@ const styles = StyleSheet.create({
   banniere: {
     position: 'absolute',
     top: 10,
-    alignSelf: 'center',
     backgroundColor: alpha('#2D3157', 0.78),
     borderRadius: 999,
     paddingHorizontal: 14,
