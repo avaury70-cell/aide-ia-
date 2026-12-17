@@ -53,7 +53,7 @@ export function OngletIle({ jouer }: { jouer: (a: Activite) => void }) {
         const niveau = prog.niveau(a.id).difficulte;
         const expert = estActiviteExpert(a.id);
         const medailles = expert ? niveauExpertDe(prog.stats, a.id) : 0;
-        const detail = expert ? `🏅 ${medailles} / ${NIVEAUX_EXPERT} médailles` : `Niveau ${'★'.repeat(niveau)}${'☆'.repeat(3 - niveau)}`;
+        const detail = expert ? `🏅 ${medailles}/${NIVEAUX_EXPERT}` : `${'★'.repeat(niveau)}${'☆'.repeat(3 - niveau)}`;
         return (
           <CarteJeu
             key={a.id}

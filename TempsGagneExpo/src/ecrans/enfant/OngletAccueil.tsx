@@ -50,7 +50,6 @@ export function OngletAccueil({ jouer, allerAuxTaches }: { jouer: (a: Activite) 
                 emoji={a.emoji}
                 titre={a.titre}
                 texte={a.texte}
-                detail={a.matiere}
                 bouton={`+ ${texteDuree(minutes)}`}
                 libelle={`${a.titre}. ${a.texte}. Gagner jusqu'à ${texteDuree(minutes)}`}
                 onPress={() => jouer(a)}
