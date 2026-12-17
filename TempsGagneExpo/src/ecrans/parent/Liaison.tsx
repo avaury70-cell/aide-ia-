@@ -62,7 +62,7 @@ export function CodeAffiche({ code }: { code: string }) {
 }
 
 /** Sur l'iPhone de l'enfant (espace parent › Réglages) : relier cet iPhone à celui du parent. */
-export function LiaisonSurIPhoneEnfant() {
+export function LiaisonSurIPhoneEnfant({ sansTitre }: { sansTitre?: boolean }) {
   const synchro = useSynchroEnfant();
   const prog = useProgression();
   const [confirmation, demander] = useConfirmation();
@@ -70,7 +70,7 @@ export function LiaisonSurIPhoneEnfant() {
 
   return (
     <>
-      <TitreSection titre="Liaison avec ton iPhone" />
+      {sansTitre ? null : <TitreSection titre="Liaison avec ton iPhone" />}
       <CarteGrise>
         {!synchro.configuree ? (
           <LigneReglage

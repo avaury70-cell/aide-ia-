@@ -14,8 +14,8 @@ const LIMITE_MIN = 15;
 const LIMITE_MAX = 240;
 const borner = (m: number) => Math.max(LIMITE_MIN, Math.min(LIMITE_MAX, m));
 
-/** Réglages qui protègent l'enfant : temps d'écran maximum (semaine, week-end) et pause obligatoire. */
-export function ReglagesEcran() {
+/** Temps d'écran maximum par jour (semaine, week-end). */
+export function ReglagesTempsEcran() {
   const prog = useProgression();
   const r = prog.reglages;
   const profil = prog.enfant;
@@ -23,7 +23,6 @@ export function ReglagesEcran() {
 
   return (
     <>
-      <TitreSection titre="Temps d'écran" />
       <CarteGrise>
         <Texte variante="corpsFort">Maximum par jour (lundi → vendredi)</Texte>
         <ChoixDuree
@@ -58,8 +57,16 @@ export function ReglagesEcran() {
           {texteDuree(profil ? INFO_TRANCHE[profil.tranche].plafondParDefautMinutes : 60)} au plus.
         </Texte>
       </CarteGrise>
+    </>
+  );
+}
 
-      <TitreSection titre="Pause obligatoire" />
+/** Pause obligatoire (pause des yeux) après trop d'écran d'affilée. */
+export function ReglagesPause() {
+  const prog = useProgression();
+  const r = prog.reglages;
+  return (
+    <>
       <CarteGrise>
         <LigneReglage
           icone="eye"
@@ -99,13 +106,13 @@ export function ReglagesEcran() {
 }
 
 /** Heures d'école : tout reste en pause (apps et jeux), les jours choisis. */
-export function ReglagesEcole() {
+export function ReglagesEcole({ sansTitre }: { sansTitre?: boolean }) {
   const prog = useProgression();
   const e = prog.reglages.ecole;
   const changer = (f: (x: PlageHoraire) => PlageHoraire) => prog.modifierReglages((x) => ({ ...x, ecole: f(x.ecole) }));
   return (
     <>
-      <TitreSection titre="Heures d'école" />
+      {sansTitre ? null : <TitreSection titre="Heures d'école" />}
       <CarteGrise>
         <LigneReglage
           icone="school"

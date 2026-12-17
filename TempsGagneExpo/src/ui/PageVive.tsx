@@ -175,7 +175,7 @@ export function TitreSection({ titre, compteur }: { titre: string; compteur?: st
 }
 
 /** Couleur fixe d'une icône (toujours la même pour une même icône), parmi les teintes des cartes. */
-function teinteIcone(icone: string): [string, string] {
+export function teinteIcone(icone: string): [string, string] {
   let h = 0;
   for (let i = 0; i < icone.length; i++) h = (h * 31 + icone.charCodeAt(i)) % 997;
   return TEINTES_CARTES[h % TEINTES_CARTES.length];

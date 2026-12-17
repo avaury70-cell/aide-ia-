@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { BilanJour, bilanDuJour, resteMinutes, sessionEnCours, utiliseMs } from '../core/minutes';
 import { LIBELLE_BLOCAGE } from '../core/protection';
@@ -18,7 +19,11 @@ import { Icone } from '../ui/Elements';
 import { BarreOnglets, BoutonRond, CarteVive, EnteteProfil, LigneReglage, PageVive, TitreSection } from '../ui/PageVive';
 import { CarteGrise } from '../ui/Pate';
 import { Texte } from '../ui/Texte';
-import { Couleurs } from '../ui/theme';
+import { Couleurs, Polices, alpha } from '../ui/theme';
+import { Apparait, Flotte, Pulse } from '../ui/Anime';
+import { teinteCarte } from '../ui/CarteJeu';
+import { MascotteVue } from '../ui/Mascottes';
+import { Rebond } from '../ui/Tuiles';
 import { ChampCode, CodeAffiche } from './parent/Liaison';
 
 type Onglet = 'enfants' | 'ajouter' | 'plus';
@@ -235,8 +240,8 @@ function OngletEnfants({ allerAjouter }: { allerAjouter: () => void }) {
           <Bouton titre="Ajouter un enfant" onPress={allerAjouter} />
         </CarteGrise>
       ) : null}
-      {famille.enfants.map((e) => (
-        <CarteEnfant key={e.id} enfant={e} />
+      {famille.enfants.map((e, i) => (
+        <CarteEnfant key={e.id} enfant={e} index={i} />
       ))}
       {famille.enfants.length > 0 ? <Bouton titre="Ajouter un enfant" variante="secondaire" onPress={allerAjouter} /> : null}
       {famille.derniereMaj !== null ? (
@@ -248,7 +253,7 @@ function OngletEnfants({ allerAjouter }: { allerAjouter: () => void }) {
   );
 }
 
-function CarteEnfant({ enfant }: { enfant: EnfantServeur }) {
+function CarteEnfant({ enfant, index }: { enfant: EnfantServeur; index: number }) {
   const maintenant = Date.now();
   const tranche: TrancheAge = estTrancheValide(enfant.tranche) ? (enfant.tranche as TrancheAge) : 'ile';
   const reglages = completerReglages(enfant.reglages as Partial<ReglagesJeu>);
@@ -258,51 +263,75 @@ function CarteEnfant({ enfant }: { enfant: EnfantServeur }) {
   const utilise = Math.round(utiliseMs(bilan, maintenant) / 60000);
   const aValider = tachesAValider(enfant);
   const enLigne = estEnLigne(enfant.vu_le || null, maintenant);
-  const statut = calcul.blocage
-    ? LIBELLE_BLOCAGE[calcul.blocage.raison]
-    : sessionEnCours(bilan)
-      ? 'Utilise son temps en ce moment'
-      : 'Apps en pause';
+  const ouvert = sessionEnCours(bilan);
+  const statut = calcul.blocage ? LIBELLE_BLOCAGE[calcul.blocage.raison] : ouvert ? 'Utilise son temps' : 'Apps en pause';
+  const teinte = teinteCarte(index);
 
   return (
-    <Pressable
-      onPress={() => router.push(`/enfant?id=${enfant.id}`)}
-      accessibilityRole="button"
-      accessibilityLabel={`${enfant.prenom}, ${enfant.age} ans. ${statut}. Il reste ${texteDuree(reste)}. ${texteDuree(utilise)} utilisées aujourd'hui.${aValider > 0 ? ` ${aValider} tâche à valider.` : ''}`}
-      style={({ pressed }) => [styles.carte, pressed && { opacity: 0.85 }]}
-    >
-      <AnneauTemps part={calcul.plafond > 0 ? reste / calcul.plafond : 0} taille={84}>
-        <Texte variante="corpsFort" centre allowFontScaling={false}>
-          {reste}
-        </Texte>
-        <Texte variante="legende" centre couleur={Couleurs.texteSecondaire} allowFontScaling={false}>
-          min
-        </Texte>
-      </AnneauTemps>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Texte variante="sousTitre">
-          {enfant.prenom} · {enfant.age} ans
-        </Texte>
-        <Texte variante="corpsFort" couleur={calcul.blocage ? Couleurs.temps : Couleurs.encre}>
-          {statut}
-        </Texte>
-        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-          {texteDuree(utilise)} utilisées sur {texteDuree(calcul.plafond)} max
-        </Texte>
-        {aValider > 0 ? (
-          <Texte variante="legende" couleur={Couleurs.temps}>
-            {aValider} tâche{aValider > 1 ? 's' : ''} à valider
-          </Texte>
-        ) : null}
-        <View style={styles.ligne}>
-          <View style={[styles.point, { backgroundColor: enLigne ? Couleurs.succes : Couleurs.bordure }]} />
-          <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-            {enLigne ? 'App ouverte maintenant' : `Vu ${texteVu(enfant.vu_le || null, maintenant)}`}
-          </Texte>
-        </View>
-      </View>
-      <Icone nom="chevron-forward" taille={22} couleur={Couleurs.texteSecondaire} />
-    </Pressable>
+    <Apparait delai={index * 90}>
+      <Rebond
+        onPress={() => router.push(`/enfant?id=${enfant.id}`)}
+        libelle={`${enfant.prenom}, ${enfant.age} ans. ${statut}. Il reste ${texteDuree(reste)}. ${texteDuree(utilise)} utilisées aujourd'hui.${aValider > 0 ? ` ${aValider} tâche à valider.` : ''}`}
+        indice="Ouvre son temps d'écran, ses tâches et ses réglages"
+      >
+        <LinearGradient colors={teinte} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.carte}>
+          <View pointerEvents="none" style={styles.rond} />
+          <View style={styles.ligneCarte}>
+            <Flotte amplitude={4} delai={index * 300}>
+              <View style={styles.avatar}>
+                <MascotteVue mascotte="marmotte" tranche={tranche} taille={52} anime={false} decorative />
+              </View>
+            </Flotte>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Texte variante="sousTitre" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }}>
+                {enfant.prenom} · {enfant.age} ans
+              </Texte>
+              <View style={styles.pilule}>
+                <View style={[styles.point, { backgroundColor: calcul.blocage ? '#D6335A' : ouvert ? '#16A06A' : Couleurs.violet }]} />
+                <Texte variante="legende" style={{ fontFamily: Polices.bold }} numberOfLines={1}>
+                  {statut}
+                </Texte>
+              </View>
+            </View>
+            <AnneauTemps part={calcul.plafond > 0 ? reste / calcul.plafond : 0} taille={74} couleur={Couleurs.blanc} fond={alpha(Couleurs.blanc, 0.25)}>
+              <Texte variante="corpsFort" centre couleur={Couleurs.blanc} allowFontScaling={false}>
+                {reste}
+              </Texte>
+              <Texte variante="legende" centre couleur={Couleurs.blanc} allowFontScaling={false} style={{ fontSize: 11, lineHeight: 13 }}>
+                min
+              </Texte>
+            </AnneauTemps>
+          </View>
+          <View style={styles.barre}>
+            <View style={[styles.barrePleine, { width: `${calcul.plafond > 0 ? Math.min(100, (utilise / calcul.plafond) * 100) : 0}%` }]} />
+          </View>
+          <View style={styles.ligneBas}>
+            <Texte variante="legende" couleur={Couleurs.blanc} style={{ flex: 1 }}>
+              {texteDuree(utilise)} utilisées sur {texteDuree(calcul.plafond)}
+            </Texte>
+            {aValider > 0 ? (
+              <Pulse echelle={1.08} duree={800}>
+                <View style={styles.badge}>
+                  <Texte variante="legende" couleur={Couleurs.temps} style={{ fontFamily: Polices.extraBold }}>
+                    {aValider} tâche{aValider > 1 ? 's' : ''} à valider
+                  </Texte>
+                </View>
+              </Pulse>
+            ) : null}
+          </View>
+          <View style={styles.ligneBas}>
+            <View style={[styles.point, { backgroundColor: enLigne ? '#5BE3A5' : alpha(Couleurs.blanc, 0.5) }]} />
+            <Texte variante="legende" couleur={Couleurs.blanc} style={{ flex: 1 }}>
+              {enLigne ? 'App ouverte maintenant' : `Vu ${texteVu(enfant.vu_le || null, maintenant)}`}
+            </Texte>
+            <Texte variante="legende" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }}>
+              Voir
+            </Texte>
+            <Icone nom="chevron-forward" taille={18} couleur={Couleurs.blanc} />
+          </View>
+        </LinearGradient>
+      </Rebond>
+    </Apparait>
   );
 }
 
@@ -369,14 +398,15 @@ function OngletAjouter() {
 }
 
 const styles = StyleSheet.create({
-  carte: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: Couleurs.carteGrise,
-    borderRadius: 24,
-    padding: 14,
-  },
+  carte: { borderRadius: 28, padding: 16, gap: 10, overflow: 'hidden' },
+  rond: { position: 'absolute', width: 140, height: 140, borderRadius: 70, right: -40, top: -50, backgroundColor: alpha('#FFFFFF', 0.12) },
+  ligneCarte: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: Couleurs.blanc, alignItems: 'center', justifyContent: 'center' },
+  pilule: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: Couleurs.blanc, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, maxWidth: '100%' },
+  barre: { height: 10, borderRadius: 5, backgroundColor: alpha('#FFFFFF', 0.25), overflow: 'hidden' },
+  barrePleine: { height: '100%', borderRadius: 5, backgroundColor: '#FFD45C' },
+  ligneBas: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  badge: { backgroundColor: Couleurs.blanc, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   point: { width: 9, height: 9, borderRadius: 5 },
   blocBlanc: { backgroundColor: Couleurs.blanc, borderRadius: 20, padding: 14, gap: 10 },

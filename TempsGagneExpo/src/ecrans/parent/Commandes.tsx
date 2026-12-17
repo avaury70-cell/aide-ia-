@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { texteDuree } from '../../core/texte';
 import { Bouton } from '../../ui/Bouton';
+import { Icone } from '../../ui/Elements';
+import { Rebond } from '../../ui/Tuiles';
 import { RoueDuree } from '../../ui/RoueDuree';
 import { Texte } from '../../ui/Texte';
 import { Couleurs, Polices } from '../../ui/theme';
@@ -121,18 +123,23 @@ export function ChoixDuree({
   if (!ouvert) {
     return (
       <View style={stylesChoix.ligne}>
-        <Texte variante="titre" accessibilityLabel={`${libelle} : ${texteDuree(valeur)}`}>
+        <Texte variante="titre" style={{ flexShrink: 1 }} accessibilityLabel={`${libelle} : ${texteDuree(valeur)}`}>
           {texteDuree(valeur)}
         </Texte>
-        <Bouton
-          titre="Modifier"
-          variante="secondaire"
-          style={{ flex: 0, paddingHorizontal: 22 }}
+        <Rebond
           onPress={() => {
             setBrouillon(valeur);
             setOuvert(true);
           }}
-        />
+          libelle={`Modifier : ${libelle}`}
+        >
+          <View style={stylesChoix.modifier}>
+            <Icone nom="create" taille={18} couleur={Couleurs.violet} />
+            <Texte variante="corpsFort" couleur={Couleurs.violet}>
+              Modifier
+            </Texte>
+          </View>
+        </Rebond>
       </View>
     );
   }
@@ -153,4 +160,5 @@ export function ChoixDuree({
 
 const stylesChoix = StyleSheet.create({
   ligne: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  modifier: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: Couleurs.violetClair, borderRadius: 999, paddingHorizontal: 16, minHeight: 46 },
 });

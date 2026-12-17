@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { Linking, Modal, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { PAS_HORAIRE, decalerHeure, texteHeure } from '../core/horaires';
-import { LIBELLE_EVENEMENT } from '../core/journal';
+import { Horaires, PAS_HORAIRE, decalerHeure, texteHeure } from '../core/horaires';
+import { texteDuree } from '../core/texte';
+import { activitesDuCycle } from '../contenu';
 import { lienPlans, texteIlYA } from '../core/position';
 import { texteSelection } from '../core/selection';
 import { INFO_TRANCHE } from '../core/trancheAge';
 import { useEtat } from '../etat/EtatApp';
 import { useProgression } from '../etat/Progression';
+import { useSynchroEnfant } from '../etat/synchro/SynchroEnfant';
+import { Flotte, Onde } from '../ui/Anime';
+import { Icone } from '../ui/Elements';
+import { Feuille, Grille, TuileMenu } from '../ui/Tuiles';
 import { Bouton } from '../ui/Bouton';
 import { VerificationCode } from '../ui/ClavierCode';
 import { useConfirmation } from '../ui/Confirmation';
@@ -18,12 +24,12 @@ import {
 } from '../ui/PageVive';
 import { CarteGrise } from '../ui/Pate';
 import { Texte } from '../ui/Texte';
-import { Couleurs } from '../ui/theme';
+import { Couleurs, Polices, alpha } from '../ui/theme';
 import { EtapeChoixApps } from './configuration/ConfigurationEnfant';
 import { NommerMascotte } from './NommerMascotte';
 import { Interrupteur, Reglette } from './parent/Commandes';
 import { ReglagesDesJeux } from './parent/ReglagesDesJeux';
-import { ReglagesEcole, ReglagesEcran } from './parent/ReglagesEcran';
+import { ReglagesEcole, ReglagesPause, ReglagesTempsEcran } from './parent/ReglagesEcran';
 import { LiaisonSurIPhoneEnfant } from './parent/Liaison';
 import { EnteteEcran, TableauEcran } from './parent/TableauEcran';
 import { TachesParent } from './parent/TachesParent';
@@ -59,24 +65,52 @@ export function EspaceParentEnfant() {
 
 type Onglet = 'resume' | 'taches' | 'position' | 'reglages';
 const ORDRE: Onglet[] = ['resume', 'taches', 'position', 'reglages'];
+type Section = 'temps' | 'pause' | 'nuit' | 'ecole' | 'apps' | 'jeux' | 'enfant' | 'liaison' | 'famille' | 'iphone';
+
+const TITRES: Record<Section, { titre: string; icone: string; sousTitre: string }> = {
+  temps: { titre: "Temps d'écran", icone: 'hourglass', sousTitre: 'Le maximum par jour' },
+  pause: { titre: 'Pause des yeux', icone: 'eye', sousTitre: "Après trop d'écran d'affilée" },
+  nuit: { titre: 'Mode nuit', icone: 'moon', sousTitre: 'Tout dort la nuit' },
+  ecole: { titre: "Heures d'école", icone: 'school', sousTitre: 'Pause pendant la classe' },
+  apps: { titre: 'Apps en pause', icone: 'pause-circle', sousTitre: 'Les apps bloquées sans temps gagné' },
+  jeux: { titre: 'Jeux', icone: 'game-controller', sousTitre: 'Difficulté et temps gagné par jeu' },
+  enfant: { titre: 'Enfant', icone: 'happy', sousTitre: 'Prénom, âge, mascotte' },
+  liaison: { titre: 'Liaison', icone: 'link', sousTitre: "Avec l'iPhone du parent" },
+  famille: { titre: 'Famille', icone: 'people', sousTitre: 'Les iPhones reliés' },
+  iphone: { titre: 'Cet iPhone', icone: 'phone-portrait', sousTitre: 'Changer de mode, tout effacer' },
+};
 
 /**
  * Espace parent : temps d'écran, tâches, position, réglages.
  * Sur l'iPhone de l'enfant (avec le code parent) ou, à distance, sur l'iPhone du parent (`prog.distant`).
+ * Refait le 17/12/2026 : gros boutons, réglages en tuiles colorées qui ouvrent chacune un panneau.
  */
 export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; retirerEnfant?: () => void }) {
   const etat = useEtat();
   const prog = useProgression();
+  const synchro = useSynchroEnfant();
   const profil = prog.enfant;
+  const prenom = profil?.prenom ?? 'ton enfant';
   const distant = prog.distant !== null;
-  const journal = prog.distant ? prog.distant.journal : etat.journal;
+  const r = prog.reglages;
   // « ?onglet=reglages » : ouvert depuis l'écran du mode nuit de l'enfant.
   const params = useLocalSearchParams();
   const [onglet, setOnglet] = useState<Onglet>(params.onglet === 'reglages' ? 'reglages' : 'resume');
+  const [section, setSection] = useState<Section | null>(params.onglet === 'reglages' ? 'nuit' : null);
   const [fenetre, setFenetre] = useState<'apps' | 'nom' | null>(null);
   const [confirmation, demander] = useConfirmation();
   const pause = etat.configuration.pauseActive;
   const aValider = prog.taches.filter((t) => t.etat === 'aValider').length;
+  const cycle = INFO_TRANCHE[profil?.tranche ?? 'ile'].cycle;
+  const jeux = activitesDuCycle(cycle);
+  const jeuxActifs = jeux.filter((a) => prog.reglageJeu(a.id, a.cycle).actif).length;
+  const appsEnPause = distant ? !!prog.distant?.pauseApps : pause;
+
+  // Une fenêtre ne s'ouvre pas par-dessus un panneau sur iPhone : on ferme le panneau, puis on ouvre.
+  const apresPanneau = (f: () => void) => {
+    setSection(null);
+    setTimeout(f, 450);
+  };
 
   const revenirAuChoix = () =>
     demander({
@@ -100,6 +134,9 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
       },
     });
 
+  // Protections : le maximum par jour est toujours actif ; les autres se règlent.
+  const protections = [true, r.pause.active, r.horaires.modeNuitActif, r.ecole.active, appsEnPause];
+  const actives = protections.filter(Boolean).length;
 
   return (
     <PageVive
@@ -125,7 +162,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
           actif={ORDRE.indexOf(onglet)}
           onglets={[
             { icone: 'hourglass', libelle: 'Écran', onPress: () => setOnglet('resume') },
-            { icone: 'checkbox', libelle: aValider > 0 ? `Tâches (${aValider})` : 'Tâches', onPress: () => setOnglet('taches') },
+            { icone: 'checkbox', libelle: 'Tâches', pastille: aValider, onPress: () => setOnglet('taches') },
             { icone: 'location', libelle: 'Position', onPress: () => setOnglet('position') },
             { icone: 'settings', libelle: 'Réglages', onPress: () => setOnglet('reglages') },
           ]}
@@ -133,24 +170,12 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
       }
     >
       {onglet === 'resume' ? (
-        <>
-          <TableauEcran allerAuxReglages={() => setOnglet('reglages')} />
-          <TitreSection titre="Journal" compteur={journal.length > 0 ? String(journal.length) : undefined} />
-          <CarteGrise>
-            {journal.length === 0 ? <Texte couleur={Couleurs.texteSecondaire}>Rien pour le moment.</Texte> : null}
-            {[...journal]
-              .reverse()
-              .slice(0, 20)
-              .map((e, i) => (
-                <View key={`${e.date}-${i}`} accessible style={{ gap: 2 }}>
-                  <Texte>{LIBELLE_EVENEMENT[e.genre]}</Texte>
-                  <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-                    {new Date(e.date).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
-                  </Texte>
-                </View>
-              ))}
-          </CarteGrise>
-        </>
+        <TableauEcran
+          allerAuxReglages={(s) => {
+            setOnglet('reglages');
+            setSection(s === 'pause' || s === 'nuit' || s === 'ecole' || s === 'temps' ? s : null);
+          }}
+        />
       ) : null}
 
       {onglet === 'taches' ? <TachesParent /> : null}
@@ -159,63 +184,87 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
 
       {onglet === 'reglages' ? (
         <>
-          <ReglagesEcran />
+          <LinearGradient colors={['#2FC58A', '#0B6646']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+            <View pointerEvents="none" style={styles.rondHero} />
+            <View style={styles.ligne}>
+              <Flotte amplitude={4}>
+                <View style={styles.bouclier}>
+                  <Icone nom="shield-checkmark" taille={34} couleur="#0B6646" />
+                </View>
+              </Flotte>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Texte variante="sousTitre" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }} accessibilityRole="header">
+                  Protection de {prenom}
+                </Texte>
+                <Texte variante="legende" couleur={Couleurs.blanc}>
+                  {actives} protection{actives > 1 ? 's' : ''} active{actives > 1 ? 's' : ''} sur {protections.length}
+                </Texte>
+              </View>
+            </View>
+            <View style={styles.segments} accessible accessibilityLabel={`${actives} protections actives sur ${protections.length}`}>
+              {protections.map((p, i) => (
+                <View key={i} style={[styles.segment, { backgroundColor: p ? Couleurs.blanc : alpha(Couleurs.blanc, 0.3) }]} />
+              ))}
+            </View>
+          </LinearGradient>
 
-          <TitreSection titre="Mode nuit" />
-          <CarteGrise>
-            <LigneReglage
-              icone="moon"
-              titre="Mode nuit"
-              texte="Tout reste en pause, les jeux dorment."
-              droite={
-                <Interrupteur
-                  valeur={prog.reglages.horaires.modeNuitActif}
-                  onChange={(v) => prog.modifierReglages((r) => ({ ...r, horaires: { ...r.horaires, modeNuitActif: v } }))}
-                  libelle="Mode nuit"
-                />
-              }
+          <TitreSection titre="Protéger" />
+          <Grille>
+            <TuileMenu icone="hourglass" titre="Temps d'écran" resume={`${texteDuree(prog.limiteSemaine)} par jour${r.plafondWeekend !== null ? ` · ${texteDuree(r.plafondWeekend)} le week-end` : ''}`} actif onPress={() => setSection('temps')} />
+            <TuileMenu icone="eye" titre="Pause des yeux" resume={r.pause.active ? `${texteDuree(r.pause.duree)} après ${texteDuree(r.pause.ecranMax)}` : 'Désactivée'} actif={r.pause.active} onPress={() => setSection('pause')} />
+            <TuileMenu icone="moon" titre="Mode nuit" resume={r.horaires.modeNuitActif ? `${texteHeure(r.horaires.coucher)} → ${texteHeure(r.horaires.lever)}` : 'Désactivé'} actif={r.horaires.modeNuitActif} onPress={() => setSection('nuit')} />
+            <TuileMenu icone="school" titre="Heures d'école" resume={r.ecole.active ? `${texteHeure(r.ecole.debut)} → ${texteHeure(r.ecole.fin)}` : 'Désactivées'} actif={r.ecole.active} onPress={() => setSection('ecole')} />
+            <TuileMenu
+              icone="pause-circle"
+              titre="Apps en pause"
+              resume={distant ? (appsEnPause ? 'Les apps choisies' : 'Suspendue') : appsEnPause ? texteSelection(etat.selection) : 'Suspendue'}
+              actif={appsEnPause}
+              onPress={() => setSection('apps')}
             />
-            <Bouton
-              titre={prog.reglages.horaires.modeNuitActif ? 'Désactiver le mode nuit' : 'Activer le mode nuit'}
-              variante={prog.reglages.horaires.modeNuitActif ? 'principal' : 'secondaire'}
-              onPress={() => prog.modifierReglages((r) => ({ ...r, horaires: { ...r.horaires, modeNuitActif: !r.horaires.modeNuitActif } }))}
-            />
-            {prog.nuit ? (
-              <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-                C'est l'heure du mode nuit en ce moment : les jeux et le temps gagné sont bloqués.
-              </Texte>
-            ) : null}
-            {prog.reglages.horaires.modeNuitActif ? (
-              <>
-                <Texte variante="corpsFort">Coucher</Texte>
-                <Reglette
-                  valeur={texteHeure(prog.reglages.horaires.coucher)}
-                  moins={() => prog.modifierReglages((r) => ({ ...r, horaires: { ...r.horaires, coucher: decalerHeure(r.horaires.coucher, -PAS_HORAIRE) } }))}
-                  plus={() => prog.modifierReglages((r) => ({ ...r, horaires: { ...r.horaires, coucher: decalerHeure(r.horaires.coucher, PAS_HORAIRE) } }))}
-                  libelle="Heure du coucher"
-                />
-                <Texte variante="corpsFort">Lever</Texte>
-                <Reglette
-                  valeur={texteHeure(prog.reglages.horaires.lever)}
-                  moins={() => prog.modifierReglages((r) => ({ ...r, horaires: { ...r.horaires, lever: decalerHeure(r.horaires.lever, -PAS_HORAIRE) } }))}
-                  plus={() => prog.modifierReglages((r) => ({ ...r, horaires: { ...r.horaires, lever: decalerHeure(r.horaires.lever, PAS_HORAIRE) } }))}
-                  libelle="Heure du lever"
-                />
-              </>
-            ) : null}
-          </CarteGrise>
+            <TuileMenu icone="game-controller" titre="Jeux" resume={`${jeuxActifs} jeu${jeuxActifs > 1 ? 'x' : ''} actif${jeuxActifs > 1 ? 's' : ''} sur ${jeux.length}`} onPress={() => setSection('jeux')} />
+          </Grille>
 
-          <ReglagesEcole />
+          <TitreSection titre="Compte" />
+          <Grille>
+            <TuileMenu icone="happy" titre="Enfant" resume={profil ? `${profil.prenom} · ${profil.age} ans` : '—'} onPress={() => setSection('enfant')} />
+            {distant ? (
+              <TuileMenu icone="people" titre="Famille" resume="Retirer de la famille" onPress={() => setSection('famille')} />
+            ) : (
+              <TuileMenu
+                icone="link"
+                titre="Liaison"
+                resume={synchro.liaison ? 'Relié à ton iPhone' : 'Suivre depuis ton iPhone'}
+                actif={synchro.configuree ? !!synchro.liaison : undefined}
+                onPress={() => setSection('liaison')}
+              />
+            )}
+            {distant ? null : <TuileMenu icone="phone-portrait" titre="Cet iPhone" resume="Changer de mode, tout effacer" onPress={() => setSection('iphone')} />}
+          </Grille>
+        </>
+      ) : null}
 
-          <ReglagesDesJeux />
+      <Bouton titre="Fermer" variante="secondaire" onPress={fermer} />
+      {confirmation}
 
-          <TitreSection titre="Pause" />
-          {prog.distant ? (
+      <Feuille
+        visible={section !== null}
+        icone={section ? TITRES[section].icone : 'settings'}
+        titre={section ? TITRES[section].titre : ''}
+        sousTitre={section ? TITRES[section].sousTitre : undefined}
+        fermer={() => setSection(null)}
+      >
+        {section === 'temps' ? <ReglagesTempsEcran /> : null}
+        {section === 'pause' ? <ReglagesPause /> : null}
+        {section === 'nuit' ? <ReglagesNuit /> : null}
+        {section === 'ecole' ? <ReglagesEcole sansTitre /> : null}
+        {section === 'jeux' ? <ReglagesDesJeux sansTitre /> : null}
+        {section === 'apps' ? (
+          prog.distant ? (
             <CarteGrise>
               <LigneReglage
                 icone="pause-circle"
                 titre="Apps en pause"
-                texte={`${prog.distant.pauseApps ? 'Oui' : 'Non (suspendue)'}. Le choix des apps se fait sur l'iPhone de ${profil?.prenom ?? 'ton enfant'} (cadenas, code parent).`}
+                texte={`${prog.distant.pauseApps ? 'Oui' : 'Non (suspendue)'}. Le choix des apps se fait sur l'iPhone de ${prenom} (cadenas, code parent).`}
               />
               {prog.distant.demo ? (
                 <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
@@ -226,11 +275,16 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
           ) : (
             <CarteGrise>
               <LigneReglage icone="pause-circle" titre="Apps en pause" droite={<Interrupteur valeur={pause} onChange={etat.activerPause} libelle="Apps en pause" />} />
-              <LigneReglage icone="apps" titre="Apps choisies" texte={texteSelection(etat.selection)} onPress={() => setFenetre('apps')} />
+              <LigneReglage icone="apps" titre="Apps choisies" texte={texteSelection(etat.selection)} onPress={() => apresPanneau(() => setFenetre('apps'))} />
+              {!etat.screenTimeDisponible ? (
+                <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+                  Mode démo (Expo Go) : la pause est simulée.
+                </Texte>
+              ) : null}
             </CarteGrise>
-          )}
-
-          <TitreSection titre="Enfant" />
+          )
+        ) : null}
+        {section === 'enfant' ? (
           <CarteGrise>
             <Info libelle="Prénom" valeur={profil?.prenom ?? '—'} />
             <Info libelle="Âge" valeur={profil ? `${profil.age} ans` : '—'} />
@@ -238,62 +292,43 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
             {distant ? (
               <Info libelle="Mascotte" valeur={profil?.nomMarmotte ?? '—'} />
             ) : (
-              <LigneReglage icone="happy" titre="Mascotte" texte={profil?.nomMarmotte ?? '—'} onPress={() => setFenetre('nom')} />
+              <LigneReglage icone="happy" titre="Mascotte" texte={profil?.nomMarmotte ?? '—'} onPress={() => apresPanneau(() => setFenetre('nom'))} />
             )}
           </CarteGrise>
-
-          {distant ? null : <LiaisonSurIPhoneEnfant />}
-
-          {distant ? (
-            <>
-              <TitreSection titre="Famille" />
-              <CarteGrise>
-                <LigneReglage
-                  icone="person-remove"
-                  titre={`Retirer ${profil?.prenom ?? 'cet enfant'} de la famille`}
-                  texte="Son iPhone n'est plus relié au tien. Rien n'est effacé sur son iPhone."
-                  onPress={() =>
-                    demander({
-                      titre: `Retirer ${profil?.prenom ?? 'cet enfant'} de la famille ?`,
-                      texte: "Tu ne pourras plus suivre ni régler son iPhone d'ici. Pour le relier à nouveau, il faudra un nouveau code.",
-                      confirmer: 'Retirer',
-                      onConfirmer: () => retirerEnfant?.(),
-                    })
-                  }
-                />
-              </CarteGrise>
-            </>
-          ) : null}
-        </>
-      ) : null}
-
-      {onglet === 'reglages' && !distant ? (
-        <>
-          <TitreSection titre="Protections" />
-          <CarteGrise>
-            <LigneReglage icone="shield-checkmark" titre="Autorisation Temps d'écran" texte={etat.autorisation === 'accordee' ? 'Accordée' : 'Retirée'} />
-            {!etat.screenTimeDisponible ? (
-              <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-                Mode démo (Expo Go) : la pause est simulée.
-              </Texte>
-            ) : null}
-          </CarteGrise>
-
-          <TitreSection titre="Cet iPhone" />
+        ) : null}
+        {section === 'liaison' ? <LiaisonSurIPhoneEnfant sansTitre /> : null}
+        {section === 'famille' ? (
           <CarteGrise>
             <LigneReglage
-              icone="swap-horizontal"
-              titre="Revenir au choix parent / enfant"
-              texte="Rien n'est effacé."
-              onPress={revenirAuChoix}
+              icone="person-remove"
+              titre={`Retirer ${prenom} de la famille`}
+              texte="Son iPhone n'est plus relié au tien. Rien n'est effacé sur son iPhone."
+              onPress={() =>
+                apresPanneau(() =>
+                  demander({
+                    titre: `Retirer ${prenom} de la famille ?`,
+                    texte: "Tu ne pourras plus suivre ni régler son iPhone d'ici. Pour le relier à nouveau, il faudra un nouveau code.",
+                    confirmer: 'Retirer',
+                    onConfirmer: () => retirerEnfant?.(),
+                  }),
+                )
+              }
             />
-            <LigneReglage icone="trash" titre="Tout effacer sur cet iPhone" texte="Supprime le profil, le code et les réglages." onPress={reinitialiser} />
           </CarteGrise>
-        </>
-      ) : null}
-
-      <Bouton titre="Fermer" onPress={fermer} />
-      {confirmation}
+        ) : null}
+        {section === 'iphone' ? (
+          <>
+            <CarteGrise>
+              <LigneReglage icone="shield-checkmark" titre="Autorisation Temps d'écran" texte={etat.autorisation === 'accordee' ? 'Accordée' : 'Retirée'} />
+            </CarteGrise>
+            <CarteGrise>
+              <LigneReglage icone="swap-horizontal" titre="Revenir au choix parent / enfant" texte="Rien n'est effacé." onPress={() => apresPanneau(revenirAuChoix)} />
+              <LigneReglage icone="trash" titre="Tout effacer sur cet iPhone" texte="Supprime le profil, le code et les réglages." onPress={() => apresPanneau(reinitialiser)} />
+            </CarteGrise>
+          </>
+        ) : null}
+        <Bouton titre="Terminé" onPress={() => setSection(null)} />
+      </Feuille>
 
       <Modal visible={fenetre !== null} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setFenetre(null)}>
         {fenetre === 'apps' ? (
@@ -312,6 +347,51 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
   );
 }
 
+/** Mode nuit : interrupteur, heures du coucher et du lever. */
+function ReglagesNuit() {
+  const prog = useProgression();
+  const h = prog.reglages.horaires;
+  const changer = (f: (x: Horaires) => Horaires) => prog.modifierReglages((r) => ({ ...r, horaires: f(r.horaires) }));
+  return (
+    <CarteGrise>
+      <LigneReglage
+        icone="moon"
+        titre="Mode nuit"
+        texte="Tout reste en pause, les jeux dorment."
+        droite={<Interrupteur valeur={h.modeNuitActif} onChange={(v) => changer((x) => ({ ...x, modeNuitActif: v }))} libelle="Mode nuit" />}
+      />
+      <Bouton
+        titre={h.modeNuitActif ? 'Désactiver le mode nuit' : 'Activer le mode nuit'}
+        variante={h.modeNuitActif ? 'secondaire' : 'principal'}
+        onPress={() => changer((x) => ({ ...x, modeNuitActif: !x.modeNuitActif }))}
+      />
+      {prog.nuit ? (
+        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+          C'est l'heure du mode nuit en ce moment : les jeux et le temps gagné sont bloqués.
+        </Texte>
+      ) : null}
+      {h.modeNuitActif ? (
+        <>
+          <Texte variante="corpsFort">🌙 Coucher</Texte>
+          <Reglette
+            valeur={texteHeure(h.coucher)}
+            moins={() => changer((x) => ({ ...x, coucher: decalerHeure(x.coucher, -PAS_HORAIRE) }))}
+            plus={() => changer((x) => ({ ...x, coucher: decalerHeure(x.coucher, PAS_HORAIRE) }))}
+            libelle="Heure du coucher"
+          />
+          <Texte variante="corpsFort">☀️ Lever</Texte>
+          <Reglette
+            valeur={texteHeure(h.lever)}
+            moins={() => changer((x) => ({ ...x, lever: decalerHeure(x.lever, -PAS_HORAIRE) }))}
+            plus={() => changer((x) => ({ ...x, lever: decalerHeure(x.lever, PAS_HORAIRE) }))}
+            libelle="Heure du lever"
+          />
+        </>
+      ) : null}
+    </CarteGrise>
+  );
+}
+
 /** La position de l'enfant : dernière position seulement, mise à jour quand il se déplace. */
 function OngletPosition() {
   const prog = useProgression();
@@ -319,32 +399,40 @@ function OngletPosition() {
   const [refus, setRefus] = useState(false);
   const prenom = prog.enfant?.prenom ?? 'ton enfant';
   const distant = prog.distant !== null;
+  const active = prog.reglages.positionActive;
   return (
     <>
-      <Texte variante="titre" accessibilityRole="header">
-        Position
-      </Texte>
-      <CarteGrise>
-        <LigneReglage
-          icone="location"
-          titre="Voir où se trouve mon enfant"
-          texte="Désactivé par défaut."
-          droite={
-            <Interrupteur
-              valeur={prog.reglages.positionActive}
-              onChange={async (v) => setRefus(!(await prog.activerPosition(v)))}
-              libelle="Voir où se trouve mon enfant"
-            />
-          }
-        />
-        {refus ? (
-          <Texte variante="corpsFort" couleur={Couleurs.temps}>
-            L'iPhone a refusé l'accès à la position. Autorise-le dans Réglages › Temps Gagné › Position.
-          </Texte>
-        ) : null}
-      </CarteGrise>
+      <LinearGradient colors={['#4F8BF0', '#1F4FB0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <View pointerEvents="none" style={styles.rondHero} />
+        <View style={styles.ligne}>
+          <View style={styles.zoneOnde}>
+            {active ? <Onde taille={58} couleur={Couleurs.blanc} /> : null}
+            <View style={styles.bouclier}>
+              <Icone nom="location" taille={30} couleur="#1F4FB0" />
+            </View>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Texte variante="sousTitre" couleur={Couleurs.blanc} style={{ fontFamily: Polices.extraBold }} accessibilityRole="header">
+              Position de {prenom}
+            </Texte>
+            <Texte variante="legende" couleur={Couleurs.blanc}>
+              {active ? (p ? `Vue ${texteIlYA(p.date, prog.maintenant)}` : 'En attente de la première position') : 'Désactivée (par défaut)'}
+            </Texte>
+          </View>
+          <Interrupteur
+            valeur={active}
+            onChange={async (v) => setRefus(!(await prog.activerPosition(v)))}
+            libelle="Voir où se trouve mon enfant"
+          />
+        </View>
+      </LinearGradient>
+      {refus ? (
+        <Texte variante="corpsFort" couleur={Couleurs.temps}>
+          L'iPhone a refusé l'accès à la position. Autorise-le dans Réglages › Temps Gagné › Position.
+        </Texte>
+      ) : null}
 
-      {prog.reglages.positionActive ? (
+      {active ? (
         <CarteGrise>
           <MiniCarte />
           {p ? (
@@ -361,15 +449,15 @@ function OngletPosition() {
         </CarteGrise>
       ) : null}
 
+      <TitreSection titre="Comment ça marche" />
       <CarteGrise>
-        <Texte variante="corpsFort">Comment ça marche</Texte>
+        <LigneReglage icone="walk" titre="Pas de suivi permanent" texte={`Mise à jour seulement quand ${prenom} se déplace (200 m ou plus).`} />
+        <LigneReglage icone="time" titre="Effacée après 24 h" texte="Seule la dernière position est gardée." />
+        <LigneReglage icone="eye" titre={`${prenom} est prévenu`} texte="« Tes parents voient où tu es » dans son profil." />
         <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-          • Pas de suivi permanent : la position est mise à jour seulement quand {prenom} se déplace (200 m ou plus).{'\n'}
-          • Seule la dernière position est gardée, et effacée après 24 h.{'\n'}
-          • {prenom} voit « Tes parents voient où tu es » dans son profil.{'\n'}
           {distant
-            ? `• En l'activant d'ici, l'iPhone de ${prenom} demandera l'accès à sa position à la prochaine ouverture de Temps Gagné.\n• Pour l'instant (mode démo), la position se met à jour quand Temps Gagné est ouvert sur son iPhone.`
-            : `• Pour l'instant (mode démo), la position se met à jour quand l'app est ouverte. Si cet iPhone est relié au tien, tu la vois aussi d'ici.`}
+            ? `En l'activant d'ici, l'iPhone de ${prenom} demandera l'accès à sa position à la prochaine ouverture de Temps Gagné. Pour l'instant (mode démo), la position se met à jour quand Temps Gagné est ouvert sur son iPhone.`
+            : "Pour l'instant (mode démo), la position se met à jour quand l'app est ouverte. Si cet iPhone est relié au tien, tu la vois aussi d'ici."}
         </Texte>
       </CarteGrise>
     </>
@@ -388,6 +476,12 @@ function Info({ libelle, valeur }: { libelle: string; valeur: string }) {
 }
 
 const styles = StyleSheet.create({
+  hero: { borderRadius: 28, padding: 16, gap: 14, overflow: 'hidden' },
+  rondHero: { position: 'absolute', width: 150, height: 150, borderRadius: 75, right: -40, top: -60, backgroundColor: alpha('#FFFFFF', 0.12) },
+  bouclier: { width: 58, height: 58, borderRadius: 20, backgroundColor: Couleurs.blanc, alignItems: 'center', justifyContent: 'center' },
+  zoneOnde: { width: 58, height: 58, alignItems: 'center', justifyContent: 'center' },
+  segments: { flexDirection: 'row', gap: 6 },
+  segment: { flex: 1, height: 8, borderRadius: 4 },
   info: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   boutonsHaut: { flexDirection: 'row', gap: 10 },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 14 },

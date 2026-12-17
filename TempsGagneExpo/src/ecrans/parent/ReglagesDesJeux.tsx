@@ -12,7 +12,7 @@ import { Couleurs } from '../../ui/theme';
 import { ChoixPastilles, Interrupteur, Reglette } from './Commandes';
 
 /** Réglages des jeux : difficulté, bonnes réponses exigées, et pour chaque jeu : actif + minutes par partie. */
-export function ReglagesDesJeux() {
+export function ReglagesDesJeux({ sansTitre }: { sansTitre?: boolean }) {
   const prog = useProgression();
   const cycle = INFO_TRANCHE[prog.enfant?.tranche ?? 'ile'].cycle;
   const activites = activitesDuCycle(cycle);
@@ -23,7 +23,7 @@ export function ReglagesDesJeux() {
 
   return (
     <>
-      <TitreSection titre="Jeux" />
+      {sansTitre ? null : <TitreSection titre="Jeux" />}
       <CarteGrise>
         <Texte variante="corpsFort">Difficulté des questions</Texte>
         <ChoixPastilles

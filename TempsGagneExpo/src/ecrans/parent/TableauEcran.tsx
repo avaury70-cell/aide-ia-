@@ -1,31 +1,39 @@
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { texteHeure } from '../../core/horaires';
-import { mouvementsDeTemps } from '../../core/journal';
+import { EvenementJournal, GenreEvenement, LIBELLE_EVENEMENT } from '../../core/journal';
 import { useEtat } from '../../etat/EtatApp';
-import { LIBELLE_BLOCAGE, prochaineHeure, septDerniersJours, texteHorloge } from '../../core/protection';
+import { JOURS_SEMAINE, LIBELLE_BLOCAGE, prochaineHeure, septDerniersJours, texteHorloge } from '../../core/protection';
 import { resteMinutes, sessionEnCours, utiliseMs } from '../../core/minutes';
 import { estEnLigne, texteVu } from '../../core/synchro';
 import { texteDuree } from '../../core/texte';
 import { useProgression } from '../../etat/Progression';
 import { CompteRenduJour } from './CompteRenduJour';
 import { AnneauTemps } from '../../ui/AnneauTemps';
+import { Pulse, useReduireAnimations } from '../../ui/Anime';
 import { Bouton } from '../../ui/Bouton';
 import { RoueDuree } from '../../ui/RoueDuree';
 import { Icone } from '../../ui/Elements';
-import { BarreTemps, CarteVive, LigneReglage, TitreSection } from '../../ui/PageVive';
+import { BarreTemps, CarteVive, TitreSection } from '../../ui/PageVive';
 import { CarteGrise } from '../../ui/Pate';
+import { Feuille, Grille, Rebond, TuileAction, TuileMenu } from '../../ui/Tuiles';
 import { Texte } from '../../ui/Texte';
-import { Couleurs, alpha } from '../../ui/theme';
+import { Couleurs, Polices, alpha } from '../../ui/theme';
+
+const ORANGE: [string, string] = ['#FF8A3D', '#D9560F'];
+const VIOLET: [string, string] = ['#8C72FF', '#5B3FD9'];
+const ROSE: [string, string] = ['#FF6B8A', '#C92A55'];
+const VERT: [string, string] = ['#2FC58A', '#12875A'];
 
 /**
  * La roue du temps : l'anneau de ce qu'il reste aujourd'hui, puis « Donner » ou « Retirer »,
  * une durée choisie minute par minute sur la roue, et un bouton Valider pour confirmer.
- * La même sur l'iPhone de l'enfant (espace parent) et sur celui du parent.
+ * La même sur l'iPhone de l'enfant (espace parent) et sur celui du parent ; affichée dans un panneau.
  */
-export function RoueTemps() {
+export function RoueTemps({ sensInitial = 'donner' }: { sensInitial?: 'donner' | 'retirer' }) {
   const prog = useProgression();
-  const [sens, setSens] = useState<'donner' | 'retirer'>('donner');
+  const [sens, setSens] = useState<'donner' | 'retirer'>(sensInitial);
   const [duree, setDuree] = useState(15);
   const [fait, setFait] = useState<string | null>(null);
   const reste = resteMinutes(prog.bilan, prog.maintenant);
@@ -52,11 +60,11 @@ export function RoueTemps() {
   return (
     <View style={{ gap: 14 }}>
       <View style={{ alignItems: 'center' }} accessible accessibilityLabel={`Il reste ${texteDuree(reste)} à ${prenom}, sur un maximum de ${texteDuree(prog.plafond)} aujourd'hui`}>
-        <AnneauTemps part={prog.plafond > 0 ? reste / prog.plafond : 0} taille={150} fond={alpha(Couleurs.blanc, 0.22)}>
-          <Texte variante="titre" centre couleur={Couleurs.blanc} allowFontScaling={false}>
+        <AnneauTemps part={prog.plafond > 0 ? reste / prog.plafond : 0} taille={130}>
+          <Texte variante="titre" centre allowFontScaling={false}>
             {texteDuree(reste)}
           </Texte>
-          <Texte variante="legende" centre couleur={Couleurs.blanc} allowFontScaling={false}>
+          <Texte variante="legende" centre couleur={Couleurs.texteSecondaire} allowFontScaling={false}>
             restantes
           </Texte>
         </AnneauTemps>
@@ -69,10 +77,10 @@ export function RoueTemps() {
             onPress={() => setSens(x)}
             accessibilityRole="tab"
             accessibilityState={{ selected: sens === x }}
-            style={[styles.sensBouton, sens === x && styles.sensChoisi]}
+            style={[styles.sensBouton, sens === x && { backgroundColor: x === 'donner' ? Couleurs.orange : Couleurs.violet }]}
           >
-            <Icone nom={x === 'donner' ? 'add-circle' : 'remove-circle'} taille={20} couleur={sens === x ? Couleurs.violet : Couleurs.blanc} />
-            <Texte variante="corpsFort" couleur={sens === x ? Couleurs.violet : Couleurs.blanc}>
+            <Icone nom={x === 'donner' ? 'add-circle' : 'remove-circle'} taille={20} couleur={sens === x ? Couleurs.blanc : Couleurs.violet} />
+            <Texte variante="corpsFort" couleur={sens === x ? Couleurs.blanc : Couleurs.violet}>
               {x === 'donner' ? 'Donner' : 'Retirer'}
             </Texte>
           </Pressable>
@@ -90,18 +98,20 @@ export function RoueTemps() {
           />
           <Bouton
             titre={sens === 'donner' ? `Valider : donner ${texteDuree(choisie)}` : `Valider : retirer ${texteDuree(choisie)}`}
-            variante={sens === 'donner' ? 'orange' : 'blanc'}
+            variante={sens === 'donner' ? 'orange' : 'principal'}
             onPress={valider}
           />
         </>
       ) : (
-        <Texte variante="legende" couleur={Couleurs.blanc}>
-          {sens === 'donner'
-            ? prog.blocage
-              ? "L'écran est bloqué : débloque-le d'abord pour donner du temps."
-              : `Maximum du jour atteint (${texteDuree(prog.plafond)}). Pour donner plus, augmente-le dans Réglages.`
-            : `Rien à retirer : ${prenom} n'a pas de temps gagné inutilisé.`}
-        </Texte>
+        <CarteGrise>
+          <Texte couleur={Couleurs.texteSecondaire}>
+            {sens === 'donner'
+              ? prog.blocage
+                ? "L'écran est bloqué : débloque-le d'abord pour donner du temps."
+                : `Maximum du jour atteint (${texteDuree(prog.plafond)}). Pour donner plus, augmente-le dans Réglages › Temps d'écran.`
+              : `Rien à retirer : ${prenom} n'a pas de temps gagné inutilisé.`}
+          </Texte>
+        </CarteGrise>
       )}
       {fait ? (
         <View style={styles.fait} accessibilityLiveRegion="polite">
@@ -114,32 +124,74 @@ export function RoueTemps() {
   );
 }
 
-/** En-tête du tableau de bord : temps d'écran du jour, état, et les gestes du parent (bloquer, arrêter, donner). */
+/** En-tête du tableau de bord : ce qu'il reste, l'état, et trois gros boutons (donner, retirer, bloquer). */
 export function EnteteEcran() {
   const prog = useProgression();
-  const [choix, setChoix] = useState(false);
+  const [panneau, setPanneau] = useState<'donner' | 'retirer' | 'bloquer' | null>(null);
   const prenom = prog.enfant?.prenom ?? 'Ton enfant';
   const d = prog.distant;
   const utilise = Math.round(utiliseMs(prog.bilan, prog.maintenant) / 60000);
+  const reste = resteMinutes(prog.bilan, prog.maintenant);
   const b = prog.blocage;
   const ouvert = sessionEnCours(prog.bilan);
 
+  const statut = b ? 'Bloqué' : ouvert ? 'Utilise son temps' : 'Apps en pause';
+  const couleurStatut = b ? '#D6335A' : ouvert ? '#16A06A' : Couleurs.violet;
   const etatTexte = b
     ? `${LIBELLE_BLOCAGE[b.raison]}${b.jusqua !== null ? ` jusqu'à ${texteHorloge(b.jusqua)}` : ''} : apps et jeux en pause.`
     : ouvert && prog.finPrevue !== null
-      ? `${prenom} utilise son temps : apps ouvertes jusqu'à ${texteHorloge(prog.finPrevue)}.`
-      : `Apps en pause. ${prenom} peut encore utiliser ${texteDuree(resteMinutes(prog.bilan, prog.maintenant))}.`;
+      ? `Apps ouvertes jusqu'à ${texteHorloge(prog.finPrevue)}.`
+      : `${prenom} peut encore utiliser ${texteDuree(reste)}.`;
+
+  const bloquer = (jusqua: number) => {
+    prog.bloquerEcran(jusqua);
+    setPanneau(null);
+  };
 
   return (
     <CarteVive>
-      <Texte variante="corpsFort" couleur={Couleurs.blanc}>
-        Temps d'écran aujourd'hui
-      </Texte>
-      <RoueTemps />
+      <View style={styles.ligneHaut}>
+        <View accessible accessibilityLabel={`Il reste ${texteDuree(reste)} sur ${texteDuree(prog.plafond)} aujourd'hui`}>
+          <AnneauTemps part={prog.plafond > 0 ? reste / prog.plafond : 0} taille={112} fond={alpha(Couleurs.blanc, 0.22)}>
+            <Texte variante="sousTitre" centre couleur={Couleurs.blanc} allowFontScaling={false} style={{ fontFamily: Polices.extraBold }}>
+              {texteDuree(reste)}
+            </Texte>
+            <Texte variante="legende" centre couleur={Couleurs.blanc} allowFontScaling={false}>
+              restantes
+            </Texte>
+          </AnneauTemps>
+        </View>
+        <View style={{ flex: 1, gap: 6 }}>
+          <View style={styles.statut} accessible accessibilityLabel={`État : ${statut}`}>
+            {ouvert && !b ? (
+              <Pulse echelle={1.4} duree={700}>
+                <View style={[styles.pointStatut, { backgroundColor: couleurStatut }]} />
+              </Pulse>
+            ) : (
+              <View style={[styles.pointStatut, { backgroundColor: couleurStatut }]} />
+            )}
+            <Texte variante="legende" style={{ fontFamily: Polices.extraBold }} couleur={couleurStatut}>
+              {statut}
+            </Texte>
+          </View>
+          <Texte variante="legende" couleur={Couleurs.blanc}>
+            {etatTexte}
+          </Texte>
+        </View>
+      </View>
       <BarreTemps minutes={utilise} plafond={prog.plafond} />
-      <Texte variante="legende" couleur={Couleurs.blanc}>
-        {etatTexte}
-      </Texte>
+
+      <View style={styles.actions}>
+        <TuileAction icone="add" titre="Donner du temps" teinte={ORANGE} onPress={() => setPanneau('donner')} />
+        <TuileAction icone="remove" titre="Retirer du temps" teinte={VIOLET} onPress={() => setPanneau('retirer')} />
+        {b?.raison === 'parent' ? (
+          <TuileAction icone="lock-open" titre="Débloquer" teinte={VERT} onPress={prog.debloquerEcran} libelle="Débloquer l'écran" />
+        ) : (
+          <TuileAction icone="lock-closed" titre="Bloquer l'écran" teinte={ROSE} onPress={() => setPanneau('bloquer')} />
+        )}
+      </View>
+      {ouvert ? <Bouton titre="Arrêter le temps maintenant" variante="blanc" onPress={prog.arreterTemps} /> : null}
+
       {d ? (
         <View style={styles.ligneDistante} accessible>
           <View style={[styles.point, { backgroundColor: estEnLigne(d.vuLe, prog.maintenant) ? '#5BE3A5' : alpha(Couleurs.blanc, 0.5) }]} />
@@ -159,94 +211,170 @@ export function EnteteEcran() {
         </Texte>
       ) : null}
 
-      {ouvert ? <Bouton titre="Arrêter le temps maintenant" variante="blanc" onPress={prog.arreterTemps} /> : null}
+      <Feuille
+        visible={panneau === 'donner' || panneau === 'retirer'}
+        icone="time"
+        titre="Roue du temps"
+        sousTitre={`Pour ${prenom}, aujourd'hui`}
+        fermer={() => setPanneau(null)}
+      >
+        {panneau === 'donner' || panneau === 'retirer' ? <RoueTemps sensInitial={panneau} /> : null}
+      </Feuille>
 
-      {b?.raison === 'parent' ? (
-        <Bouton titre="Débloquer l'écran" variante="blanc" onPress={prog.debloquerEcran} />
-      ) : choix ? (
-        <>
-          <Bouton titre="Bloquer 1 heure" variante="blanc" onPress={() => { prog.bloquerEcran(Date.now() + 60 * 60000); setChoix(false); }} />
-          <Bouton
-            titre={`Bloquer jusqu'à demain ${texteHeure(prog.reglages.horaires.lever)}`}
-            variante="blanc"
-            onPress={() => {
-              prog.bloquerEcran(prochaineHeure(Date.now() + 60000, prog.reglages.horaires.lever));
-              setChoix(false);
-            }}
-          />
-          <Bouton titre="Annuler" variante="secondaire" onPress={() => setChoix(false)} />
-        </>
-      ) : (
-        <Bouton titre="Bloquer l'écran maintenant" variante="blanc" onPress={() => setChoix(true)} />
-      )}
-
+      <Feuille visible={panneau === 'bloquer'} icone="lock-closed" titre="Bloquer l'écran" sousTitre="Apps et jeux en pause tout de suite" fermer={() => setPanneau(null)}>
+        <Texte couleur={Couleurs.texteSecondaire}>
+          Pendant le blocage, {prenom} ne peut ni utiliser son temps, ni en gagner. Tu peux débloquer quand tu veux.
+        </Texte>
+        <ChoixBlocage icone="hourglass" titre="30 minutes" texte={`Jusqu'à ${texteHorloge(Date.now() + 30 * 60000)}`} onPress={() => bloquer(Date.now() + 30 * 60000)} />
+        <ChoixBlocage icone="time" titre="1 heure" texte={`Jusqu'à ${texteHorloge(Date.now() + 60 * 60000)}`} onPress={() => bloquer(Date.now() + 60 * 60000)} />
+        <ChoixBlocage
+          icone="moon"
+          titre={`Jusqu'à demain ${texteHeure(prog.reglages.horaires.lever)}`}
+          texte="Jusqu'au lever"
+          onPress={() => bloquer(prochaineHeure(Date.now() + 60000, prog.reglages.horaires.lever))}
+        />
+      </Feuille>
     </CarteVive>
   );
 }
 
-/** Corps du tableau de bord : la semaine, les protections actives. */
-export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: () => void }) {
+function ChoixBlocage({ icone, titre, texte, onPress }: { icone: string; titre: string; texte: string; onPress: () => void }) {
+  return (
+    <Rebond onPress={onPress} libelle={`Bloquer ${titre}`}>
+      <View style={styles.choixBlocage}>
+        <LinearGradient colors={ROSE} style={styles.bulleChoix}>
+          <Icone nom={icone} taille={22} couleur={Couleurs.blanc} />
+        </LinearGradient>
+        <View style={{ flex: 1 }}>
+          <Texte variante="corpsFort">{titre}</Texte>
+          <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+            {texte}
+          </Texte>
+        </View>
+        <Icone nom="chevron-forward" couleur={Couleurs.texteSecondaire} />
+      </View>
+    </Rebond>
+  );
+}
+
+/** Corps du tableau de bord : protections, compte rendu, semaine, activité. */
+export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: (section: string) => void }) {
   const prog = useProgression();
   const r = prog.reglages;
+  return (
+    <>
+      <TitreSection titre="Protections" />
+      <Grille>
+        <TuileMenu
+          icone="hourglass"
+          titre="Maximum par jour"
+          resume={`${texteDuree(prog.limiteSemaine)} en semaine${r.plafondWeekend !== null ? ` · ${texteDuree(r.plafondWeekend)} le week-end` : ''}`}
+          actif
+          onPress={() => allerAuxReglages('temps')}
+        />
+        <TuileMenu
+          icone="eye"
+          titre="Pause des yeux"
+          resume={r.pause.active ? `${texteDuree(r.pause.duree)} après ${texteDuree(r.pause.ecranMax)}` : 'Désactivée'}
+          actif={r.pause.active}
+          onPress={() => allerAuxReglages('pause')}
+        />
+        <TuileMenu
+          icone="moon"
+          titre="Mode nuit"
+          resume={r.horaires.modeNuitActif ? `${texteHeure(r.horaires.coucher)} → ${texteHeure(r.horaires.lever)}` : 'Désactivé'}
+          actif={r.horaires.modeNuitActif}
+          onPress={() => allerAuxReglages('nuit')}
+        />
+        <TuileMenu
+          icone="school"
+          titre="Heures d'école"
+          resume={r.ecole.active ? `${texteHeure(r.ecole.debut)} → ${texteHeure(r.ecole.fin)}` : 'Désactivées'}
+          actif={r.ecole.active}
+          onPress={() => allerAuxReglages('ecole')}
+        />
+      </Grille>
+
+      <CompteRenduJour />
+      <Semaine />
+      <Activite />
+    </>
+  );
+}
+
+/** Graphique des 7 derniers jours : les barres poussent à l'ouverture ; toucher un jour affiche son temps. */
+function Semaine() {
+  const prog = useProgression();
+  const r = prog.reglages;
+  const reduire = useReduireAnimations();
   const aujourdhui = Math.round(utiliseMs(prog.bilan, prog.maintenant) / 60000);
   const jours = septDerniersJours(prog.historique, prog.maintenant, aujourdhui);
   const max = Math.max(prog.limiteSemaine, r.plafondWeekend ?? 0, ...jours.map((j) => j.minutes), 1);
   const moyenne = Math.round(jours.reduce((s, j) => s + j.minutes, 0) / jours.length);
+  const [choisi, setChoisi] = useState(jours.length - 1);
+  const pousse = useRef(new Animated.Value(reduire ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduire) return;
+    Animated.timing(pousse, { toValue: 1, duration: 700, useNativeDriver: false }).start();
+  }, [pousse, reduire]);
+  const jour = jours[choisi] ?? jours[jours.length - 1];
+  const nomJour = (cle: string, libelle: string) => {
+    if (libelle === 'Auj.') return "Aujourd'hui";
+    const d = new Date(`${cle}T12:00:00`);
+    const nom = JOURS_SEMAINE.find((j) => j.numero === d.getDay())?.long ?? libelle;
+    return nom.charAt(0).toUpperCase() + nom.slice(1);
+  };
 
   return (
     <>
-      <CompteRenduJour />
-
       <TitreSection titre="Cette semaine" compteur={`moyenne ${texteDuree(moyenne)} / jour`} />
       <CarteGrise>
-        <View style={styles.graphe} accessible accessibilityLabel={jours.map((j) => `${j.libelle} : ${texteDuree(j.minutes)}`).join(', ')}>
-          {jours.map((j) => (
-            <View key={j.jour} style={styles.colonne}>
-              <Texte variante="legende" couleur={Couleurs.texteSecondaire} allowFontScaling={false}>
-                {j.minutes > 0 ? j.minutes : ''}
-              </Texte>
-              <View style={styles.piste}>
-                <View style={[styles.barre, { height: `${Math.max(2, (j.minutes / max) * 100)}%`, backgroundColor: j.libelle === 'Auj.' ? Couleurs.orange : Couleurs.violet }]} />
-              </View>
-              <Texte variante="legende" allowFontScaling={false}>
-                {j.libelle}
-              </Texte>
-            </View>
-          ))}
+        <View style={styles.bulleJour} accessibilityLiveRegion="polite">
+          <Texte variante="corpsFort">{nomJour(jour.jour, jour.libelle)}</Texte>
+          <Texte variante="corpsFort" couleur={Couleurs.temps}>
+            {texteDuree(jour.minutes)} d'écran
+          </Texte>
+        </View>
+        <View style={styles.graphe}>
+          {jours.map((j, i) => {
+            const selection = i === choisi;
+            const hauteur = `${Math.max(3, (j.minutes / max) * 100)}%`;
+            return (
+              <Pressable
+                key={j.jour}
+                style={styles.colonne}
+                onPress={() => setChoisi(i)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: selection }}
+                accessibilityLabel={`${nomJour(j.jour, j.libelle)} : ${texteDuree(j.minutes)}`}
+              >
+                <View style={styles.piste}>
+                  <Animated.View
+                    style={{
+                      width: '100%',
+                      height: pousse.interpolate({ inputRange: [0, 1], outputRange: ['0%', hauteur] }),
+                      borderRadius: 10,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <LinearGradient
+                      colors={selection ? ORANGE : [alpha(Couleurs.violet, 0.55), alpha(Couleurs.violet, 0.35)]}
+                      style={StyleSheet.absoluteFill}
+                    />
+                  </Animated.View>
+                </View>
+                <View style={[styles.etiquetteJour, selection && { backgroundColor: Couleurs.encre }]}>
+                  <Texte variante="legende" allowFontScaling={false} couleur={selection ? Couleurs.blanc : Couleurs.texteSecondaire} style={{ fontFamily: Polices.bold }}>
+                    {j.libelle}
+                  </Texte>
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
         <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-          Minutes d'écran utilisées avec le temps gagné, jour par jour.
+          Touche un jour pour voir son temps d'écran (utilisé avec le temps gagné).
         </Texte>
-      </CarteGrise>
-
-      <HistoriqueTemps />
-
-      <TitreSection titre="Protections" />
-      <CarteGrise>
-        <LigneReglage
-          icone="hourglass"
-          titre="Maximum par jour"
-          texte={`${texteDuree(prog.limiteSemaine)} en semaine${r.plafondWeekend !== null ? ` · ${texteDuree(r.plafondWeekend)} le week-end` : ''}`}
-          onPress={allerAuxReglages}
-        />
-        <LigneReglage
-          icone="eye"
-          titre="Pause obligatoire"
-          texte={r.pause.active ? `${texteDuree(r.pause.duree)} après ${texteDuree(r.pause.ecranMax)} d'écran` : 'Désactivée'}
-          onPress={allerAuxReglages}
-        />
-        <LigneReglage
-          icone="moon"
-          titre="Mode nuit"
-          texte={r.horaires.modeNuitActif ? `${texteHeure(r.horaires.coucher)} → ${texteHeure(r.horaires.lever)}` : 'Désactivé'}
-          onPress={allerAuxReglages}
-        />
-        <LigneReglage
-          icone="school"
-          titre="Heures d'école"
-          texte={r.ecole.active ? `${texteHeure(r.ecole.debut)} → ${texteHeure(r.ecole.fin)}` : 'Désactivées'}
-          onPress={allerAuxReglages}
-        />
       </CarteGrise>
     </>
   );
@@ -259,52 +387,93 @@ const LIBELLE_MOUVEMENT: Record<string, string> = {
   tacheValidee: 'Tâche validée',
 };
 
-/** Historique du temps : chaque minute ajoutée ou retirée, avec d'où elle vient. */
-function HistoriqueTemps() {
+function iconeDe(genre: GenreEvenement): { icone: string; couleur: string } {
+  const table: Record<string, { icone: string; couleur: string }> = {
+    tempsDonne: { icone: 'add', couleur: '#16A06A' },
+    tempsRetire: { icone: 'remove', couleur: '#D9560F' },
+    partieTerminee: { icone: 'game-controller', couleur: '#6A4BD8' },
+    tacheTerminee: { icone: 'checkbox', couleur: '#C2521A' },
+    tacheValidee: { icone: 'checkmark-done', couleur: '#16A06A' },
+    ecranBloque: { icone: 'lock-closed', couleur: '#C92A55' },
+    ecranDebloque: { icone: 'lock-open', couleur: '#16A06A' },
+    tempsOuvert: { icone: 'play', couleur: '#2F6FDB' },
+    tempsTermine: { icone: 'stop', couleur: '#646A8E' },
+    tempsArrete: { icone: 'stop', couleur: '#C92A55' },
+    pauseObligatoire: { icone: 'eye', couleur: '#11808F' },
+    autorisationPerdue: { icone: 'warning', couleur: '#C92A55' },
+    codeParentBloque: { icone: 'warning', couleur: '#C92A55' },
+    positionActivee: { icone: 'location', couleur: '#2F6FDB' },
+    positionDesactivee: { icone: 'location', couleur: '#646A8E' },
+  };
+  return table[genre] ?? { icone: 'ellipse', couleur: '#7656EE' };
+}
+
+/** Activité : une frise de ce qui s'est passé (temps gagné, donné, retiré, tâches, blocages…). */
+function Activite() {
   const etat = useEtat();
   const prog = useProgression();
-  const journal = prog.distant ? prog.distant.journal : etat.journal;
-  const liste = mouvementsDeTemps(journal).slice(-12).reverse();
+  const [tout, setTout] = useState(false);
+  const journal: EvenementJournal[] = prog.distant ? prog.distant.journal : etat.journal;
+  const liste = [...journal].reverse().slice(0, tout ? 40 : 6);
   return (
     <>
-      <TitreSection titre="Historique du temps" />
+      <TitreSection titre="Historique du temps" compteur={journal.length > 0 ? String(journal.length) : undefined} />
       <CarteGrise>
-        {liste.length === 0 ? <Texte couleur={Couleurs.texteSecondaire}>Aucun temps gagné, donné ou retiré pour l'instant.</Texte> : null}
+        {liste.length === 0 ? <Texte couleur={Couleurs.texteSecondaire}>Rien pour le moment.</Texte> : null}
         {liste.map((e, i) => {
           const m = e.minutes ?? 0;
+          const ic = iconeDe(e.genre);
+          const titre = m !== 0 ? LIBELLE_MOUVEMENT[e.genre] ?? LIBELLE_EVENEMENT[e.genre] : LIBELLE_EVENEMENT[e.genre];
           return (
-            <View key={`${e.date}-${i}`} style={styles.mouvement} accessible accessibilityLabel={`${m > 0 ? 'Plus' : 'Moins'} ${texteDuree(Math.abs(m))}, ${LIBELLE_MOUVEMENT[e.genre] ?? ''}`}>
-              <View style={[styles.pastilleMouvement, { backgroundColor: m > 0 ? Couleurs.menthe : Couleurs.peche }]}>
-                <Icone nom={m > 0 ? 'add' : 'remove'} taille={18} couleur={m > 0 ? Couleurs.succes : Couleurs.temps} />
+            <View key={`${e.date}-${i}`} style={styles.evenement} accessible accessibilityLabel={`${titre}${m !== 0 ? `, ${m > 0 ? 'plus' : 'moins'} ${texteDuree(Math.abs(m))}` : ''}`}>
+              <View style={styles.frise}>
+                <View style={[styles.pastilleEvenement, { backgroundColor: alpha(ic.couleur, 0.14) }]}>
+                  <Icone nom={ic.icone} taille={18} couleur={ic.couleur} />
+                </View>
+                {i < liste.length - 1 ? <View style={styles.trait} /> : null}
               </View>
-              <View style={{ flex: 1 }}>
-                <Texte variante="corpsFort">{LIBELLE_MOUVEMENT[e.genre] ?? 'Temps'}</Texte>
+              <View style={{ flex: 1, paddingBottom: 8 }}>
+                <Texte variante="corpsFort">{titre}</Texte>
                 <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
                   {new Date(e.date).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 </Texte>
               </View>
-              <Texte variante="corpsFort" couleur={m > 0 ? Couleurs.succes : Couleurs.temps}>
-                {m > 0 ? '+' : '−'} {texteDuree(Math.abs(m))}
-              </Texte>
+              {m !== 0 ? (
+                <View style={[styles.minutes, { backgroundColor: m > 0 ? Couleurs.menthe : Couleurs.peche }]}>
+                  <Texte variante="legende" couleur={m > 0 ? Couleurs.succes : Couleurs.temps} style={{ fontFamily: Polices.extraBold }}>
+                    {m > 0 ? '+' : '−'} {texteDuree(Math.abs(m))}
+                  </Texte>
+                </View>
+              ) : null}
             </View>
           );
         })}
+        {journal.length > 6 ? <Bouton titre={tout ? 'Voir moins' : `Voir tout (${Math.min(journal.length, 40)})`} variante="secondaire" onPress={() => setTout(!tout)} /> : null}
       </CarteGrise>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  mouvement: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  pastilleMouvement: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  sens: { flexDirection: 'row', backgroundColor: alpha(Couleurs.blanc, 0.18), borderRadius: 999, padding: 4, gap: 4 },
+  ligneHaut: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  statut: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: Couleurs.blanc, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  pointStatut: { width: 9, height: 9, borderRadius: 5 },
+  actions: { flexDirection: 'row', gap: 8 },
+  sens: { flexDirection: 'row', backgroundColor: Couleurs.violetClair, borderRadius: 999, padding: 4, gap: 4 },
   sensBouton: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 46, borderRadius: 999 },
-  sensChoisi: { backgroundColor: Couleurs.blanc },
-  fait: { backgroundColor: Couleurs.blanc, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14 },
+  fait: { backgroundColor: Couleurs.menthe, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14 },
   ligneDistante: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   point: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
-  graphe: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6, height: 150 },
-  colonne: { flex: 1, alignItems: 'center', gap: 4, height: '100%' },
-  piste: { flex: 1, width: '70%', justifyContent: 'flex-end' },
-  barre: { width: '100%', borderRadius: 8 },
+  choixBlocage: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Couleurs.carteGrise, borderRadius: 20, padding: 14 },
+  bulleChoix: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  bulleJour: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: Couleurs.blanc, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
+  graphe: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6, height: 160 },
+  colonne: { flex: 1, alignItems: 'center', gap: 6, height: '100%' },
+  piste: { flex: 1, width: '72%', justifyContent: 'flex-end' },
+  etiquetteJour: { borderRadius: 999, paddingHorizontal: 6, paddingVertical: 2 },
+  evenement: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  frise: { alignItems: 'center', alignSelf: 'stretch' },
+  pastilleEvenement: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  trait: { flex: 1, width: 2, backgroundColor: Couleurs.bordure, marginTop: 2 },
+  minutes: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, marginTop: 4 },
 });
