@@ -9,9 +9,11 @@ export function versionSdk() {
 }
 
 // Exclus : fournis par Snack lui-même (screens, worklets) ou inutiles / impossibles dans Expo Go.
+// expo-splash-screen : seulement pour l'app installée (réglage dans app.json), plus importé dans le code
+// (le 17/12/2026, Snack n'arrivait parfois pas à le télécharger sur iPhone).
 const EXCLUS = new Set([
   'expo', 'react', 'react-native', 'react-dom', 'expo-build-properties', 'react-native-device-activity',
-  'react-native-screens', 'react-native-worklets',
+  'react-native-screens', 'react-native-worklets', 'expo-splash-screen',
 ]);
 
 /** Dépendances envoyées à Snack (noms seuls : Snack choisit la version adaptée au SDK). */

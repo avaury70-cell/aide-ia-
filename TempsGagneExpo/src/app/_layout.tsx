@@ -1,7 +1,6 @@
-import { ReactNode, useEffect } from 'react';
+import { ReactNode } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
 import { Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
 import { Baloo2_500Medium, Baloo2_600SemiBold, Baloo2_700Bold, Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2';
@@ -11,8 +10,6 @@ import { TrancheDesMascottes } from '../ui/Mascottes';
 import { FournisseurProgression } from '../etat/Progression';
 import { FournisseurFamille } from '../etat/synchro/Famille';
 import { FournisseurSynchroEnfant } from '../etat/synchro/SynchroEnfant';
-
-SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** Les mascottes prennent l'animal qui correspond à l'âge de l'enfant de cet iPhone. */
 function MascottesDuProfil({ children }: { children: ReactNode }) {
@@ -32,10 +29,8 @@ export default function Racine() {
     Baloo2_800ExtraBold,
   });
 
-  useEffect(() => {
-    if (policesChargees || erreur) SplashScreen.hideAsync().catch(() => {});
-  }, [policesChargees, erreur]);
-
+  // Pas d'expo-splash-screen ici (17/12/2026) : Snack n'arrivait parfois pas à le télécharger sur iPhone
+  // (« Unable to fetch module expo-splash-screen »). L'écran de lancement disparaît tout seul.
   if (!policesChargees && !erreur) return null;
 
   return (
