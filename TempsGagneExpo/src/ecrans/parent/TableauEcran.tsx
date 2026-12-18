@@ -6,8 +6,7 @@ import { EvenementJournal, GenreEvenement, LIBELLE_EVENEMENT } from '../../core/
 import { useEtat } from '../../etat/EtatApp';
 import { BLOCAGE_SANS_FIN, JOURS_SEMAINE, LIBELLE_BLOCAGE, prochaineHeure, septDerniersJours, texteHorloge } from '../../core/protection';
 import { cleJour, resteMinutes, sessionEnCours, utiliseMs } from '../../core/minutes';
-import { joursDeLaSemaine } from '../../core/compteRendu';
-import { ChoixJour } from '../../ui/ChoixJour';
+import { texteSelection } from '../../core/selection';
 import { estEnLigne, texteVu } from '../../core/synchro';
 import { texteDuree } from '../../core/texte';
 import { useProgression } from '../../etat/Progression';
@@ -264,18 +263,53 @@ function ChoixBlocage({ icone, titre, texte, onPress }: { icone: string; titre: 
   );
 }
 
-/** Corps du tableau de bord : protections, compte rendu, semaine, activité. */
+/**
+ * Corps du tableau de bord. Ordre voulu par le porteur du projet (18/12/2026, « le parent doit trouver
+ * rapidement les fonctions principales ») : le blocage des apps, le temps d'écran, puis le suivi du temps ;
+ * le reste (nuit, école, pause des yeux…) est plus bas et dans Réglages.
+ */
 export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: (section: string) => void }) {
+  const etat = useEtat();
   const prog = useProgression();
   const r = prog.reglages;
-  const actives = [
+  const distant = !!prog.distant;
+  const appsBloquees = prog.distant ? !!prog.distant.pauseApps : etat.configuration.pauseActive;
+  const autres = [
     r.horaires.modeNuitActif ? 'Nuit' : '',
     r.ecole.active ? 'École' : '',
     r.pause.active ? 'Pause des yeux' : '',
-    r.filtreWeb ? 'Sites pour adultes' : '',
   ].filter((x) => x !== '');
   return (
     <>
+      <TitreSection titre="Blocage des applications" />
+      <CarteGrise>
+        <LigneOption
+          icone="apps"
+          titre="Apps bloquées"
+          etat={
+            appsBloquees
+              ? distant
+                ? 'Activé · bloquées quand son temps est fini'
+                : `Activé · ${texteSelection(etat.selection)}`
+              : 'Désactivé · ses apps ne sont pas bloquées'
+          }
+          actif={appsBloquees}
+          interrupteur={distant ? undefined : { valeur: appsBloquees, onChange: etat.activerPause }}
+          onPress={() => allerAuxReglages('apps')}
+        />
+        <LigneOption
+          icone="globe"
+          titre="Sites pour adultes"
+          etat={r.filtreWeb ? 'Bloqués dans Safari' : 'Non bloqués'}
+          actif={r.filtreWeb}
+          interrupteur={{ valeur: r.filtreWeb, onChange: (v) => prog.modifierReglages((x) => ({ ...x, filtreWeb: v })) }}
+          onPress={() => allerAuxReglages('web')}
+        />
+        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+          Les apps choisies sont bloquées dès que son temps d'écran est fini. Pour tout bloquer tout de suite : « Bloquer l'iPhone », en haut.
+        </Texte>
+      </CarteGrise>
+
       {/* Comment le temps est réglé, en deux étapes (18/12/2026 : à comprendre du premier coup). */}
       <TitreSection titre="Son temps d'écran" />
       <CarteGrise>
@@ -296,26 +330,29 @@ export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: (section:
         />
       </CarteGrise>
 
-      {/* Un seul résumé ici ; tout se règle dans l'onglet Réglages (18/12/2026 : options plus simples, pas en double). */}
-      <TitreSection titre="Protections" />
+      <SuiviDuTemps />
+
+      {/* Le reste est secondaire : un seul résumé ici, tout se règle dans l'onglet Réglages. */}
+      <TitreSection titre="Autres protections" />
       <CarteGrise>
         <LigneOption
           icone="shield-checkmark"
-          titre="Ses protections"
-          etat={actives.length > 0 ? actives.join(' · ') : 'Aucune activée'}
-          actif
+          titre="Nuit, école, pause des yeux"
+          etat={autres.length > 0 ? `Activé · ${autres.join(' · ')}` : 'Désactivé'}
+          actif={autres.length > 0}
           onPress={() => allerAuxReglages('')}
         />
       </CarteGrise>
-
-      <Semaine />
-      <Activite />
     </>
   );
 }
 
-/** Graphique des 7 derniers jours : les barres poussent à l'ouverture ; toucher un jour affiche son temps. */
-function Semaine() {
+/**
+ * Suivi du temps, trié jour par jour (18/12/2026) : le graphique des 7 derniers jours sert aussi à choisir
+ * le jour ; en dessous, le temps d'écran de ce jour-là et tout ce qui s'est passé, avec l'heure.
+ */
+function SuiviDuTemps() {
+  const etat = useEtat();
   const prog = useProgression();
   const r = prog.reglages;
   const reduire = useReduireAnimations();
@@ -334,13 +371,24 @@ function Semaine() {
     if (libelle === 'Auj.') return "Aujourd'hui";
     const d = new Date(`${cle}T12:00:00`);
     const nom = JOURS_SEMAINE.find((j) => j.numero === d.getDay())?.long ?? libelle;
-    return nom.charAt(0).toUpperCase() + nom.slice(1);
+    return `${nom.charAt(0).toUpperCase()}${nom.slice(1)} ${d.getDate()}`;
+  };
+  const [tout, setTout] = useState(false);
+  const journal: EvenementJournal[] = prog.distant ? prog.distant.journal : etat.journal;
+  const duJour = journal.filter((e) => cleJour(e.date) === jour.jour);
+  const liste = [...duJour].reverse().slice(0, tout ? duJour.length : 6);
+  const choisir = (i: number) => {
+    setChoisi(i);
+    setTout(false);
   };
 
   return (
     <>
-      <TitreSection titre="Cette semaine" compteur={`moyenne ${texteDuree(moyenne)} / jour`} />
+      <TitreSection titre="Suivi du temps" compteur={`moyenne ${texteDuree(moyenne)} / jour`} />
       <CarteGrise>
+        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+          Jour par jour : touche un jour pour voir son temps d'écran et tout ce qui s'est passé ce jour-là.
+        </Texte>
         <View style={styles.bulleJour} accessibilityLiveRegion="polite">
           <Texte variante="corpsFort">{nomJour(jour.jour, jour.libelle)}</Texte>
           <Texte variante="corpsFort" couleur={Couleurs.temps}>
@@ -355,7 +403,7 @@ function Semaine() {
               <Pressable
                 key={j.jour}
                 style={styles.colonne}
-                onPress={() => setChoisi(i)}
+                onPress={() => choisir(i)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: selection }}
                 accessibilityLabel={`${nomJour(j.jour, j.libelle)} : ${texteDuree(j.minutes)}`}
@@ -384,66 +432,10 @@ function Semaine() {
             );
           })}
         </View>
-        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-          Touche un jour pour voir le temps d'écran utilisé ce jour-là.
-        </Texte>
-      </CarteGrise>
-    </>
-  );
-}
-
-const LIBELLE_MOUVEMENT: Record<string, string> = {
-  tempsDonne: 'Donné par un parent',
-  tempsRetire: 'Retiré par un parent',
-  partieTerminee: 'Gagné en jouant',
-  tacheValidee: 'Tâche validée',
-};
-
-function iconeDe(genre: GenreEvenement): { icone: string; couleur: string } {
-  const table: Record<string, { icone: string; couleur: string }> = {
-    tempsDonne: { icone: 'add', couleur: '#16A06A' },
-    tempsRetire: { icone: 'remove', couleur: '#D9560F' },
-    partieTerminee: { icone: 'game-controller', couleur: '#6A4BD8' },
-    tacheTerminee: { icone: 'checkbox', couleur: '#C2521A' },
-    tacheValidee: { icone: 'checkmark-done', couleur: '#16A06A' },
-    ecranBloque: { icone: 'lock-closed', couleur: '#C92A55' },
-    ecranDebloque: { icone: 'lock-open', couleur: '#16A06A' },
-    tempsOuvert: { icone: 'play', couleur: '#2F6FDB' },
-    tempsTermine: { icone: 'stop', couleur: '#646A8E' },
-    tempsArrete: { icone: 'stop', couleur: '#C92A55' },
-    pauseObligatoire: { icone: 'eye', couleur: '#11808F' },
-    autorisationPerdue: { icone: 'warning', couleur: '#C92A55' },
-    codeParentBloque: { icone: 'warning', couleur: '#C92A55' },
-    positionActivee: { icone: 'location', couleur: '#2F6FDB' },
-    positionDesactivee: { icone: 'location', couleur: '#646A8E' },
-  };
-  return table[genre] ?? { icone: 'ellipse', couleur: '#7656EE' };
-}
-
-/** Activité : une frise de ce qui s'est passé (temps gagné, donné, retiré, tâches, blocages…). */
-function Activite() {
-  const etat = useEtat();
-  const prog = useProgression();
-  const [tout, setTout] = useState(false);
-  // Jour par jour sur la semaine (18/12/2026) : on choisit le jour, la liste montre ce qui s'est passé ce jour-là.
-  const jours = joursDeLaSemaine(prog.maintenant);
-  const aujourdhui = jours[jours.length - 1].cle;
-  const [jourChoisi, setJourChoisi] = useState(aujourdhui);
-  const cle = jours.some((j) => j.cle === jourChoisi) ? jourChoisi : aujourdhui;
-  const jour = jours.find((j) => j.cle === cle) ?? jours[jours.length - 1];
-  const journal: EvenementJournal[] = prog.distant ? prog.distant.journal : etat.journal;
-  const duJour = journal.filter((e) => cleJour(e.date) === cle);
-  const liste = [...duJour].reverse().slice(0, tout ? duJour.length : 6);
-  const choisir = (c: string) => {
-    setJourChoisi(c);
-    setTout(false);
-  };
-  return (
-    <>
-      <TitreSection titre="Historique, jour par jour" compteur={duJour.length > 0 ? String(duJour.length) : undefined} />
-      <CarteGrise>
-        <ChoixJour jours={jours} choisi={cle} choisir={choisir} marques={journal.map((e) => cleJour(e.date))} />
-        {liste.length === 0 ? <Texte couleur={Couleurs.texteSecondaire}>Rien {jour.quand === "aujourd'hui" ? "pour le moment aujourd'hui" : jour.quand}.</Texte> : null}
+        <View style={styles.separation} />
+        {liste.length === 0 ? (
+          <Texte couleur={Couleurs.texteSecondaire}>{choisi === jours.length - 1 ? "Rien d'autre pour le moment aujourd'hui." : 'Rien d’autre ce jour-là.'}</Texte>
+        ) : null}
         {liste.map((e, i) => {
           const m = e.minutes ?? 0;
           const ic = iconeDe(e.genre);
@@ -478,6 +470,34 @@ function Activite() {
   );
 }
 
+const LIBELLE_MOUVEMENT: Record<string, string> = {
+  tempsDonne: 'Donné par un parent',
+  tempsRetire: 'Retiré par un parent',
+  partieTerminee: 'Gagné en jouant',
+  tacheValidee: 'Tâche validée',
+};
+
+function iconeDe(genre: GenreEvenement): { icone: string; couleur: string } {
+  const table: Record<string, { icone: string; couleur: string }> = {
+    tempsDonne: { icone: 'add', couleur: '#16A06A' },
+    tempsRetire: { icone: 'remove', couleur: '#D9560F' },
+    partieTerminee: { icone: 'game-controller', couleur: '#6A4BD8' },
+    tacheTerminee: { icone: 'checkbox', couleur: '#C2521A' },
+    tacheValidee: { icone: 'checkmark-done', couleur: '#16A06A' },
+    ecranBloque: { icone: 'lock-closed', couleur: '#C92A55' },
+    ecranDebloque: { icone: 'lock-open', couleur: '#16A06A' },
+    tempsOuvert: { icone: 'play', couleur: '#2F6FDB' },
+    tempsTermine: { icone: 'stop', couleur: '#646A8E' },
+    tempsArrete: { icone: 'stop', couleur: '#C92A55' },
+    pauseObligatoire: { icone: 'eye', couleur: '#11808F' },
+    autorisationPerdue: { icone: 'warning', couleur: '#C92A55' },
+    codeParentBloque: { icone: 'warning', couleur: '#C92A55' },
+    positionActivee: { icone: 'location', couleur: '#2F6FDB' },
+    positionDesactivee: { icone: 'location', couleur: '#646A8E' },
+  };
+  return table[genre] ?? { icone: 'ellipse', couleur: '#7656EE' };
+}
+
 const styles = StyleSheet.create({
   ligneHaut: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   statut: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: Couleurs.blanc, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
@@ -490,6 +510,7 @@ const styles = StyleSheet.create({
   point: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
   choixBlocage: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: Couleurs.carteGrise, borderRadius: 20, padding: 14 },
   bulleChoix: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  separation: { height: 1, backgroundColor: Couleurs.bordure, marginVertical: 2 },
   bulleJour: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: Couleurs.blanc, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 },
   graphe: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6, height: 160 },
   colonne: { flex: 1, alignItems: 'center', gap: 6, height: '100%' },

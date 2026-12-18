@@ -74,7 +74,7 @@ const TITRES: Record<Section, { titre: string; icone: string; sousTitre: string 
   pause: { titre: 'Pause des yeux', icone: 'eye', sousTitre: "Après trop d'écran d'affilée" },
   nuit: { titre: 'Mode nuit', icone: 'moon', sousTitre: 'Tout dort la nuit' },
   ecole: { titre: "Heures d'école", icone: 'school', sousTitre: 'Pause pendant la classe' },
-  apps: { titre: 'Apps en pause', icone: 'pause-circle', sousTitre: "Bloquées en dehors de son temps d'écran" },
+  apps: { titre: 'Apps bloquées', icone: 'pause-circle', sousTitre: "Bloquées en dehors de son temps d'écran" },
   jeux: { titre: 'Jeux', icone: 'game-controller', sousTitre: 'Jeux actifs et difficulté' },
   enfant: { titre: 'Enfant', icone: 'happy', sousTitre: 'Prénom, âge, mascotte' },
   liaison: { titre: 'Liaison', icone: 'link', sousTitre: "Avec l'iPhone du parent" },
@@ -179,7 +179,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
         <TableauEcran
           allerAuxReglages={(s) => {
             setOnglet('reglages');
-            setSection(s === 'pause' || s === 'nuit' || s === 'ecole' || s === 'temps' || s === 'gagner' ? s : null);
+            setSection(s === 'pause' || s === 'nuit' || s === 'ecole' || s === 'temps' || s === 'gagner' || s === 'apps' || s === 'web' ? s : null);
           }}
         />
       ) : null}
@@ -236,7 +236,26 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
             />
           </CarteGrise>
 
-          <TitreSection titre="2. Quand tout s'arrête ?" />
+          <TitreSection titre="2. Qu'est-ce qui est bloqué ?" />
+          <CarteGrise>
+            <LigneOption
+              icone="pause-circle"
+              titre="Apps bloquées"
+              etat={appsEnPause ? (distant ? 'Activé · les apps choisies' : `Activé · ${texteSelection(etat.selection)}`) : 'Désactivé'}
+              actif={appsEnPause}
+              onPress={() => setSection('apps')}
+            />
+            <LigneOption
+              icone="globe"
+              titre="Sites pour adultes"
+              etat={r.filtreWeb ? 'Bloqués dans Safari' : 'Non bloqués'}
+              actif={r.filtreWeb}
+              interrupteur={{ valeur: r.filtreWeb, onChange: (v) => prog.modifierReglages((x) => ({ ...x, filtreWeb: v })) }}
+              onPress={() => setSection('web')}
+            />
+          </CarteGrise>
+
+          <TitreSection titre="3. Quand tout s'arrête ?" />
           <CarteGrise>
             <LigneOption
               icone="moon"
@@ -266,25 +285,6 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
           <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
             Pour tout bloquer tout de suite : onglet Écran › « Bloquer l'iPhone ».
           </Texte>
-
-          <TitreSection titre="3. Qu'est-ce qui est bloqué ?" />
-          <CarteGrise>
-            <LigneOption
-              icone="pause-circle"
-              titre="Apps à surveiller"
-              etat={appsEnPause ? (distant ? 'Activé · les apps choisies' : `Activé · ${texteSelection(etat.selection)}`) : 'Suspendu'}
-              actif={appsEnPause}
-              onPress={() => setSection('apps')}
-            />
-            <LigneOption
-              icone="globe"
-              titre="Sites pour adultes"
-              etat={r.filtreWeb ? 'Bloqués dans Safari' : 'Non bloqués'}
-              actif={r.filtreWeb}
-              interrupteur={{ valeur: r.filtreWeb, onChange: (v) => prog.modifierReglages((x) => ({ ...x, filtreWeb: v })) }}
-              onPress={() => setSection('web')}
-            />
-          </CarteGrise>
 
           <TitreSection titre="4. Qu'est-ce que je peux voir ?" />
           <CarteGrise>
@@ -370,7 +370,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
             <CarteGrise>
               <LigneReglage
                 icone="pause-circle"
-                titre="Apps en pause"
+                titre="Apps bloquées"
                 texte={`${prog.distant.pauseApps ? 'Oui' : 'Non (suspendue)'}. Le choix des apps se fait sur l'iPhone de ${prenom} (cadenas, code parent).`}
               />
               {prog.distant.demo ? (
@@ -381,7 +381,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
             </CarteGrise>
           ) : (
             <CarteGrise>
-              <LigneReglage icone="pause-circle" titre="Apps en pause" droite={<Interrupteur valeur={pause} onChange={etat.activerPause} libelle="Apps en pause" />} />
+              <LigneReglage icone="pause-circle" titre="Bloquer les apps choisies" droite={<Interrupteur valeur={pause} onChange={etat.activerPause} libelle="Bloquer les apps choisies" />} />
               <LigneReglage icone="apps" titre="Apps choisies" texte={texteSelection(etat.selection)} onPress={() => apresPanneau(() => setFenetre('apps'))} />
               {!etat.screenTimeDisponible ? (
                 <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
