@@ -13,85 +13,116 @@ import { ChoixDuree, Interrupteur, Reglette } from './Commandes';
 const LIMITE_MIN = 15;
 const LIMITE_MAX = 240;
 const borner = (m: number) => Math.max(LIMITE_MIN, Math.min(LIMITE_MAX, m));
-/** La moitié du maximum, arrondie à 5 minutes (temps de base proposé quand le parent en choisit un). */
-export const moitie = (m: number) => Math.max(5, Math.round(m / 2 / 5) * 5);
+const BONUS_MIN = 5;
+const BONUS_MAX = 120;
 
-/** Temps d'écran maximum par jour (semaine, week-end). */
+/**
+ * Le temps d'écran, en deux étapes simples (18/12/2026, « un nouvel utilisateur ne comprend pas comment l'app règle
+ * le temps ») : ① le temps de base, donné chaque jour sans jouer ; ② en option, du temps en plus gagné en jouant.
+ * `enTete` : affiche les numéros et titres d'étape (aussi utilisé dans la configuration).
+ */
 export function ReglagesTempsEcran() {
+  return (
+    <>
+      <ReglageTempsDeBase />
+      <ReglageBonusJeux />
+    </>
+  );
+}
+
+/** ① Temps de base, chaque jour, sans jouer (semaine, et un autre temps possible le week-end). */
+export function ReglageTempsDeBase() {
   const prog = useProgression();
   const r = prog.reglages;
   const profil = prog.enfant;
+  const prenom = profil?.prenom ?? 'Ton enfant';
   const weekend = r.plafondWeekend;
-
   return (
-    <>
-      <CarteGrise>
-        <Texte variante="corpsFort">Maximum par jour (lundi → vendredi)</Texte>
+    <CarteGrise>
+      <View style={styles.titreEtape}>
+        <View style={styles.numero}>
+          <Texte variante="corpsFort" couleur={Couleurs.blanc}>1</Texte>
+        </View>
+        <Texte variante="sousTitre" style={{ flex: 1 }}>Temps de base, chaque jour</Texte>
+      </View>
+      <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+        {prenom} l'a tous les jours, sans jouer et sans rien faire.
+      </Texte>
+      <ChoixDuree
+        valeur={prog.limiteSemaine}
+        min={LIMITE_MIN}
+        max={LIMITE_MAX}
+        onValider={(m) => prog.modifierReglages((x) => ({ ...x, plafond: borner(m) }))}
+        libelle="Temps d'écran de base par jour"
+      />
+      <LigneReglage
+        icone="calendar"
+        titre="Un autre temps le week-end"
+        droite={
+          <Interrupteur
+            valeur={weekend !== null}
+            onChange={(v) => prog.modifierReglages((x) => ({ ...x, plafondWeekend: v ? prog.limiteSemaine : null }))}
+            libelle="Un autre temps le week-end"
+          />
+        }
+      />
+      {weekend !== null ? (
         <ChoixDuree
-          valeur={prog.limiteSemaine}
+          valeur={weekend}
           min={LIMITE_MIN}
           max={LIMITE_MAX}
-          onValider={(m) => prog.modifierReglages((x) => ({ ...x, plafond: borner(m) }))}
-          libelle="Temps d'écran maximum par jour, en semaine"
+          onValider={(m) => prog.modifierReglages((x) => ({ ...x, plafondWeekend: borner(m) }))}
+          libelle="Temps d'écran de base le samedi et le dimanche"
         />
-        <LigneReglage
-          icone="calendar"
-          titre="Autre limite le week-end"
-          droite={
-            <Interrupteur
-              valeur={weekend !== null}
-              onChange={(v) => prog.modifierReglages((x) => ({ ...x, plafondWeekend: v ? prog.limiteSemaine : null }))}
-              libelle="Autre limite le week-end"
-            />
-          }
-        />
-        {weekend !== null ? (
-          <ChoixDuree
-            valeur={weekend}
-            min={LIMITE_MIN}
-            max={LIMITE_MAX}
-            onValider={(m) => prog.modifierReglages((x) => ({ ...x, plafondWeekend: borner(m) }))}
-            libelle="Temps d'écran maximum le samedi et le dimanche"
-          />
-        ) : null}
-        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-          Le temps gagné ne dépasse jamais ce maximum. Conseillé pour {profil ? `${profil.age} ans` : 'cet âge'} :{' '}
-          {texteDuree(profil ? INFO_TRANCHE[profil.tranche].plafondParDefautMinutes : 60)} au plus.
-        </Texte>
-      </CarteGrise>
+      ) : null}
+      <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+        Conseillé pour {profil ? `${profil.age} ans` : 'cet âge'} : {texteDuree(profil ? INFO_TRANCHE[profil.tranche].plafondParDefautMinutes : 60)} au plus.
+      </Texte>
+    </CarteGrise>
+  );
+}
 
-      <CarteGrise>
-        <Texte variante="corpsFort">Temps de base, chaque jour</Texte>
-        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-          {profil?.prenom ?? 'Ton enfant'} l'a tous les jours sans rien faire.
-        </Texte>
-        <LigneReglage
-          icone="gift"
-          titre="Tout le maximum du jour"
-          droite={
-            <Interrupteur
-              valeur={r.tempsDeBase === null}
-              onChange={(v) => prog.modifierReglages((x) => ({ ...x, tempsDeBase: v ? null : moitie(prog.limiteSemaine) }))}
-              libelle="Temps de base : tout le maximum du jour"
-            />
-          }
-        />
-        {r.tempsDeBase !== null ? (
-          <ChoixDuree
-            valeur={Math.min(r.tempsDeBase, prog.limiteSemaine)}
-            min={5}
-            max={prog.limiteSemaine}
-            onValider={(m) => prog.modifierReglages((x) => ({ ...x, tempsDeBase: Math.max(0, Math.round(m)) }))}
-            libelle="Temps d'écran de base par jour"
+/** ② En option : du temps en plus, gagné en jouant (et avec les tâches). */
+export function ReglageBonusJeux() {
+  const prog = useProgression();
+  const r = prog.reglages;
+  const prenom = prog.enfant?.prenom ?? 'ton enfant';
+  return (
+    <CarteGrise>
+      <View style={styles.titreEtape}>
+        <View style={[styles.numero, { backgroundColor: r.tempsAGagner ? Couleurs.succes : Couleurs.texteSecondaire }]}>
+          <Texte variante="corpsFort" couleur={Couleurs.blanc}>2</Texte>
+        </View>
+        <Texte variante="sousTitre" style={{ flex: 1 }}>En option : du temps en plus en jouant</Texte>
+      </View>
+      <LigneReglage
+        icone="trophy"
+        titre={r.tempsAGagner ? 'Activé' : 'Désactivé'}
+        texte={r.tempsAGagner ? `${prenom} peut gagner du temps en plus avec les jeux et les tâches.` : `${prenom} n'a que son temps de base. Les jeux restent là pour apprendre.`}
+        droite={
+          <Interrupteur
+            valeur={r.tempsAGagner}
+            onChange={(v) => prog.modifierReglages((x) => ({ ...x, tempsAGagner: v }))}
+            libelle="Du temps en plus en jouant"
           />
-        ) : null}
-        <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-          {r.tempsAGagner
-            ? `Avec les jeux et les tâches, ${profil?.prenom ?? 'ton enfant'} peut gagner le reste, jusqu'au maximum du jour.`
-            : 'Tu peux aussi donner du temps en plus à tout moment (onglet Écran), sans dépasser le maximum.'}
-        </Texte>
-      </CarteGrise>
-    </>
+        }
+      />
+      {r.tempsAGagner ? (
+        <>
+          <Texte variante="corpsFort">Jusqu'à combien en plus par jour ?</Texte>
+          <ChoixDuree
+            valeur={r.bonusJeux}
+            min={BONUS_MIN}
+            max={BONUS_MAX}
+            onValider={(m) => prog.modifierReglages((x) => ({ ...x, bonusJeux: Math.max(BONUS_MIN, Math.min(BONUS_MAX, Math.round(m))) }))}
+            libelle="Temps en plus à gagner en jouant, par jour"
+          />
+          <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+            Au total : {texteDuree(prog.limiteSemaine)} de base + {texteDuree(r.bonusJeux)} à gagner = {texteDuree(prog.limiteSemaine + r.bonusJeux)} au plus par jour.
+          </Texte>
+        </>
+      ) : null}
+    </CarteGrise>
   );
 }
 
@@ -205,6 +236,8 @@ export function ReglagesEcole({ sansTitre }: { sansTitre?: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  titreEtape: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  numero: { width: 30, height: 30, borderRadius: 15, backgroundColor: Couleurs.violet, alignItems: 'center', justifyContent: 'center' },
   jours: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   jour: { minWidth: 52, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: Couleurs.bordure, paddingHorizontal: 8 },
 });

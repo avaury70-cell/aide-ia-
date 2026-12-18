@@ -117,7 +117,8 @@ describe('étapes de configuration', () => {
     expect(etapeSuivante('nomMascotte')).toBe('termine');
     expect(etapeSuivante('termine')).toBe('termine');
     expect(etapePrecedente('bienvenue')).toBeNull();
-    expect(numeroEtape('choixApps')).toBe(4);
+    expect(numeroEtape('tempsEcran')).toBe(4);
+    expect(numeroEtape('choixApps')).toBe(5);
     expect(numeroEtape('bienvenue')).toBeNull();
     expect(retourPermis('profil')).toBe(true);
     expect(retourPermis('codeParent')).toBe(false);

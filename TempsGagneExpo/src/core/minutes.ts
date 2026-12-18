@@ -106,12 +106,13 @@ export function retirer(bilan: BilanJour, minutes: number, maintenant: number): 
 }
 
 /**
- * Temps de base du jour (demande du 17/12/2026 : « l'enfant doit avoir un temps d'écran de base sans rien faire,
- * le parent choisit le temps ») : celui choisi par le parent (null = tout le maximum du jour), jamais au-delà du maximum.
+ * Temps d'écran du jour (refait le 18/12/2026 pour être simple à comprendre) : le parent choisit un **temps de base**,
+ * donné chaque jour sans rien faire ; **en option**, l'enfant peut gagner en plus, en jouant, jusqu'à `bonus` minutes.
+ * Renvoie le maximum du jour : la base, plus le bonus si l'option est activée.
  */
-export function baseDuJour(tempsDeBase: number | null, plafond: number): number {
-  if (tempsDeBase === null) return plafond;
-  return Math.max(0, Math.min(Math.round(tempsDeBase), plafond));
+export function maximumDuJour(base: number, bonus: number, bonusActif: boolean): number {
+  const b = Math.max(0, Math.round(base));
+  return bonusActif ? b + Math.max(0, Math.round(bonus)) : b;
 }
 
 /**

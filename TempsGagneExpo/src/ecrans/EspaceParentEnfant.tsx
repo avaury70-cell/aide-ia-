@@ -29,7 +29,7 @@ import { EtapeChoixApps } from './configuration/ConfigurationEnfant';
 import { NommerMascotte } from './NommerMascotte';
 import { Interrupteur, Reglette } from './parent/Commandes';
 import { ReglagesDesJeux } from './parent/ReglagesDesJeux';
-import { ReglagesEcole, ReglagesPause, ReglagesTempsEcran, moitie } from './parent/ReglagesEcran';
+import { ReglageBonusJeux, ReglagesEcole, ReglagesPause, ReglagesTempsEcran } from './parent/ReglagesEcran';
 import { LiaisonSurIPhoneEnfant } from './parent/Liaison';
 import { EnteteEcran, TableauEcran } from './parent/TableauEcran';
 import { TachesParent } from './parent/TachesParent';
@@ -70,7 +70,7 @@ const ORDRE: Onglet[] = ['resume', 'taches', 'position', 'resultats', 'reglages'
 type Section = 'temps' | 'pause' | 'nuit' | 'ecole' | 'apps' | 'jeux' | 'gagner' | 'web' | 'apple' | 'enfant' | 'liaison' | 'famille' | 'iphone';
 
 const TITRES: Record<Section, { titre: string; icone: string; sousTitre: string }> = {
-  temps: { titre: "Temps d'écran", icone: 'hourglass', sousTitre: 'Le maximum par jour' },
+  temps: { titre: "Temps d'écran", icone: 'hourglass', sousTitre: 'Temps de base, et en option du temps en plus' },
   pause: { titre: 'Pause des yeux', icone: 'eye', sousTitre: "Après trop d'écran d'affilée" },
   nuit: { titre: 'Mode nuit', icone: 'moon', sousTitre: 'Tout dort la nuit' },
   ecole: { titre: "Heures d'école", icone: 'school', sousTitre: 'Pause pendant la classe' },
@@ -80,7 +80,7 @@ const TITRES: Record<Section, { titre: string; icone: string; sousTitre: string 
   liaison: { titre: 'Liaison', icone: 'link', sousTitre: "Avec l'iPhone du parent" },
   famille: { titre: 'Famille', icone: 'people', sousTitre: 'Les iPhones reliés' },
   iphone: { titre: 'Cet iPhone', icone: 'phone-portrait', sousTitre: 'Changer de mode, tout effacer' },
-  gagner: { titre: 'Temps à gagner', icone: 'trophy', sousTitre: 'En option : gagner du temps en jouant' },
+  gagner: { titre: 'Du temps en plus', icone: 'trophy', sousTitre: 'En option : gagné en jouant' },
   web: { titre: 'Sites pour adultes', icone: 'globe', sousTitre: 'Filtre dans Safari' },
   apple: { titre: 'Appels, SMS et apps', icone: 'call', sousTitre: "Ce qu'Apple permet de voir" },
 };
@@ -179,7 +179,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
         <TableauEcran
           allerAuxReglages={(s) => {
             setOnglet('reglages');
-            setSection(s === 'pause' || s === 'nuit' || s === 'ecole' || s === 'temps' ? s : null);
+            setSection(s === 'pause' || s === 'nuit' || s === 'ecole' || s === 'temps' || s === 'gagner' ? s : null);
           }}
         />
       ) : null}
@@ -217,20 +217,22 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
           </LinearGradient>
 
           {/* Options rangées par questions simples (18/12/2026 : « plus simple et clair ») ; un interrupteur direct quand c'est possible. */}
-          <TitreSection titre="1. Combien de temps par jour ?" />
+          <TitreSection titre="1. Son temps d'écran" />
           <CarteGrise>
             <LigneOption
-              icone="hourglass"
-              titre="Temps d'écran maximum"
-              etat={`${texteDuree(prog.limiteSemaine)} par jour${r.plafondWeekend !== null ? ` · ${texteDuree(r.plafondWeekend)} le week-end` : ''}`}
+              icone="gift"
+              titre="Temps de base, chaque jour"
+              etat={`${texteDuree(prog.limiteSemaine)} par jour, sans jouer${r.plafondWeekend !== null ? ` · ${texteDuree(r.plafondWeekend)} le week-end` : ''}`}
               actif
               onPress={() => setSection('temps')}
             />
             <LigneOption
-              icone="gift"
-              titre="Temps offert chaque jour"
-              etat={r.tempsDeBase === null ? 'Tout le maximum, sans rien faire' : `${texteDuree(Math.min(r.tempsDeBase, prog.limiteSemaine))} sans rien faire`}
-              onPress={() => setSection('temps')}
+              icone="trophy"
+              titre="En option : du temps en plus en jouant"
+              etat={r.tempsAGagner ? `Activé · jusqu'à + ${texteDuree(r.bonusJeux)} par jour` : 'Désactivé'}
+              actif={r.tempsAGagner}
+              interrupteur={{ valeur: r.tempsAGagner, onChange: (v) => prog.modifierReglages((x) => ({ ...x, tempsAGagner: v })) }}
+              onPress={() => setSection('gagner')}
             />
           </CarteGrise>
 
@@ -297,28 +299,12 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
             <LigneOption icone="call" titre="Appels, SMS et apps" etat="Ce qu'Apple permet de voir" onPress={() => setSection('apple')} />
           </CarteGrise>
 
-          <TitreSection titre="En option : apprendre" />
+          <TitreSection titre="Jeux pour apprendre" />
           <CarteGrise>
-            <LigneOption
-              icone="trophy"
-              titre="Gagner du temps en jouant"
-              etat={r.tempsAGagner ? 'Activé · avec les jeux et les tâches' : 'Désactivé'}
-              actif={r.tempsAGagner}
-              interrupteur={{
-                valeur: r.tempsAGagner,
-                onChange: (v) =>
-                  prog.modifierReglages((x) => ({
-                    ...x,
-                    tempsAGagner: v,
-                    tempsDeBase: v && x.tempsDeBase === null ? moitie(prog.limiteSemaine) : x.tempsDeBase,
-                  })),
-              }}
-              onPress={() => setSection('gagner')}
-            />
             <LigneOption
               icone="game-controller"
               titre="Jeux"
-              etat={`${jeuxActifs} jeu${jeuxActifs > 1 ? 'x' : ''} sur ${jeux.length}`}
+              etat={`${jeuxActifs} jeu${jeuxActifs > 1 ? 'x' : ''} sur ${jeux.length} · difficulté`}
               onPress={() => setSection('jeux')}
             />
           </CarteGrise>
@@ -359,21 +345,9 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
         {section === 'jeux' ? <ReglagesDesJeux sansTitre /> : null}
         {section === 'gagner' ? (
           <>
-            <LigneInterrupteur
-              titre="Gagner du temps en jouant"
-              texte={r.tempsAGagner ? `${prenom} a chaque jour son temps de base (${texteDuree(prog.base)}) sans rien faire, et gagne le reste avec les jeux et les tâches, jusqu'au maximum du jour.` : `${prenom} a chaque jour son temps de base (${texteDuree(prog.base)}) sans rien faire. Les jeux restent là pour apprendre, sans rapporter de minutes.`}
-              valeur={r.tempsAGagner}
-              onChange={(v) =>
-                prog.modifierReglages((x) => ({
-                  ...x,
-                  tempsAGagner: v,
-                  // Pour laisser du temps à gagner, le temps de base devient la moitié du maximum (modifiable dans Temps d'écran).
-                  tempsDeBase: v && x.tempsDeBase === null ? moitie(prog.limiteSemaine) : x.tempsDeBase,
-                }))
-              }
-            />
+            <ReglageBonusJeux />
             <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-              Dans les deux cas, tes protections restent les mêmes : maximum par jour, pause des yeux, nuit, école, blocage. Tu vois toujours les résultats de {prenom} dans l'onglet Résultats.
+              Dans les deux cas, {prenom} a son temps de base chaque jour et tes protections restent les mêmes : nuit, école, pause des yeux, blocage. Tu vois toujours ses résultats dans l'onglet Résultats.
             </Texte>
           </>
         ) : null}

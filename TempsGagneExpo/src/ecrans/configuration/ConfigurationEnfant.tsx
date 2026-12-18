@@ -19,6 +19,7 @@ import { Pastille } from '../../ui/Pastille';
 import { Texte } from '../../ui/Texte';
 import { Couleurs, Formes, Polices } from '../../ui/theme';
 import { NommerMascotte } from '../NommerMascotte';
+import { ReglageBonusJeux, ReglageTempsDeBase } from '../parent/ReglagesEcran';
 
 /**
  * Configuration de l'iPhone de l'enfant, faite par le parent, téléphone en main :
@@ -61,6 +62,7 @@ export function ConfigurationEnfant() {
       {etape === 'profil' && <EtapeProfil suivant={avancer} />}
       {etape === 'autorisation' && <EtapeAutorisation suivant={avancer} />}
       {etape === 'codeParent' && <EtapeCodeParent suivant={avancer} />}
+      {etape === 'tempsEcran' && <EtapeTempsEcran suivant={avancer} />}
       {etape === 'choixApps' && <EtapeChoixApps suivant={avancer} />}
       {etape === 'nomMascotte' && <NommerMascotte surTermine={avancer} />}
       {etape === 'termine' && <EtapeTerminee />}
@@ -267,6 +269,25 @@ function EtapeCodeParent({ suivant }: { suivant: () => void }) {
       erreur={erreur}
       surCodeComplet={surCode}
     />
+  );
+}
+
+// ——— Temps d'écran (18/12/2026) ———
+
+/**
+ * Dès l'installation, le parent voit comment l'app règle le temps : ① le temps de base, donné chaque jour sans jouer ;
+ * ② en option, du temps en plus gagné en jouant. Tout se change ensuite dans l'espace parent.
+ */
+function EtapeTempsEcran({ suivant }: { suivant: () => void }) {
+  const etat = useEtat();
+  const prenom = etat.profil?.prenom ?? 'ton enfant';
+  return (
+    <>
+      <EnTete mascotte="marmotte" pose="chrono" titre="Combien de temps d'écran par jour ?" texte={`Choisis le temps de ${prenom}. Tu pourras le changer quand tu veux dans l'espace parent.`} />
+      <ReglageTempsDeBase />
+      <ReglageBonusJeux />
+      <Bouton titre="Continuer" onPress={suivant} />
+    </>
   );
 }
 

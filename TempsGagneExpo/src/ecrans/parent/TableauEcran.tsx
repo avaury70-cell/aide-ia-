@@ -274,13 +274,33 @@ export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: (section:
   ].filter((x) => x !== '');
   return (
     <>
+      {/* Comment le temps est réglé, en deux étapes (18/12/2026 : à comprendre du premier coup). */}
+      <TitreSection titre="Son temps d'écran" />
+      <CarteGrise>
+        <LigneOption
+          icone="gift"
+          titre="① Temps de base, chaque jour"
+          etat={`${texteDuree(prog.base)} aujourd'hui, sans jouer · toucher pour changer`}
+          actif
+          onPress={() => allerAuxReglages('temps')}
+        />
+        <LigneOption
+          icone="trophy"
+          titre="② En option : du temps en plus en jouant"
+          etat={r.tempsAGagner ? `Activé · jusqu'à + ${texteDuree(r.bonusJeux)} par jour` : 'Désactivé'}
+          actif={r.tempsAGagner}
+          interrupteur={{ valeur: r.tempsAGagner, onChange: (v) => prog.modifierReglages((x) => ({ ...x, tempsAGagner: v })) }}
+          onPress={() => allerAuxReglages('gagner')}
+        />
+      </CarteGrise>
+
       {/* Un seul résumé ici ; tout se règle dans l'onglet Réglages (18/12/2026 : options plus simples, pas en double). */}
       <TitreSection titre="Protections" />
       <CarteGrise>
         <LigneOption
           icone="shield-checkmark"
           titre="Ses protections"
-          etat={['Maximum par jour', ...actives].join(' · ')}
+          etat={actives.length > 0 ? actives.join(' · ') : 'Aucune activée'}
           actif
           onPress={() => allerAuxReglages('')}
         />

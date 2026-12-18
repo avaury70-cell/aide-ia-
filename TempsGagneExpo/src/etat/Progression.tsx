@@ -5,7 +5,7 @@ import { Niveau, NIVEAU_INITIAL, apresReponse } from '../core/exercices';
 import { HORAIRES_PAR_DEFAUT, Horaires, estNuit } from '../core/horaires';
 import { EvenementJournal } from '../core/journal';
 import {
-  BilanJour, arreterSession, bilanDuJour, cleJour, baseDuJour, crediterTempsFixe, demarrerSession, gagner, resteMs, retirer, utiliseMs,
+  BilanJour, arreterSession, bilanDuJour, cleJour, crediterTempsFixe, maximumDuJour, demarrerSession, gagner, resteMs, retirer, utiliseMs,
 } from '../core/minutes';
 import { nomMarmotteDuProfil } from '../core/profil';
 import {
@@ -50,10 +50,10 @@ export type ReglagesJeu = {
    */
   tempsAGagner: boolean;
   /**
-   * Temps d'écran de base, donné chaque jour sans rien faire (17/12/2026), en minutes ; null = tout le maximum du jour.
-   * Avec « temps à gagner », l'enfant gagne le reste jusqu'au maximum.
+   * Temps en plus que l'enfant peut gagner en jouant, chaque jour (18/12/2026), en minutes ; ne compte que si
+   * `tempsAGagner` est activé. `plafond` / `plafondWeekend` sont le **temps de base**, donné sans rien faire.
    */
-  tempsDeBase: number | null;
+  bonusJeux: number;
   /** Sites pour adultes bloqués dans Safari (filtre automatique d'Apple) ; actif par défaut. */
   filtreWeb: boolean;
 };
@@ -70,7 +70,7 @@ export const REGLAGES_INITIAUX: ReglagesJeu = {
   difficulte: null,
   seuil: 0,
   tempsAGagner: false,
-  tempsDeBase: null,
+  bonusJeux: 30,
   filtreWeb: true,
 };
 
@@ -95,11 +95,12 @@ export function protectionsDe(r: ReglagesJeu): Protections {
 export function calculerEcran(reglages: ReglagesJeu, bilan: BilanJour, maintenant: number, tranche: TrancheAge | null) {
   const limiteSemaine = reglages.plafond ?? (tranche ? INFO_TRANCHE[tranche].plafondParDefautMinutes : 60);
   const p = protectionsDe(reglages);
-  const plafond = limiteDuJour(maintenant, limiteSemaine, reglages.plafondWeekend);
+  // Temps de base du jour (semaine ou week-end), donné sans rien faire ; le maximum y ajoute le bonus des jeux (option).
+  const base = limiteDuJour(maintenant, limiteSemaine, reglages.plafondWeekend);
   return {
     limiteSemaine,
-    plafond,
-    base: baseDuJour(reglages.tempsDeBase, plafond),
+    plafond: maximumDuJour(base, reglages.bonusJeux, reglages.tempsAGagner),
+    base,
     nuit: estNuit(maintenant, reglages.horaires),
     blocage: blocageActuel(maintenant, bilan, p),
     finPrevue: finPrevue(maintenant, bilan, p),
@@ -132,7 +133,7 @@ export type Progression = {
   bilan: BilanJour;
   plafond: number;
   reglages: ReglagesJeu;
-  /** Temps d'écran maximum par jour, en semaine (le plafond du jour peut être celui du week-end). */
+  /** Temps de base par jour en semaine, donné sans rien faire (celui du jour peut être celui du week-end : `base`). */
   limiteSemaine: number;
   /** Temps d'écran de base du jour, donné sans rien faire (jamais au-delà du maximum du jour). */
   base: number;

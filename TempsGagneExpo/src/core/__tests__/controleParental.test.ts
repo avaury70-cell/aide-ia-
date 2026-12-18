@@ -1,5 +1,5 @@
 import { STATS_VIDES, noterPartie } from '../badges';
-import { baseDuJour, bilanVide, crediterTempsFixe, gagner, resteMinutes, retirer } from '../minutes';
+import { bilanVide, maximumDuJour, crediterTempsFixe, gagner, resteMinutes, retirer } from '../minutes';
 import { PointTrajet, ajouterAuTrajet, resumeTrajet, texteDistance, trajetRecent } from '../position';
 import { BLOCAGE_SANS_FIN, ECOLE_PAR_DEFAUT, PAUSE_PAR_DEFAUT, blocageActuel, estBlocageSansFin } from '../protection';
 import { HORAIRES_PAR_DEFAUT } from '../horaires';
@@ -109,11 +109,10 @@ describe('trajets des dernières 24 h', () => {
 describe('temps de base (sans rien faire)', () => {
   const t = new Date(2026, 11, 17, 10, 0).getTime();
 
-  test('par défaut, tout le maximum ; sinon le temps choisi, jamais au-delà du maximum', () => {
-    expect(baseDuJour(null, 60)).toBe(60);
-    expect(baseDuJour(30, 60)).toBe(30);
-    expect(baseDuJour(90, 60)).toBe(60);
-    expect(baseDuJour(-5, 60)).toBe(0);
+  test('maximum du jour : la base seule, ou la base + le temps en plus quand l\'option est activée', () => {
+    expect(maximumDuJour(60, 30, false)).toBe(60);
+    expect(maximumDuJour(60, 30, true)).toBe(90);
+    expect(maximumDuJour(60, -10, true)).toBe(60);
   });
 
   test("l'enfant a son temps de base dès le matin, puis gagne le reste jusqu'au maximum", () => {

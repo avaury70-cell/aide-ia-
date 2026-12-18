@@ -56,8 +56,8 @@ export function OngletAccueil({
         {prog.base < prog.plafond ? (
           <LigneReglage
             icone="hourglass"
-            titre={`${texteDuree(prog.plafond)} au maximum`}
-            texte={r.tempsAGagner ? 'Le reste se gagne avec les jeux et les tâches' : 'Ton parent peut te donner du temps en plus'}
+            titre={`+ ${texteDuree(prog.plafond - prog.base)} à gagner en plus`}
+            texte="Avec les jeux et les tâches, si tu veux"
           />
         ) : null}
         {r.pause.active ? (

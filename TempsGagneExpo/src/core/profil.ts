@@ -88,12 +88,12 @@ export const CONFIGURATION_INITIALE: ConfigurationAppareil = {
 
 // ——— Étapes de configuration de l'iPhone de l'enfant ———
 
-export type EtapeConfiguration = 'bienvenue' | 'profil' | 'autorisation' | 'codeParent' | 'choixApps' | 'nomMascotte' | 'termine';
+export type EtapeConfiguration = 'bienvenue' | 'profil' | 'autorisation' | 'codeParent' | 'tempsEcran' | 'choixApps' | 'nomMascotte' | 'termine';
 
-export const ETAPES_CONFIGURATION: EtapeConfiguration[] = ['bienvenue', 'profil', 'autorisation', 'codeParent', 'choixApps', 'nomMascotte', 'termine'];
+export const ETAPES_CONFIGURATION: EtapeConfiguration[] = ['bienvenue', 'profil', 'autorisation', 'codeParent', 'tempsEcran', 'choixApps', 'nomMascotte', 'termine'];
 
 /** Étapes numérotées pour la barre de progression (« Étape 2 sur 5 »). */
-export const ETAPES_NUMEROTEES: EtapeConfiguration[] = ['profil', 'autorisation', 'codeParent', 'choixApps', 'nomMascotte'];
+export const ETAPES_NUMEROTEES: EtapeConfiguration[] = ['profil', 'autorisation', 'codeParent', 'tempsEcran', 'choixApps', 'nomMascotte'];
 
 export function etapeSuivante(e: EtapeConfiguration): EtapeConfiguration {
   const i = ETAPES_CONFIGURATION.indexOf(e);
@@ -112,5 +112,5 @@ export function numeroEtape(e: EtapeConfiguration): number | null {
 
 /** Retour permis seulement sur les écrans sans effet (pas après l'autorisation ou le code). */
 export function retourPermis(e: EtapeConfiguration): boolean {
-  return e === 'profil' || e === 'autorisation';
+  return e === 'profil' || e === 'autorisation' || e === 'choixApps';
 }
