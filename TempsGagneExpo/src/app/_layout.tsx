@@ -2,8 +2,6 @@ import { ReactNode } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
-import { Baloo2_500Medium, Baloo2_600SemiBold, Baloo2_700Bold, Baloo2_800ExtraBold } from '@expo-google-fonts/baloo-2';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FournisseurEtat, useEtat } from '../etat/EtatApp';
 import { TrancheDesMascottes } from '../ui/Mascottes';
@@ -18,15 +16,17 @@ function MascottesDuProfil({ children }: { children: ReactNode }) {
 }
 
 export default function Racine() {
+  // Polices rangées dans l'app (src/polices, licence SIL OFL) depuis le 18/12/2026 : Snack n'arrivait parfois pas à
+  // télécharger le paquet @expo-google-fonts sur iPhone (« Unable to fetch module @expo-google-fonts~nunito »).
   const [policesChargees, erreur] = useFonts({
-    Nunito_500Medium,
-    Nunito_600SemiBold,
-    Nunito_700Bold,
-    Nunito_800ExtraBold,
-    Baloo2_500Medium,
-    Baloo2_600SemiBold,
-    Baloo2_700Bold,
-    Baloo2_800ExtraBold,
+    Nunito_500Medium: require('../polices/Nunito_500Medium.ttf'),
+    Nunito_600SemiBold: require('../polices/Nunito_600SemiBold.ttf'),
+    Nunito_700Bold: require('../polices/Nunito_700Bold.ttf'),
+    Nunito_800ExtraBold: require('../polices/Nunito_800ExtraBold.ttf'),
+    Baloo2_500Medium: require('../polices/Baloo2_500Medium.ttf'),
+    Baloo2_600SemiBold: require('../polices/Baloo2_600SemiBold.ttf'),
+    Baloo2_700Bold: require('../polices/Baloo2_700Bold.ttf'),
+    Baloo2_800ExtraBold: require('../polices/Baloo2_800ExtraBold.ttf'),
   });
 
   // Pas d'expo-splash-screen ici (17/12/2026) : Snack n'arrivait parfois pas à le télécharger sur iPhone

@@ -17,11 +17,11 @@ const fichiers = execSync('git ls-files --cached --others --exclude-standard src
 // Images (mascottes, médailles) : envoyées d'abord au stockage d'images de Snack (comme le fait l'outil
 // officiel snack-sdk), puis référencées par leur adresse. Une adresse GitHub ne marche pas : Snack lit
 // alors l'image comme du code.
-const IMAGE = /\.(png|jpe?g)$/i;
+const IMAGE = /\.(png|jpe?g|ttf)$/i;
 async function envoyerImage(f) {
   const formulaire = new FormData();
   const octets = readFileSync(new URL(`../${f}`, import.meta.url));
-  formulaire.append('asset', new Blob([octets], { type: 'image/png' }), f.split('/').pop());
+  formulaire.append('asset', new Blob([octets], { type: f.endsWith('.ttf') ? 'font/ttf' : 'image/png' }), f.split('/').pop());
   const r = await fetch('https://exp.host/--/api/v2/snack/uploadAsset', { method: 'POST', body: formulaire });
   const d = await r.json().catch(() => ({}));
   if (!d.url) throw new Error(`Snack a refusé l'image ${f} (${r.status})`);
@@ -58,7 +58,7 @@ const reponse = await fetch('https://api.expo.dev/v2/snack/save', {
     manifest: {
       sdkVersion,
       name: 'Temps Gagné',
-      description: 'Application de contrôle parental : gagner du temps d’écran en réussissant des défis.',
+      description: 'Application de contrôle parental : temps d’écran, blocage, nuit, position et résultats.',
       dependencies: Object.fromEntries(Object.entries(dependencies).map(([n, d]) => [n, d.version])),
     },
     code,

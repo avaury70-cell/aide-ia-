@@ -197,7 +197,7 @@ Jeu des ombres : l'emoji est affiché en silhouette (texte transparent + ombre) 
 - Charte v2 (15/12/2026) : style « appli familiale » clair et doux, **inspiré** du style de Kids360 à la demande du porteur
   du projet. On ne reprend **ni** leur logo, **ni** leur police maison, **ni** leurs photos, **ni** leurs écrans à l'identique
   (marque d'un tiers : risque de refus App Store et de litige). Nos mascottes restent les nôtres.
-- Police Nunito 500/600/700/800 (`@expo-google-fonts/nunito`), titres en 800.
+- Police Nunito 500/600/700/800, titres en 800 ; fichiers .ttf rangés dans `src/polices/` (licence SIL OFL) depuis le 18/12/2026, car Snack n'arrivait parfois pas à télécharger `@expo-google-fonts` sur iPhone ; `npm run snack` les envoie au stockage de Snack comme les images.
 - Fond `#F6F4FB`, encre `#2D3157`, texte secondaire `#646A8E`, violet `#6A4BD8` (pressé `#5435BF`, clair `#ECE7FB`),
   bordure `#E3DDF5`, pêche `#FFE4D4`, menthe `#DDF4E9`, soleil `#FFEFBF`, temps (orange) `#CC4A12`, succès `#127650`.
 - Écrans d'accueil (`src/ui/PageVive.tsx`, demandé le 15/12/2026 d'après des captures de Kids360) : en-tête violet vif
