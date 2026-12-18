@@ -44,8 +44,9 @@ export default function Racine() {
                 <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
                   <Stack.Screen name="index" />
                   <Stack.Screen name="charte" options={{ animation: 'slide_from_right' }} />
-                  <Stack.Screen name="espace-parent" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-                  <Stack.Screen name="enfant" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+                  {/* Plein écran, sans « glisser vers le bas pour fermer » (18/12/2026) : en faisant défiler la page vers le bas, le parent la fermait sans le vouloir. On ferme avec la croix. */}
+                  <Stack.Screen name="espace-parent" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
+                  <Stack.Screen name="enfant" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
                 </Stack>
               </FournisseurFamille>
             </FournisseurSynchroEnfant>
