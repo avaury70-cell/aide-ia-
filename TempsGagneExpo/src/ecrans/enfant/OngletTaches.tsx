@@ -45,31 +45,45 @@ export function OngletTaches() {
       </View>
       {prog.taches.map((t, i) => (
         <Apparait key={t.id} delai={i * 70}>
-          <CarteTache tache={t} rang={i} surFini={() => prog.terminerTache(t.id)} />
+          <CarteTache tache={t} rang={i} surFini={() => prog.terminerTache(t.id)} surAnnuler={() => prog.annulerTache(t.id)} />
         </Apparait>
       ))}
     </>
   );
 }
 
-function CarteTache({ tache, rang, surFini }: { tache: Tache; rang: number; surFini: () => void }) {
+function CarteTache({ tache, rang, surFini, surAnnuler }: { tache: Tache; rang: number; surFini: () => void; surAnnuler: () => void }) {
   // Sans « temps à gagner » (choix du parent), les tâches ne rapportent pas de minutes.
   const gagne = useProgression().reglages.tempsAGagner;
   if (tache.etat === 'aValider') {
     return (
-      <View style={[styles.carte, styles.attente]} accessible accessibilityLabel={`${tache.titre} : ton parent va vérifier avec toi.`}>
-        <View style={[styles.bulle, { backgroundColor: Couleurs.blanc }]}>
-          <Texte allowFontScaling={false} style={styles.emoji}>{tache.emoji}</Texte>
+      <View style={[styles.carte, styles.attente, { flexDirection: 'column', alignItems: 'stretch', gap: 10 }]}>
+        <View style={styles.ligne} accessible accessibilityLabel={`${tache.titre} : ton parent va vérifier avec toi.`}>
+          <View style={[styles.bulle, { backgroundColor: Couleurs.blanc }]}>
+            <Texte allowFontScaling={false} style={styles.emoji}>{tache.emoji}</Texte>
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Texte variante="corpsFort">{tache.titre}</Texte>
+            <Texte variante="legende" couleur={Couleurs.violetPresse} style={{ fontFamily: Polices.bold }}>
+              Ton parent va vérifier avec toi
+            </Texte>
+          </View>
+          <Tourne duree={3000}>
+            <Decor nom="sablier" taille={40} />
+          </Tourne>
         </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Texte variante="corpsFort">{tache.titre}</Texte>
-          <Texte variante="legende" couleur={Couleurs.violetPresse} style={{ fontFamily: Polices.bold }}>
-            Ton parent va vérifier avec toi
+        {/* L'enfant peut se raviser tant que le parent n'a pas vérifié (18/12/2026). */}
+        <Pressable
+          onPress={surAnnuler}
+          accessibilityRole="button"
+          accessibilityLabel={`Annuler : ${tache.titre}, pas encore fini`}
+          style={({ pressed }) => [styles.annuler, { opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Icone nom="arrow-undo" taille={18} couleur={Couleurs.violetPresse} />
+          <Texte variante="corpsFort" couleur={Couleurs.violetPresse}>
+            Oups, pas encore fini
           </Texte>
-        </View>
-        <Tourne duree={3000}>
-          <Decor nom="sablier" taille={40} />
-        </Tourne>
+        </Pressable>
       </View>
     );
   }
@@ -135,6 +149,7 @@ function CarteTache({ tache, rang, surFini }: { tache: Tache; rang: number; surF
 }
 
 const styles = StyleSheet.create({
+  annuler: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: 999, backgroundColor: Couleurs.blanc },
   entete: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   carte: { borderRadius: 26, padding: 14, overflow: 'hidden' },
   aFaire: { gap: 14, boxShadow: `0px 8px 18px ${alpha('#3B2C86', 0.18)}` },

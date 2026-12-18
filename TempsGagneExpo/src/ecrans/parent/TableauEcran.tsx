@@ -7,6 +7,7 @@ import { useEtat } from '../../etat/EtatApp';
 import { BLOCAGE_SANS_FIN, JOURS_SEMAINE, LIBELLE_BLOCAGE, prochaineHeure, septDerniersJours, texteHorloge } from '../../core/protection';
 import { cleJour, resteMinutes, sessionEnCours, utiliseMs } from '../../core/minutes';
 import { texteSelection } from '../../core/selection';
+import { BilanDeLaSemaine } from './BilanSemaine';
 import { estEnLigne, texteVu } from '../../core/synchro';
 import { texteDuree } from '../../core/texte';
 import { useProgression } from '../../etat/Progression';
@@ -329,6 +330,8 @@ export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: (section:
           onPress={() => allerAuxReglages('gagner')}
         />
       </CarteGrise>
+
+      <BilanDeLaSemaine />
 
       <SuiviDuTemps />
 

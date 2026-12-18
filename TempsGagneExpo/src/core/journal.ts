@@ -11,6 +11,7 @@ export type GenreEvenement =
   | 'tempsOuvert'
   | 'tempsTermine'
   | 'tacheTerminee'
+  | 'tacheAnnulee'
   | 'tacheValidee'
   | 'positionActivee'
   | 'positionDesactivee'
@@ -49,6 +50,7 @@ export const LIBELLE_EVENEMENT: Record<GenreEvenement, string> = {
   tempsOuvert: 'A ouvert ses apps avec son temps gagné',
   tempsTermine: 'Temps gagné terminé : les apps sont de nouveau en pause',
   tacheTerminee: 'A fini une tâche : à vérifier',
+  tacheAnnulee: 'A annulé « J’ai fini » : pas encore fini',
   tacheValidee: 'Tâche validée par le parent',
   positionActivee: 'Position activée par le parent',
   positionDesactivee: 'Position désactivée par le parent',

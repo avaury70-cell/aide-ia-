@@ -92,6 +92,7 @@ export function FournisseurProgressionDistante({ enfant, children }: { enfant: E
     ouvrirTemps: () => {},
     remettrePause: () => {},
     terminerTache: () => {},
+    annulerTache: () => {},
 
     validerTache: (id) => commande('validerTache', { id }),
     refuserTache: (id) => commande('refuserTache', { id }),

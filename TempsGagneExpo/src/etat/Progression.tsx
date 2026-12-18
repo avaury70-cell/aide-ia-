@@ -15,7 +15,7 @@ import {
 import { DernierePosition, PointTrajet, ajouterAuTrajet, doitEnregistrer, estPerimee, trajetRecent } from '../core/position';
 import { ReglageJeu, reglageDuJeu } from '../core/reglagesJeux';
 import {
-  Tache, ajouterTache, changerMinutesTache, refuserTache, remettreAZero, supprimerTache, tachesParDefaut, terminerTache, validerTache,
+  Tache, ajouterTache, annulerTache, changerMinutesTache, refuserTache, remettreAZero, supprimerTache, tachesParDefaut, terminerTache, validerTache,
 } from '../core/taches';
 import { INFO_TRANCHE, TrancheAge } from '../core/trancheAge';
 import * as ScreenTime from '../screentime';
@@ -162,6 +162,8 @@ export type Progression = {
   ouvrirTemps(): void;
   remettrePause(): void;
   terminerTache(id: string): void;
+  /** L'enfant annule son « J'ai fini » (tant que le parent n'a pas vérifié). */
+  annulerTache(id: string): void;
   validerTache(id: string): void;
   refuserTache(id: string): void;
   ajouterTache(titre: string, minutes: number, emoji: string): void;
@@ -576,6 +578,10 @@ export function FournisseurProgression({ children }: { children: ReactNode }) {
       }
     },
 
+    annulerTache(id) {
+      changerTaches(annulerTache(tachesEnr.liste, id));
+      etat.noter('tacheAnnulee');
+    },
     refuserTache(id) {
       changerTaches(refuserTache(tachesEnr.liste, id));
     },

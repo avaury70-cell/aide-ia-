@@ -35,6 +35,7 @@ import { EnteteEcran, TableauEcran } from './parent/TableauEcran';
 import { TachesParent } from './parent/TachesParent';
 import { Resultats } from './parent/Resultats';
 import { Trajets } from './parent/Trajets';
+import { VisiteGuidee, useVisiteGuidee } from '../ui/VisiteGuidee';
 
 /** Espace parent sur l'iPhone de l'enfant, protégé par le code parent. */
 export function EspaceParentEnfant() {
@@ -104,6 +105,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
   const [section, setSection] = useState<Section | null>(params.onglet === 'reglages' ? 'nuit' : null);
   const [fenetre, setFenetre] = useState<'apps' | 'nom' | null>(null);
   const [confirmation, demander] = useConfirmation();
+  const visite = useVisiteGuidee();
   const pause = etat.configuration.pauseActive;
   const aValider = prog.taches.filter((t) => t.etat === 'aValider').length;
   const cycle = INFO_TRANCHE[profil?.tranche ?? 'ile'].cycle;
@@ -311,6 +313,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
 
           <TitreSection titre="Compte" />
           <CarteGrise>
+            <LigneOption icone="compass" titre="Revoir la visite guidée" etat="L’essentiel en 30 secondes" onPress={() => { setOnglet('resume'); visite.revoir(); }} />
             <LigneOption icone="happy" titre="Enfant" etat={profil ? `${profil.prenom} · ${profil.age} ans` : '—'} onPress={() => setSection('enfant')} />
             {distant ? (
               <LigneOption icone="people" titre="Famille" etat="Retirer de la famille" onPress={() => setSection('famille')} />
@@ -330,6 +333,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
 
       <Bouton titre="Fermer" variante="secondaire" onPress={fermer} />
       {confirmation}
+      <VisiteGuidee visible={visite.visible && section === null && fenetre === null} fermer={visite.fermer} prenom={prenom} />
 
       <Feuille
         visible={section !== null}

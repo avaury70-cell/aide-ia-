@@ -54,6 +54,11 @@ export function terminerTache(taches: Tache[], id: string): Tache[] {
   return taches.map((t) => (t.id === id && t.etat === 'aFaire' ? { ...t, etat: 'aValider' } : t));
 }
 
+/** L'enfant s'est trompé (18/12/2026) : il annule son « J'ai fini » tant que le parent n'a pas encore vérifié. */
+export function annulerTache(taches: Tache[], id: string): Tache[] {
+  return taches.map((t) => (t.id === id && t.etat === 'aValider' ? { ...t, etat: 'aFaire' } : t));
+}
+
 /** Le parent a vérifié en personne : la tâche est validée (les minutes sont ajoutées par l'appelant). */
 export function validerTache(taches: Tache[], id: string): { taches: Tache[]; minutes: number } {
   const tache = taches.find((t) => t.id === id && t.etat === 'aValider');
