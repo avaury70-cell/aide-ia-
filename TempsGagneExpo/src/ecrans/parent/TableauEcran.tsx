@@ -5,7 +5,9 @@ import { texteHeure } from '../../core/horaires';
 import { EvenementJournal, GenreEvenement, LIBELLE_EVENEMENT } from '../../core/journal';
 import { useEtat } from '../../etat/EtatApp';
 import { BLOCAGE_SANS_FIN, JOURS_SEMAINE, LIBELLE_BLOCAGE, prochaineHeure, septDerniersJours, texteHorloge } from '../../core/protection';
-import { resteMinutes, sessionEnCours, utiliseMs } from '../../core/minutes';
+import { cleJour, resteMinutes, sessionEnCours, utiliseMs } from '../../core/minutes';
+import { joursDeLaSemaine } from '../../core/compteRendu';
+import { ChoixJour } from '../../ui/ChoixJour';
 import { estEnLigne, texteVu } from '../../core/synchro';
 import { texteDuree } from '../../core/texte';
 import { useProgression } from '../../etat/Progression';
@@ -423,13 +425,25 @@ function Activite() {
   const etat = useEtat();
   const prog = useProgression();
   const [tout, setTout] = useState(false);
+  // Jour par jour sur la semaine (18/12/2026) : on choisit le jour, la liste montre ce qui s'est passé ce jour-là.
+  const jours = joursDeLaSemaine(prog.maintenant);
+  const aujourdhui = jours[jours.length - 1].cle;
+  const [jourChoisi, setJourChoisi] = useState(aujourdhui);
+  const cle = jours.some((j) => j.cle === jourChoisi) ? jourChoisi : aujourdhui;
+  const jour = jours.find((j) => j.cle === cle) ?? jours[jours.length - 1];
   const journal: EvenementJournal[] = prog.distant ? prog.distant.journal : etat.journal;
-  const liste = [...journal].reverse().slice(0, tout ? 40 : 6);
+  const duJour = journal.filter((e) => cleJour(e.date) === cle);
+  const liste = [...duJour].reverse().slice(0, tout ? duJour.length : 6);
+  const choisir = (c: string) => {
+    setJourChoisi(c);
+    setTout(false);
+  };
   return (
     <>
-      <TitreSection titre="Historique du temps" compteur={journal.length > 0 ? String(journal.length) : undefined} />
+      <TitreSection titre="Historique, jour par jour" compteur={duJour.length > 0 ? String(duJour.length) : undefined} />
       <CarteGrise>
-        {liste.length === 0 ? <Texte couleur={Couleurs.texteSecondaire}>Rien pour le moment.</Texte> : null}
+        <ChoixJour jours={jours} choisi={cle} choisir={choisir} marques={journal.map((e) => cleJour(e.date))} />
+        {liste.length === 0 ? <Texte couleur={Couleurs.texteSecondaire}>Rien {jour.quand === "aujourd'hui" ? "pour le moment aujourd'hui" : jour.quand}.</Texte> : null}
         {liste.map((e, i) => {
           const m = e.minutes ?? 0;
           const ic = iconeDe(e.genre);
@@ -445,7 +459,7 @@ function Activite() {
               <View style={{ flex: 1, paddingBottom: 8 }}>
                 <Texte variante="corpsFort">{titre}</Texte>
                 <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-                  {new Date(e.date).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  {new Date(e.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                 </Texte>
               </View>
               {m !== 0 ? (
@@ -458,7 +472,7 @@ function Activite() {
             </View>
           );
         })}
-        {journal.length > 6 ? <Bouton titre={tout ? 'Voir moins' : `Voir tout (${Math.min(journal.length, 40)})`} variante="secondaire" onPress={() => setTout(!tout)} /> : null}
+        {duJour.length > 6 ? <Bouton titre={tout ? 'Voir moins' : `Voir tout (${duJour.length})`} variante="secondaire" onPress={() => setTout(!tout)} /> : null}
       </CarteGrise>
     </>
   );

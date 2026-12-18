@@ -57,6 +57,27 @@ export function noterDansCompteRendu(cr: CompteRendu | undefined, jour: string, 
   };
 }
 
+/** Nombre de jours gardés pour le compte rendu (demande du 18/12/2026 : « chaque jour sur une semaine »). */
+export const JOURS_COMPTE_RENDU = 7;
+
+/** Range le compte rendu d'un jour dans la liste : remplace celui du même jour, garde les 7 derniers jours. */
+export function rangerCompteRendu(liste: CompteRendu[], cr: CompteRendu): CompteRendu[] {
+  const autres = liste.filter((c) => c.jour !== cr.jour);
+  return [...autres, cr].sort((a, b) => (a.jour < b.jour ? -1 : a.jour > b.jour ? 1 : 0)).slice(-JOURS_COMPTE_RENDU);
+}
+
+/**
+ * Tous les comptes rendus gardés (7 jours au plus). Les anciennes versions ne gardaient que deux jours
+ * (`compteRendu` et `compteRenduAvant`) : ils sont repris s'ils manquent dans la liste.
+ */
+export function comptesRendusGardes(s: { comptesRendus?: CompteRendu[]; compteRendu?: CompteRendu; compteRenduAvant?: CompteRendu }): CompteRendu[] {
+  let liste = s.comptesRendus ?? [];
+  for (const ancien of [s.compteRenduAvant, s.compteRendu]) {
+    if (ancien && !liste.some((c) => c.jour === ancien.jour)) liste = rangerCompteRendu(liste, ancien);
+  }
+  return liste;
+}
+
 /** Le compte rendu de ce jour-là (vide si l'enfant n'a pas joué). */
 export function compteRenduDe(cr: CompteRendu | undefined, jour: string): CompteRendu {
   return cr && cr.jour === jour ? cr : compteRenduVide(jour);
@@ -77,10 +98,11 @@ function pourcent(s: ScoreMatiere): number {
   return s.questions > 0 ? s.bonnes / s.questions : 0;
 }
 
-export function resumer(cr: CompteRendu, prenom: string): Resume {
+/** `quand` : « aujourd'hui », « hier » ou « ce jour-là » (pour les autres jours de la semaine). */
+export function resumer(cr: CompteRendu, prenom: string, quand: string = "aujourd'hui"): Resume {
   if (cr.parties === 0) {
     return {
-      phrase: `${prenom} n'a pas encore joué aujourd'hui.`,
+      phrase: quand === "aujourd'hui" ? `${prenom} n'a pas encore joué aujourd'hui.` : `${prenom} n'a pas joué ${quand}.`,
       pointsForts: [],
       aRevoir: [],
       conseil: "Aucun souci : ce n'est pas une obligation.",
@@ -104,4 +126,37 @@ export function resumer(cr: CompteRendu, prenom: string): Resume {
         ? `Si vous avez un moment, revoyez ensemble ${aRevoir.length > 1 ? 'ces matières' : 'cette matière'} : quelques minutes suffisent, sans pression.`
         : 'Vous pouvez regarder ensemble les questions ci-dessous, tranquillement, en le félicitant pour ce qui est réussi.';
   return { phrase, pointsForts, aRevoir, conseil };
+}
+
+export type JourDeLaSemaine = {
+  /** « 2026-12-18 » */
+  cle: string;
+  /** « Auj. », « Hier », « Lun »… */
+  court: string;
+  /** Numéro du jour dans le mois (« 18 »). */
+  numero: string;
+  /** Pour les phrases : « aujourd'hui », « hier », « lundi 14 ». */
+  quand: string;
+};
+
+const JOURS_COURTS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+const JOURS_LONGS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+
+/** Les 7 derniers jours, du plus ancien à aujourd'hui (pour choisir un jour de l'historique). */
+export function joursDeLaSemaine(maintenant: number): JourDeLaSemaine[] {
+  const jours: JourDeLaSemaine[] = [];
+  const auj = new Date(maintenant);
+  for (let i = 6; i >= 0; i--) {
+    // Midi : pas de souci au changement d'heure.
+    const d = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate() - i, 12);
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const jj = String(d.getDate()).padStart(2, '0');
+    jours.push({
+      cle: `${d.getFullYear()}-${mm}-${jj}`,
+      court: i === 0 ? 'Auj.' : i === 1 ? 'Hier' : JOURS_COURTS[d.getDay()],
+      numero: String(d.getDate()),
+      quand: i === 0 ? "aujourd'hui" : i === 1 ? 'hier' : `${JOURS_LONGS[d.getDay()]} ${d.getDate()}`,
+    });
+  }
+  return jours;
 }

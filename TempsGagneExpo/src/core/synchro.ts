@@ -39,7 +39,8 @@ export type EtatPartage = {
   envoyeLe: number;
 };
 
-export const TAILLE_JOURNAL_PARTAGE = 30;
+/** Événements du journal partagés avec le parent : assez pour l'historique jour par jour sur une semaine (18/12/2026). */
+export const TAILLE_JOURNAL_PARTAGE = 150;
 
 /** Ce que le parent peut demander à distance. */
 export type GenreCommande =

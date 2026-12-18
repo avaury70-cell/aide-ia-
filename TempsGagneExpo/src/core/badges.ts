@@ -1,5 +1,5 @@
 import { Chemin, etoilesPour, noterEtape } from './chemin';
-import { CompteRendu, ErreurNotee, noterDansCompteRendu } from './compteRendu';
+import { CompteRendu, ErreurNotee, comptesRendusGardes, noterDansCompteRendu, rangerCompteRendu } from './compteRendu';
 
 /** Badges de Lumi : sa lumière grandit avec la progression. Calculés à partir de simples compteurs. */
 
@@ -18,6 +18,8 @@ export type Statistiques = {
   /** Compte rendu du jour pour le parent, et celui du dernier jour joué avant. */
   compteRendu?: CompteRendu;
   compteRenduAvant?: CompteRendu;
+  /** Comptes rendus des 7 derniers jours joués (18/12/2026), partagés avec le parent. */
+  comptesRendus?: CompteRendu[];
   /** Les dernières parties (100 au plus), pour la page « Résultats » du parent. */
   parties?: PartieResumee[];
 };
@@ -106,6 +108,7 @@ export function noterPartie(s: Statistiques, bonnes: number, jour: string, infos
     chemin,
     compteRendu,
     compteRenduAvant: nouveauJour ? s.compteRendu : s.compteRenduAvant,
+    comptesRendus: rangerCompteRendu(comptesRendusGardes(s), compteRendu),
     parties: [
       ...(s.parties ?? []),
       {

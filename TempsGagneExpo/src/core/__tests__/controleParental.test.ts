@@ -1,4 +1,5 @@
 import { STATS_VIDES, noterPartie } from '../badges';
+import { compteRenduVide, comptesRendusGardes, joursDeLaSemaine, resumer } from '../compteRendu';
 import { bilanVide, maximumDuJour, crediterTempsFixe, gagner, resteMinutes, retirer } from '../minutes';
 import { PointTrajet, ajouterAuTrajet, resumeTrajet, texteDistance, trajetRecent } from '../position';
 import { BLOCAGE_SANS_FIN, ECOLE_PAR_DEFAUT, PAUSE_PAR_DEFAUT, blocageActuel, estBlocageSansFin } from '../protection';
@@ -129,5 +130,32 @@ describe('temps de base (sans rien faire)', () => {
     b = crediterTempsFixe(b, 60, t, 60);
     expect(b.gagnees).toBe(60);
     expect(crediterTempsFixe(b, 60, t, 60)).toBe(b);
+  });
+});
+
+describe('historique jour par jour sur une semaine', () => {
+  test('7 jours, du plus ancien à aujourd\'hui', () => {
+    const j = joursDeLaSemaine(new Date(2026, 11, 18, 14, 0).getTime());
+    expect(j).toHaveLength(7);
+    expect(j[6]).toMatchObject({ cle: '2026-12-18', court: 'Auj.', quand: "aujourd'hui" });
+    expect(j[5]).toMatchObject({ cle: '2026-12-17', court: 'Hier', quand: 'hier' });
+    expect(j[0]).toMatchObject({ cle: '2026-12-12', court: 'Sam', quand: 'samedi 12' });
+  });
+
+  test('le compte rendu de chaque jour est gardé 7 jours', () => {
+    let s = STATS_VIDES;
+    for (let d = 10; d <= 18; d++) s = noterPartie(s, 3, `2026-12-${d}`, { matiere: 'Français', questions: 5 });
+    const gardes = comptesRendusGardes(s);
+    expect(gardes.map((c) => c.jour)).toEqual(['2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18']);
+    expect(gardes[0].bonnes).toBe(3);
+  });
+
+  test('les comptes rendus des anciennes versions (aujourd\'hui et hier) sont repris', () => {
+    const vieux = { ...STATS_VIDES, compteRendu: compteRenduVide('2026-12-18'), compteRenduAvant: compteRenduVide('2026-12-17') };
+    expect(comptesRendusGardes(vieux).map((c) => c.jour)).toEqual(['2026-12-17', '2026-12-18']);
+  });
+
+  test('phrase calme pour un jour passé sans partie', () => {
+    expect(resumer(compteRenduVide('2026-12-14'), 'Léo', 'lundi 14').phrase).toBe("Léo n'a pas joué lundi 14.");
   });
 });
