@@ -17,11 +17,11 @@ const fichiers = execSync('git ls-files --cached --others --exclude-standard src
 // Images (mascottes, médailles) : envoyées d'abord au stockage d'images de Snack (comme le fait l'outil
 // officiel snack-sdk), puis référencées par leur adresse. Une adresse GitHub ne marche pas : Snack lit
 // alors l'image comme du code.
-const IMAGE = /\.(png|jpe?g|ttf)$/i;
+const IMAGE = /\.(png|jpe?g)$/i;
 async function envoyerImage(f) {
   const formulaire = new FormData();
   const octets = readFileSync(new URL(`../${f}`, import.meta.url));
-  formulaire.append('asset', new Blob([octets], { type: f.endsWith('.ttf') ? 'font/ttf' : 'image/png' }), f.split('/').pop());
+  formulaire.append('asset', new Blob([octets], { type: 'image/png' }), f.split('/').pop());
   const r = await fetch('https://exp.host/--/api/v2/snack/uploadAsset', { method: 'POST', body: formulaire });
   const d = await r.json().catch(() => ({}));
   if (!d.url) throw new Error(`Snack a refusé l'image ${f} (${r.status})`);
@@ -42,6 +42,13 @@ for (const f of fichiers) {
       .replace(/import type \* as RNDA from 'react-native-device-activity';/, 'declare const RNDA: any;')
       .replace(/\(require\('react-native-device-activity'\) as typeof RNDA\)/, 'null');
     if (contenu.includes("react-native-device-activity')")) throw new Error('remplacement Snack impossible');
+  }
+  if (f === 'src/app/_layout.tsx') {
+    // Polices : dans Snack, lues sur jsDelivr (fichier .ttf seul, accès ouvert) plutôt que dans le stockage de Snack,
+    // que l'aperçu web ne peut pas lire (CORS). L'app compilée garde les fichiers de src/polices.
+    contenu = contenu.replace(/require\('\.\.\/polices\/(Nunito|Baloo2)_(\w+)\.ttf'\)/g, (_, famille, graisse) =>
+      `'https://cdn.jsdelivr.net/npm/@expo-google-fonts/${famille === 'Nunito' ? 'nunito' : 'baloo-2'}@0.4.2/${graisse}/${famille}_${graisse}.ttf'`);
+    if (contenu.includes('.ttf\')')) throw new Error('remplacement des polices impossible');
   }
   // Snack range les routes Expo Router dans `app/` à la racine : on retire le préfixe `src/`.
   code[f.replace(/^src\//, '')] = { type: 'CODE', contents: contenu };
