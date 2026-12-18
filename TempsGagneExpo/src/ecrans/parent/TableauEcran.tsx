@@ -108,7 +108,7 @@ export function RoueTemps({ sensInitial = 'donner' }: { sensInitial?: 'donner' |
               ? prog.blocage
                 ? "L'écran est bloqué : débloque-le d'abord pour donner du temps."
                 : `Maximum du jour atteint (${texteDuree(prog.plafond)}). Pour donner plus, augmente-le dans Réglages › Temps d'écran.`
-              : `Rien à retirer : ${prenom} n'a pas de temps gagné inutilisé.`}
+              : `Rien à retirer : ${prenom} n'a plus de temps d'écran à retirer aujourd'hui.`}
           </Texte>
         </CarteGrise>
       )}
@@ -383,7 +383,7 @@ function Semaine() {
           })}
         </View>
         <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-          Touche un jour pour voir son temps d'écran (utilisé avec le temps gagné).
+          Touche un jour pour voir le temps d'écran utilisé ce jour-là.
         </Texte>
       </CarteGrise>
     </>

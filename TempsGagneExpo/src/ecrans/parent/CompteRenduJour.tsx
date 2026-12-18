@@ -60,7 +60,7 @@ export function CompteRenduJour() {
           <View style={styles.chiffres}>
             <Chiffre valeur={String(cr.parties)} libelle={cr.parties > 1 ? 'parties' : 'partie'} />
             <Chiffre valeur={`${cr.bonnes}/${cr.questions}`} libelle="bonnes réponses" />
-            <Chiffre valeur={`+${texteDuree(cr.minutesGagnees)}`} libelle="gagnées" />
+            {prog.reglages.tempsAGagner || cr.minutesGagnees > 0 ? <Chiffre valeur={`+${texteDuree(cr.minutesGagnees)}`} libelle="gagnées" /> : null}
           </View>
         ) : null}
 

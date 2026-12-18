@@ -74,8 +74,8 @@ const TITRES: Record<Section, { titre: string; icone: string; sousTitre: string 
   pause: { titre: 'Pause des yeux', icone: 'eye', sousTitre: "Après trop d'écran d'affilée" },
   nuit: { titre: 'Mode nuit', icone: 'moon', sousTitre: 'Tout dort la nuit' },
   ecole: { titre: "Heures d'école", icone: 'school', sousTitre: 'Pause pendant la classe' },
-  apps: { titre: 'Apps en pause', icone: 'pause-circle', sousTitre: 'Les apps bloquées sans temps gagné' },
-  jeux: { titre: 'Jeux', icone: 'game-controller', sousTitre: 'Difficulté et temps gagné par jeu' },
+  apps: { titre: 'Apps en pause', icone: 'pause-circle', sousTitre: "Bloquées en dehors de son temps d'écran" },
+  jeux: { titre: 'Jeux', icone: 'game-controller', sousTitre: 'Jeux actifs et difficulté' },
   enfant: { titre: 'Enfant', icone: 'happy', sousTitre: 'Prénom, âge, mascotte' },
   liaison: { titre: 'Liaison', icone: 'link', sousTitre: "Avec l'iPhone du parent" },
   famille: { titre: 'Famille', icone: 'people', sousTitre: 'Les iPhones reliés' },
@@ -131,7 +131,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
   const reinitialiser = () =>
     demander({
       titre: 'Tout effacer sur cet iPhone ?',
-      texte: "Le profil, le code parent, le temps gagné et les réglages sont supprimés, et les apps ne sont plus en pause. Il faudra tout reconfigurer.",
+      texte: "Le profil, le code parent, le temps du jour et les réglages sont supprimés, et les apps ne sont plus en pause. Il faudra tout reconfigurer.",
       confirmer: 'Tout effacer',
       onConfirmer: async () => {
         await etat.reinitialiser();
@@ -474,7 +474,7 @@ function ReglagesNuit() {
       />
       {prog.nuit ? (
         <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
-          C'est l'heure du mode nuit en ce moment : les jeux et le temps gagné sont bloqués.
+          C'est l'heure du mode nuit en ce moment : les apps et les jeux sont en pause.
         </Texte>
       ) : null}
       {h.modeNuitActif ? (

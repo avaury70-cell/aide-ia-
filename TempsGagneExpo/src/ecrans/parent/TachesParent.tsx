@@ -130,7 +130,7 @@ export function TachesParent() {
                 <Pastille texte="À faire" />
               )}
             </View>
-            {modifier ? (
+            {modifier && prog.reglages.tempsAGagner ? (
               <Reglette
                 petite
                 valeur={texteDuree(t.minutes)}
@@ -189,8 +189,12 @@ export function TachesParent() {
               </Pressable>
             ))}
           </View>
-          <Texte variante="corpsFort">Temps gagné quand tu valides</Texte>
-          <Reglette petite valeur={texteDuree(minutes)} moins={() => setMinutes(moinsTache(minutes))} plus={() => setMinutes(plusTache(minutes))} libelle="Temps de la nouvelle tâche" />
+          {prog.reglages.tempsAGagner ? (
+            <>
+              <Texte variante="corpsFort">Temps en plus quand tu valides</Texte>
+              <Reglette petite valeur={texteDuree(minutes)} moins={() => setMinutes(moinsTache(minutes))} plus={() => setMinutes(plusTache(minutes))} libelle="Temps en plus de la nouvelle tâche" />
+            </>
+          ) : null}
         </CarteGrise>
         <Bouton titre="Ajouter la tâche" onPress={ajouter} desactive={!titre.trim()} />
       </Feuille>
