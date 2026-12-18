@@ -39,6 +39,7 @@ L'app se teste dans Expo Snack (le porteur du projet n'installe rien sur son PC)
 - pas de `react-native-svg` : dans Snack sur iPhone, son paquet embarque une copie de React Native et plante
   (« PlatformConstants could not be found ») ; les mascottes sont des images PNG (`Image` de React Native) ;
 - contextes React créés avec `contexteDurable` (`src/ui/contexteDurable.ts`), jamais `createContext` directement : une mise à jour du code dans Snack réexécutait le fichier et cassait le lien avec le fournisseur (« useEtat doit être utilisé dans <FournisseurEtat> », 18/12/2026) ;
+- `expo-secure-store` chargé avec `require` dans un `try` (`src/etat/stockage.ts`) : dans Snack sur iPhone, son téléchargement échouait parfois (« Unable to fetch module expo-secure-store », 18/12/2026) et toute l'app plantait ; sans lui, stockage ordinaire (Snack seulement : une vraie app l'a toujours) ;
 - pas de `Alert.alert` (rien ne s'affiche dans l'aperçu web) : utiliser `useConfirmation` (`src/ui/Confirmation.tsx`) ;
 - chaque module importé doit être déclaré dans `package.json` (sinon Snack ne le trouve pas sur iPhone) ;
 - `npm run verifier:snack` contrôle tout ça (CI), y compris le passage dans le transformateur de Snack ;

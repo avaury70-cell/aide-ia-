@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
 import { CodeParent, VERROU_INITIAL, VerrouCode } from '../core/codeParent';
 import { EvenementJournal } from '../core/journal';
 import { CONFIGURATION_INITIALE, ConfigurationAppareil } from '../core/profil';
@@ -23,11 +22,43 @@ async function lire<T>(cle: string, defaut: T): Promise<T> {
   }
 }
 
+/** Ce qu'on utilise de `expo-secure-store` (le trousseau d'iOS), écrit à la main (TypeScript simple pour Snack). */
+type Trousseau = {
+  getItemAsync(cle: string): Promise<string | null>;
+  setItemAsync(cle: string, valeur: string, options?: { keychainAccessible?: number }): Promise<void>;
+  deleteItemAsync(cle: string): Promise<void>;
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: number;
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: number;
+};
+
 /**
- * Le trousseau d'iOS n'existe pas dans un navigateur (aperçu web de Snack) : là seulement,
- * l'empreinte du code parent va dans le stockage ordinaire. Sur iPhone : toujours le trousseau.
+ * Le trousseau est chargé à part (18/12/2026) : dans Expo Snack sur iPhone, le téléchargement du paquet
+ * `expo-secure-store` échouait parfois (« Unable to fetch module expo-secure-store ») et toute l'app
+ * plantait. Désormais l'app s'ouvre quand même. Dans une vraie app (development build, App Store),
+ * le paquet est toujours dans l'app : le trousseau est toujours utilisé.
  */
-const trousseauAbsent = Platform.OS === 'web';
+function chargerTrousseau(): Trousseau | null {
+  if (Platform.OS === 'web') return null; // pas de trousseau dans un navigateur (aperçu web de Snack)
+  try {
+    const t = require('expo-secure-store') as Trousseau;
+    return t && typeof t.getItemAsync === 'function' ? t : null;
+  } catch {
+    return null;
+  }
+}
+
+const trousseau = chargerTrousseau();
+
+/** Sans trousseau (navigateur, ou paquet pas téléchargé dans Snack) : le stockage ordinaire, là seulement. */
+const trousseauAbsent = trousseau === null;
+
+const SecureStore: Trousseau = trousseau ?? {
+  getItemAsync: async () => null,
+  setItemAsync: async () => {},
+  deleteItemAsync: async () => {},
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 0,
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 0,
+};
 
 async function lireListe<T>(cle: string): Promise<T[]> {
   try {
