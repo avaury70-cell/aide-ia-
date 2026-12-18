@@ -55,7 +55,16 @@ for (const f of fichiers) {
 }
 
 const dependencies = {};
-for (const d of dependancesSnack()) dependencies[d] = { version: pkg.dependencies[d] };
+// Version EXACTE installée (18/12/2026) : avec « ~58.1.11 », Snack prenait la version sortie le jour même
+// (58.1.12), pas encore préparée de son côté (« pending ») : « Unable to fetch module » sur iPhone.
+function versionInstallee(d) {
+  try {
+    return JSON.parse(readFileSync(new URL(`../node_modules/${d}/package.json`, import.meta.url), 'utf8')).version;
+  } catch {
+    return pkg.dependencies[d];
+  }
+}
+for (const d of dependancesSnack()) dependencies[d] = { version: versionInstallee(d) };
 
 const sdkVersion = versionSdk();
 const reponse = await fetch('https://api.expo.dev/v2/snack/save', {
