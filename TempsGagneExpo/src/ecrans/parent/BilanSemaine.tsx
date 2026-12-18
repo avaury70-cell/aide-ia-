@@ -38,7 +38,7 @@ export function BilanDeLaSemaine() {
 
   return (
     <>
-      <TitreSection titre="Bilan de la semaine" compteur="7 derniers jours" />
+      <TitreSection titre="Bilan de la semaine" compteur="7 jours" />
       <LinearGradient colors={['#4F7BFF', '#3A4FD6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.carte}>
         <View pointerEvents="none" style={styles.rond} />
         <View
