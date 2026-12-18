@@ -279,7 +279,7 @@ export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: (section:
       <CarteGrise>
         <LigneOption
           icone="shield-checkmark"
-          titre={`${actives.length + 1} protections activées`}
+          titre="Ses protections"
           etat={['Maximum par jour', ...actives].join(' · ')}
           actif
           onPress={() => allerAuxReglages('')}
