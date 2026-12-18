@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
+import { contexteDurable } from './contexteDurable';
 import { Animated, Easing, Image, StyleProp, View, ViewStyle } from 'react-native';
 import { Mascotte, PoseMarmotte, especeDe, nomMascotte } from '../core/mascotte';
 import { TrancheAge } from '../core/trancheAge';
@@ -45,7 +46,7 @@ const IMAGES: Record<TrancheAge, Record<Mascotte, number>> = {
  * Âge de l'enfant dont on montre les mascottes, quand l'écran n'a pas de tranche (écrans du parent) :
  * fourni à la racine (profil de cet iPhone) et dans la fiche d'un enfant vu à distance.
  */
-export const TrancheDesMascottes = createContext<TrancheAge | null>(null);
+export const TrancheDesMascottes = contexteDurable<TrancheAge | null>('trancheMascottes', null);
 
 /** Petit objet posé à côté de la marmotte selon sa pose. */
 const ACCESSOIRES: Record<string, number> = {

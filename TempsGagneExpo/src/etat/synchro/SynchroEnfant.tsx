@@ -1,4 +1,5 @@
-import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { contexteDurable } from '../../ui/contexteDurable';
 import { AppState } from 'react-native';
 import {
   Commande, EtatPartage, TAILLE_JOURNAL_PARTAGE, commandesAFaire, doitPrendreReglages, noterCommandesFaites, texteErreurServeur,
@@ -33,7 +34,7 @@ type SynchroEnfant = {
   delier(): Promise<void>;
 };
 
-const Contexte = createContext<SynchroEnfant | null>(null);
+const Contexte = contexteDurable<SynchroEnfant | null>('synchroEnfant', null);
 
 export function useSynchroEnfant(): SynchroEnfant {
   const s = useContext(Contexte);

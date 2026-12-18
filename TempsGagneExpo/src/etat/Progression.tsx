@@ -1,4 +1,5 @@
-import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { contexteDurable } from '../ui/contexteDurable';
 import { InfosPartie, Statistiques, STATS_VIDES, noterPartie } from '../core/badges';
 import { Niveau, NIVEAU_INITIAL, apresReponse } from '../core/exercices';
 import { HORAIRES_PAR_DEFAUT, Horaires, estNuit } from '../core/horaires';
@@ -180,7 +181,7 @@ export type Progression = {
   activerPosition(active: boolean): Promise<boolean>;
 };
 
-export const ContexteProgression = createContext<Progression | null>(null);
+export const ContexteProgression = contexteDurable<Progression | null>('progression', null);
 const Contexte = ContexteProgression;
 
 export function useProgression(): Progression {

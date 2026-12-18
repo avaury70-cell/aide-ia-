@@ -1,4 +1,5 @@
-import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { contexteDurable } from '../ui/contexteDurable';
 import { CodeParent, ResultatEssai, VerrouCode, VERROU_INITIAL, attenteRestante, essayerCode } from '../core/codeParent';
 import { EvenementJournal, GenreEvenement, ajouterEvenement } from '../core/journal';
 import { NomMarmotte } from '../core/nomMarmotte';
@@ -38,7 +39,7 @@ type EtatApp = {
   terminerConfiguration(): void;
 };
 
-const Contexte = createContext<EtatApp | null>(null);
+const Contexte = contexteDurable<EtatApp | null>('etat', null);
 
 export function useEtat(): EtatApp {
   const etat = useContext(Contexte);

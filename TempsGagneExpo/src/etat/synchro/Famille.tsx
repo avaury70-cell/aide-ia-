@@ -1,4 +1,5 @@
-import { ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { contexteDurable } from '../../ui/contexteDurable';
 import { AppState } from 'react-native';
 import { Commande, GenreCommande, ValeurCommande, texteErreurServeur } from '../../core/synchro';
 import { useEtat } from '../EtatApp';
@@ -29,7 +30,7 @@ type Famille = {
   quitter(): void;
 };
 
-const Contexte = createContext<Famille | null>(null);
+const Contexte = contexteDurable<Famille | null>('famille', null);
 
 export function useFamille(): Famille {
   const f = useContext(Contexte);
