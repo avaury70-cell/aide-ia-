@@ -13,14 +13,14 @@ import { useProgression } from '../etat/Progression';
 import { useSynchroEnfant } from '../etat/synchro/SynchroEnfant';
 import { Flotte, Onde } from '../ui/Anime';
 import { Icone } from '../ui/Elements';
-import { Feuille, Grille, TuileMenu } from '../ui/Tuiles';
+import { Feuille } from '../ui/Tuiles';
 import { Bouton } from '../ui/Bouton';
 import { VerificationCode } from '../ui/ClavierCode';
 import { useConfirmation } from '../ui/Confirmation';
 import { Fond } from '../ui/Fond';
 import { MiniCarte } from '../ui/MiniCarte';
 import {
-  BarreOnglets, BoutonRond, EnteteProfil, LigneReglage, PageVive, TitreSection,
+  BarreOnglets, BoutonRond, EnteteProfil, LigneOption, LigneReglage, PageVive, TitreSection,
 } from '../ui/PageVive';
 import { CarteGrise } from '../ui/Pate';
 import { Texte } from '../ui/Texte';
@@ -205,7 +205,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
                   Protection de {prenom}
                 </Texte>
                 <Texte variante="legende" couleur={Couleurs.blanc}>
-                  {actives} protection{actives > 1 ? 's' : ''} active{actives > 1 ? 's' : ''} sur {protections.length}
+                  {actives} protection{actives > 1 ? 's' : ''} sur {protections.length} activée{actives > 1 ? 's' : ''} · tout se règle ci-dessous
                 </Texte>
               </View>
             </View>
@@ -216,45 +216,129 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
             </View>
           </LinearGradient>
 
-          <TitreSection titre="Protéger" />
-          <Grille>
-            <TuileMenu icone="hourglass" titre="Temps d'écran" resume={`${texteDuree(prog.limiteSemaine)} par jour${r.plafondWeekend !== null ? ` · ${texteDuree(r.plafondWeekend)} le week-end` : ''}${r.tempsDeBase !== null ? ` · ${texteDuree(Math.min(r.tempsDeBase, prog.limiteSemaine))} de base` : ''}`} actif onPress={() => setSection('temps')} />
-            <TuileMenu icone="eye" titre="Pause des yeux" resume={r.pause.active ? `${texteDuree(r.pause.duree)} après ${texteDuree(r.pause.ecranMax)}` : 'Désactivée'} actif={r.pause.active} onPress={() => setSection('pause')} />
-            <TuileMenu icone="moon" titre="Mode nuit" resume={r.horaires.modeNuitActif ? `${texteHeure(r.horaires.coucher)} → ${texteHeure(r.horaires.lever)}` : 'Désactivé'} actif={r.horaires.modeNuitActif} onPress={() => setSection('nuit')} />
-            <TuileMenu icone="school" titre="Heures d'école" resume={r.ecole.active ? `${texteHeure(r.ecole.debut)} → ${texteHeure(r.ecole.fin)}` : 'Désactivées'} actif={r.ecole.active} onPress={() => setSection('ecole')} />
-            <TuileMenu
+          {/* Options rangées par questions simples (18/12/2026 : « plus simple et clair ») ; un interrupteur direct quand c'est possible. */}
+          <TitreSection titre="1. Combien de temps par jour ?" />
+          <CarteGrise>
+            <LigneOption
+              icone="hourglass"
+              titre="Temps d'écran maximum"
+              etat={`${texteDuree(prog.limiteSemaine)} par jour${r.plafondWeekend !== null ? ` · ${texteDuree(r.plafondWeekend)} le week-end` : ''}`}
+              actif
+              onPress={() => setSection('temps')}
+            />
+            <LigneOption
+              icone="gift"
+              titre="Temps offert chaque jour"
+              etat={r.tempsDeBase === null ? 'Tout le maximum, sans rien faire' : `${texteDuree(Math.min(r.tempsDeBase, prog.limiteSemaine))} sans rien faire`}
+              onPress={() => setSection('temps')}
+            />
+          </CarteGrise>
+
+          <TitreSection titre="2. Quand tout s'arrête ?" />
+          <CarteGrise>
+            <LigneOption
+              icone="moon"
+              titre="La nuit"
+              etat={r.horaires.modeNuitActif ? `Activé · de ${texteHeure(r.horaires.coucher)} à ${texteHeure(r.horaires.lever)}` : 'Désactivé'}
+              actif={r.horaires.modeNuitActif}
+              interrupteur={{ valeur: r.horaires.modeNuitActif, onChange: (v) => prog.modifierReglages((x) => ({ ...x, horaires: { ...x.horaires, modeNuitActif: v } })) }}
+              onPress={() => setSection('nuit')}
+            />
+            <LigneOption
+              icone="school"
+              titre="Pendant l'école"
+              etat={r.ecole.active ? `Activé · de ${texteHeure(r.ecole.debut)} à ${texteHeure(r.ecole.fin)}` : 'Désactivé'}
+              actif={r.ecole.active}
+              interrupteur={{ valeur: r.ecole.active, onChange: (v) => prog.modifierReglages((x) => ({ ...x, ecole: { ...x.ecole, active: v } })) }}
+              onPress={() => setSection('ecole')}
+            />
+            <LigneOption
+              icone="eye"
+              titre="Pause pour les yeux"
+              etat={r.pause.active ? `Activé · ${texteDuree(r.pause.duree)} de pause après ${texteDuree(r.pause.ecranMax)}` : 'Désactivé'}
+              actif={r.pause.active}
+              interrupteur={{ valeur: r.pause.active, onChange: (v) => prog.modifierReglages((x) => ({ ...x, pause: { ...x.pause, active: v } })) }}
+              onPress={() => setSection('pause')}
+            />
+          </CarteGrise>
+          <Texte variante="legende" couleur={Couleurs.texteSecondaire}>
+            Pour tout bloquer tout de suite : onglet Écran › « Bloquer l'iPhone ».
+          </Texte>
+
+          <TitreSection titre="3. Qu'est-ce qui est bloqué ?" />
+          <CarteGrise>
+            <LigneOption
               icone="pause-circle"
-              titre="Apps en pause"
-              resume={distant ? (appsEnPause ? 'Les apps choisies' : 'Suspendue') : appsEnPause ? texteSelection(etat.selection) : 'Suspendue'}
+              titre="Apps à surveiller"
+              etat={appsEnPause ? (distant ? 'Activé · les apps choisies' : `Activé · ${texteSelection(etat.selection)}`) : 'Suspendu'}
               actif={appsEnPause}
               onPress={() => setSection('apps')}
             />
-            <TuileMenu icone="globe" titre="Sites pour adultes" resume={r.filtreWeb ? 'Bloqués dans Safari' : 'Non filtrés'} actif={r.filtreWeb} onPress={() => setSection('web')} />
-            <TuileMenu icone="call" titre="Appels, SMS et apps" resume="Ce qu'Apple permet" onPress={() => setSection('apple')} />
-          </Grille>
+            <LigneOption
+              icone="globe"
+              titre="Sites pour adultes"
+              etat={r.filtreWeb ? 'Bloqués dans Safari' : 'Non bloqués'}
+              actif={r.filtreWeb}
+              interrupteur={{ valeur: r.filtreWeb, onChange: (v) => prog.modifierReglages((x) => ({ ...x, filtreWeb: v })) }}
+              onPress={() => setSection('web')}
+            />
+          </CarteGrise>
 
-          <TitreSection titre="Apprendre" />
-          <Grille>
-            <TuileMenu icone="trophy" titre="Temps à gagner" resume={r.tempsAGagner ? 'En jouant et avec les tâches' : 'Désactivé (option)'} actif={r.tempsAGagner} onPress={() => setSection('gagner')} />
-            <TuileMenu icone="game-controller" titre="Jeux" resume={`${jeuxActifs} jeu${jeuxActifs > 1 ? 'x' : ''} actif${jeuxActifs > 1 ? 's' : ''} sur ${jeux.length}`} onPress={() => setSection('jeux')} />
-          </Grille>
+          <TitreSection titre="4. Qu'est-ce que je peux voir ?" />
+          <CarteGrise>
+            <LigneOption
+              icone="location"
+              titre="Sa position et ses trajets"
+              etat={r.positionActive ? 'Activé · onglet Position' : 'Désactivé'}
+              actif={r.positionActive}
+              onPress={() => setOnglet('position')}
+            />
+            <LigneOption icone="ribbon" titre="Ses résultats" etat="Onglet Résultats" onPress={() => setOnglet('resultats')} />
+            <LigneOption icone="call" titre="Appels, SMS et apps" etat="Ce qu'Apple permet de voir" onPress={() => setSection('apple')} />
+          </CarteGrise>
+
+          <TitreSection titre="En option : apprendre" />
+          <CarteGrise>
+            <LigneOption
+              icone="trophy"
+              titre="Gagner du temps en jouant"
+              etat={r.tempsAGagner ? 'Activé · avec les jeux et les tâches' : 'Désactivé'}
+              actif={r.tempsAGagner}
+              interrupteur={{
+                valeur: r.tempsAGagner,
+                onChange: (v) =>
+                  prog.modifierReglages((x) => ({
+                    ...x,
+                    tempsAGagner: v,
+                    tempsDeBase: v && x.tempsDeBase === null ? moitie(prog.limiteSemaine) : x.tempsDeBase,
+                  })),
+              }}
+              onPress={() => setSection('gagner')}
+            />
+            <LigneOption
+              icone="game-controller"
+              titre="Jeux"
+              etat={`${jeuxActifs} jeu${jeuxActifs > 1 ? 'x' : ''} sur ${jeux.length}`}
+              onPress={() => setSection('jeux')}
+            />
+          </CarteGrise>
 
           <TitreSection titre="Compte" />
-          <Grille>
-            <TuileMenu icone="happy" titre="Enfant" resume={profil ? `${profil.prenom} · ${profil.age} ans` : '—'} onPress={() => setSection('enfant')} />
+          <CarteGrise>
+            <LigneOption icone="happy" titre="Enfant" etat={profil ? `${profil.prenom} · ${profil.age} ans` : '—'} onPress={() => setSection('enfant')} />
             {distant ? (
-              <TuileMenu icone="people" titre="Famille" resume="Retirer de la famille" onPress={() => setSection('famille')} />
+              <LigneOption icone="people" titre="Famille" etat="Retirer de la famille" onPress={() => setSection('famille')} />
             ) : (
-              <TuileMenu
+              <LigneOption
                 icone="link"
-                titre="Liaison"
-                resume={synchro.liaison ? 'Relié à ton iPhone' : 'Suivre depuis ton iPhone'}
+                titre="Suivre depuis mon iPhone"
+                etat={synchro.liaison ? 'Relié à ton iPhone' : 'Pas encore relié'}
                 actif={synchro.configuree ? !!synchro.liaison : undefined}
                 onPress={() => setSection('liaison')}
               />
             )}
-            {distant ? null : <TuileMenu icone="phone-portrait" titre="Cet iPhone" resume="Changer de mode, tout effacer" onPress={() => setSection('iphone')} />}
-          </Grille>
+            {distant ? null : <LigneOption icone="phone-portrait" titre="Cet iPhone" etat="Changer de mode, tout effacer" onPress={() => setSection('iphone')} />}
+          </CarteGrise>
         </>
       ) : null}
 
@@ -557,7 +641,7 @@ function AppelsEtApps({ prenom }: { prenom: string }) {
         <LigneReglage icone="hourglass" titre="Temps d'écran" texte="Le temps de chaque jour, la semaine, l'historique de chaque minute donnée ou retirée." />
         <LigneReglage icone="ribbon" titre="Résultats" texte="Les parties jouées, la réussite par matière, les questions à revoir." />
         <LigneReglage icone="location" titre="Position et trajets" texte="Si tu l'actives : sa position et ses trajets des dernières 24 h." />
-        <LigneReglage icone="lock-closed" titre="Blocage total" texte="Onglet Écran › Bloquer l'écran › Jusqu'à ce que je débloque." />
+        <LigneReglage icone="lock-closed" titre="Blocage total" texte="Onglet Écran › Bloquer l'iPhone › Jusqu'à ce que je débloque." />
       </CarteGrise>
     </>
   );

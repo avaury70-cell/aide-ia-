@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mascotte, PoseMarmotte } from '../core/mascotte';
@@ -222,6 +222,74 @@ export function LigneReglage({
   );
 }
 
+/**
+ * Ligne d'option du contrôle parental (18/12/2026, « les options doivent être plus simples et claires ») :
+ * icône, nom, état écrit en clair (vert « Activé · … » ou gris « Désactivé »), interrupteur direct à droite quand
+ * l'option s'allume ou s'éteint, sinon une flèche. Toucher le nom ouvre le détail. L'interrupteur n'est pas dans la
+ * zone qu'on touche pour ouvrir le détail (un toucher ne fait jamais les deux).
+ */
+export function LigneOption({
+  icone,
+  titre,
+  etat,
+  actif,
+  interrupteur,
+  onPress,
+}: {
+  icone: NomIcone;
+  titre: string;
+  etat: string;
+  /** true = activé (vert), false = désactivé (gris), undefined = simple information. */
+  actif?: boolean;
+  interrupteur?: { valeur: boolean; onChange: (v: boolean) => void };
+  onPress?: () => void;
+}) {
+  const couleurEtat = actif === true ? Couleurs.succes : Couleurs.texteSecondaire;
+  const gauche = (
+    <View style={[styles.ligneReglage, { flex: 1 }]}>
+      <LinearGradient colors={teinteIcone(icone)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.carreIcone}>
+        <Icone nom={icone} taille={22} couleur={Couleurs.blanc} />
+      </LinearGradient>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Texte variante="corpsFort">{titre}</Texte>
+        <View style={styles.ligneEtat}>
+          {actif !== undefined ? <View style={[styles.pointEtat, { backgroundColor: actif ? Couleurs.succes : Couleurs.bordure }]} /> : null}
+          <Texte variante="legende" couleur={couleurEtat} style={{ flexShrink: 1, fontFamily: actif === true ? Polices.bold : undefined }}>
+            {etat}
+          </Texte>
+        </View>
+      </View>
+      {!interrupteur && onPress ? <Icone nom="chevron-forward" couleur={Couleurs.texteSecondaire} /> : null}
+    </View>
+  );
+  return (
+    <View style={styles.ligneOption}>
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`${titre} : ${etat}`}
+          accessibilityHint="Ouvre le réglage"
+          style={({ pressed }) => [{ flex: 1, opacity: pressed ? 0.6 : 1 }]}
+        >
+          {gauche}
+        </Pressable>
+      ) : (
+        gauche
+      )}
+      {interrupteur ? (
+        <Switch
+          value={interrupteur.valeur}
+          onValueChange={interrupteur.onChange}
+          trackColor={{ true: Couleurs.succes, false: Couleurs.bordure }}
+          thumbColor={Couleurs.blanc}
+          accessibilityLabel={titre}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 export type Onglet = {
   icone: NomIcone;
   libelle: string;
@@ -326,6 +394,9 @@ const styles = StyleSheet.create({
   titreSection: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
   compteur: { backgroundColor: Couleurs.carteGrise, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   ligneReglage: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 44 },
+  ligneOption: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
+  ligneEtat: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pointEtat: { width: 8, height: 8, borderRadius: 4 },
   carreIcone: {
     width: 44,
     height: 44,

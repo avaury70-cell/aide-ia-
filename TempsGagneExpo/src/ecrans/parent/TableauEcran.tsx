@@ -14,9 +14,9 @@ import { Pulse, useReduireAnimations } from '../../ui/Anime';
 import { Bouton } from '../../ui/Bouton';
 import { RoueDuree } from '../../ui/RoueDuree';
 import { Icone } from '../../ui/Elements';
-import { BarreTemps, CarteVive, TitreSection } from '../../ui/PageVive';
+import { BarreTemps, CarteVive, LigneOption, TitreSection } from '../../ui/PageVive';
 import { CarteGrise } from '../../ui/Pate';
-import { Feuille, Grille, Rebond, TuileAction, TuileMenu } from '../../ui/Tuiles';
+import { Feuille, Rebond, TuileAction } from '../../ui/Tuiles';
 import { Texte } from '../../ui/Texte';
 import { Couleurs, Polices, alpha } from '../../ui/theme';
 
@@ -186,7 +186,7 @@ export function EnteteEcran() {
         {b?.raison === 'parent' ? (
           <TuileAction icone="lock-open" titre="Débloquer" teinte={VERT} onPress={prog.debloquerEcran} libelle="Débloquer l'écran" />
         ) : (
-          <TuileAction icone="lock-closed" titre="Bloquer l'écran" teinte={ROSE} onPress={() => setPanneau('bloquer')} />
+          <TuileAction icone="lock-closed" titre="Bloquer l'iPhone" teinte={ROSE} onPress={() => setPanneau('bloquer')} />
         )}
       </View>
       {ouvert ? <Bouton titre="Arrêter le temps maintenant" variante="blanc" onPress={prog.arreterTemps} /> : null}
@@ -220,7 +220,7 @@ export function EnteteEcran() {
         {panneau === 'donner' || panneau === 'retirer' ? <RoueTemps sensInitial={panneau} /> : null}
       </Feuille>
 
-      <Feuille visible={panneau === 'bloquer'} icone="lock-closed" titre="Bloquer l'écran" sousTitre="Apps et jeux en pause tout de suite" fermer={() => setPanneau(null)}>
+      <Feuille visible={panneau === 'bloquer'} icone="lock-closed" titre="Bloquer l'iPhone" sousTitre="Toutes les apps en pause tout de suite" fermer={() => setPanneau(null)}>
         <Texte couleur={Couleurs.texteSecondaire}>
           Pendant le blocage, toutes les apps de l'iPhone de {prenom} sont bloquées (les appels d'urgence restent possibles). Tu peux débloquer quand tu veux.
         </Texte>
@@ -266,39 +266,25 @@ function ChoixBlocage({ icone, titre, texte, onPress }: { icone: string; titre: 
 export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: (section: string) => void }) {
   const prog = useProgression();
   const r = prog.reglages;
+  const actives = [
+    r.horaires.modeNuitActif ? 'Nuit' : '',
+    r.ecole.active ? 'École' : '',
+    r.pause.active ? 'Pause des yeux' : '',
+    r.filtreWeb ? 'Sites pour adultes' : '',
+  ].filter((x) => x !== '');
   return (
     <>
+      {/* Un seul résumé ici ; tout se règle dans l'onglet Réglages (18/12/2026 : options plus simples, pas en double). */}
       <TitreSection titre="Protections" />
-      <Grille>
-        <TuileMenu
-          icone="hourglass"
-          titre="Maximum par jour"
-          resume={`${texteDuree(prog.limiteSemaine)} en semaine${r.plafondWeekend !== null ? ` · ${texteDuree(r.plafondWeekend)} le week-end` : ''}`}
+      <CarteGrise>
+        <LigneOption
+          icone="shield-checkmark"
+          titre={`${actives.length + 1} protections activées`}
+          etat={['Maximum par jour', ...actives].join(' · ')}
           actif
-          onPress={() => allerAuxReglages('temps')}
+          onPress={() => allerAuxReglages('')}
         />
-        <TuileMenu
-          icone="eye"
-          titre="Pause des yeux"
-          resume={r.pause.active ? `${texteDuree(r.pause.duree)} après ${texteDuree(r.pause.ecranMax)}` : 'Désactivée'}
-          actif={r.pause.active}
-          onPress={() => allerAuxReglages('pause')}
-        />
-        <TuileMenu
-          icone="moon"
-          titre="Mode nuit"
-          resume={r.horaires.modeNuitActif ? `${texteHeure(r.horaires.coucher)} → ${texteHeure(r.horaires.lever)}` : 'Désactivé'}
-          actif={r.horaires.modeNuitActif}
-          onPress={() => allerAuxReglages('nuit')}
-        />
-        <TuileMenu
-          icone="school"
-          titre="Heures d'école"
-          resume={r.ecole.active ? `${texteHeure(r.ecole.debut)} → ${texteHeure(r.ecole.fin)}` : 'Désactivées'}
-          actif={r.ecole.active}
-          onPress={() => allerAuxReglages('ecole')}
-        />
-      </Grille>
+      </CarteGrise>
 
       <Semaine />
       <Activite />
