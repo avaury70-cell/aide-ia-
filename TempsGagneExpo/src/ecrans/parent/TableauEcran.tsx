@@ -279,14 +279,14 @@ export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: (section:
       <CarteGrise>
         <LigneOption
           icone="gift"
-          titre="① Temps de base, chaque jour"
-          etat={`${texteDuree(prog.base)} aujourd'hui, sans jouer · toucher pour changer`}
+          titre="Temps de base, chaque jour"
+          etat={`${texteDuree(prog.base)} aujourd’hui, sans jouer`}
           actif
           onPress={() => allerAuxReglages('temps')}
         />
         <LigneOption
           icone="trophy"
-          titre="② En option : du temps en plus en jouant"
+          titre="En option : du temps en plus en jouant"
           etat={r.tempsAGagner ? `Activé · jusqu'à + ${texteDuree(r.bonusJeux)} par jour` : 'Désactivé'}
           actif={r.tempsAGagner}
           interrupteur={{ valeur: r.tempsAGagner, onChange: (v) => prog.modifierReglages((x) => ({ ...x, tempsAGagner: v })) }}
