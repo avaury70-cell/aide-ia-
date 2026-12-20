@@ -8,6 +8,7 @@ import { BLOCAGE_SANS_FIN, JOURS_SEMAINE, LIBELLE_BLOCAGE, prochaineHeure, septD
 import { cleJour, resteMinutes, sessionEnCours, utiliseMs } from '../../core/minutes';
 import { texteSelection } from '../../core/selection';
 import { BilanDeLaSemaine } from './BilanSemaine';
+import { CibleVisite } from '../../ui/VisiteGuidee';
 import { estEnLigne, texteVu } from '../../core/synchro';
 import { texteDuree } from '../../core/texte';
 import { useProgression } from '../../etat/Progression';
@@ -151,6 +152,7 @@ export function EnteteEcran() {
 
   return (
     <CarteVive>
+      <CibleVisite id="temps" style={{ gap: 14 }}>
       <View style={styles.ligneHaut}>
         <View accessible accessibilityLabel={`Il reste ${texteDuree(reste)} sur ${texteDuree(prog.plafond)} aujourd'hui`}>
           <AnneauTemps part={prog.plafond > 0 ? reste / prog.plafond : 0} taille={112} fond={alpha(Couleurs.blanc, 0.22)}>
@@ -181,16 +183,21 @@ export function EnteteEcran() {
         </View>
       </View>
       <BarreTemps minutes={utilise} plafond={prog.plafond} />
+      </CibleVisite>
 
+      <CibleVisite id="gestes">
       <View style={styles.actions}>
         <TuileAction icone="add" titre="Donner du temps" teinte={ORANGE} onPress={() => setPanneau('donner')} />
         <TuileAction icone="remove" titre="Retirer du temps" teinte={VIOLET} onPress={() => setPanneau('retirer')} />
+        <CibleVisite id="bloquer" style={{ flex: 1 }}>
         {b?.raison === 'parent' ? (
           <TuileAction icone="lock-open" titre="Débloquer" teinte={VERT} onPress={prog.debloquerEcran} libelle="Débloquer l'écran" />
         ) : (
           <TuileAction icone="lock-closed" titre="Bloquer l'iPhone" teinte={ROSE} onPress={() => setPanneau('bloquer')} />
         )}
+        </CibleVisite>
       </View>
+      </CibleVisite>
       {ouvert ? <Bouton titre="Arrêter le temps maintenant" variante="blanc" onPress={prog.arreterTemps} /> : null}
 
       {d ? (
@@ -282,6 +289,7 @@ export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: (section:
   ].filter((x) => x !== '');
   return (
     <>
+      <CibleVisite id="apps" style={{ gap: 16 }}>
       <TitreSection titre="Blocage des applications" />
       <CarteGrise>
         <LigneOption
@@ -311,7 +319,10 @@ export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: (section:
         </Texte>
       </CarteGrise>
 
+      </CibleVisite>
+
       {/* Comment le temps est réglé, en deux étapes (18/12/2026 : à comprendre du premier coup). */}
+      <CibleVisite id="tempsEcran" style={{ gap: 16 }}>
       <TitreSection titre="Son temps d'écran" />
       <CarteGrise>
         <LigneOption
@@ -331,9 +342,13 @@ export function TableauEcran({ allerAuxReglages }: { allerAuxReglages: (section:
         />
       </CarteGrise>
 
+      </CibleVisite>
+
       <BilanDeLaSemaine />
 
-      <SuiviDuTemps />
+      <CibleVisite id="suivi" style={{ gap: 16 }}>
+        <SuiviDuTemps />
+      </CibleVisite>
 
       {/* Le reste est secondaire : un seul résumé ici, tout se règle dans l'onglet Réglages. */}
       <TitreSection titre="Autres protections" />

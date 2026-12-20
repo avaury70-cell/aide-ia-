@@ -35,7 +35,7 @@ import { EnteteEcran, TableauEcran } from './parent/TableauEcran';
 import { TachesParent } from './parent/TachesParent';
 import { Resultats } from './parent/Resultats';
 import { Trajets } from './parent/Trajets';
-import { VisiteGuidee, useVisiteGuidee } from '../ui/VisiteGuidee';
+import { EtapeVisite, FournisseurVisite, VisiteGuidee, useVisiteGuidee } from '../ui/VisiteGuidee';
 
 /** Espace parent sur l'iPhone de l'enfant, protégé par le code parent. */
 export function EspaceParentEnfant() {
@@ -146,6 +146,7 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
   const actives = protections.filter(Boolean).length;
 
   return (
+    <FournisseurVisite>
     <PageVive
       entete={
         <>
@@ -168,11 +169,11 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
         <BarreOnglets
           actif={ORDRE.indexOf(onglet)}
           onglets={[
-            { icone: 'hourglass', libelle: 'Écran', onPress: () => setOnglet('resume') },
-            { icone: 'checkbox', libelle: 'Tâches', pastille: aValider, onPress: () => setOnglet('taches') },
-            { icone: 'location', libelle: 'Position', onPress: () => setOnglet('position') },
-            { icone: 'ribbon', libelle: 'Résultats', onPress: () => setOnglet('resultats') },
-            { icone: 'settings', libelle: 'Réglages', onPress: () => setOnglet('reglages') },
+            { icone: 'hourglass', libelle: 'Écran', onPress: () => setOnglet('resume'), cible: 'onglet-resume' },
+            { icone: 'checkbox', libelle: 'Tâches', pastille: aValider, onPress: () => setOnglet('taches'), cible: 'onglet-taches' },
+            { icone: 'location', libelle: 'Position', onPress: () => setOnglet('position'), cible: 'onglet-position' },
+            { icone: 'ribbon', libelle: 'Résultats', onPress: () => setOnglet('resultats'), cible: 'onglet-resultats' },
+            { icone: 'settings', libelle: 'Réglages', onPress: () => setOnglet('reglages'), cible: 'onglet-reglages' },
           ]}
         />
       }
@@ -333,7 +334,12 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
 
       <Bouton titre="Fermer" variante="secondaire" onPress={fermer} />
       {confirmation}
-      <VisiteGuidee visible={visite.visible && section === null && fenetre === null} fermer={visite.fermer} prenom={prenom} />
+      <VisiteGuidee
+        visible={visite.visible && section === null && fenetre === null}
+        fermer={visite.fermer}
+        etapes={etapesVisite(prenom)}
+        allerA={(o) => setOnglet(o === 'taches' || o === 'position' || o === 'resultats' || o === 'reglages' ? o : 'resume')}
+      />
 
       <Feuille
         visible={section !== null}
@@ -455,10 +461,30 @@ export function PanneauParent({ fermer, retirerEnfant }: { fermer: () => void; r
         ) : null}
       </Modal>
     </PageVive>
+    </FournisseurVisite>
   );
 }
 
 /** Mode nuit : interrupteur, heures du coucher et du lever. */
+/** Les étapes de la visite guidée, dans l'ordre de ce qui compte le plus (20/12/2026). */
+function etapesVisite(prenom: string): EtapeVisite[] {
+  return [
+    { onglet: 'resume', titre: 'Bienvenue dans l’espace parent 👋', texte: `Je te montre en 1 minute où sont les commandes pour protéger ${prenom}. Touche « Suivant ».` },
+    { onglet: 'resume', cible: 'temps', titre: 'Son temps, en direct', texte: `Ici : le temps d'écran qu'il reste à ${prenom} aujourd'hui, et ce qu'il a déjà utilisé.` },
+    { onglet: 'resume', cible: 'gestes', titre: 'Donner ou retirer du temps', texte: 'Ces boutons ajoutent ou enlèvent du temps pour aujourd’hui, en un geste.' },
+    { onglet: 'resume', cible: 'bloquer', titre: 'Bloquer l’iPhone', texte: 'Le bouton rose bloque toutes les apps tout de suite : 30 min, 1 h, jusqu’au lever, ou jusqu’à ce que tu débloques.' },
+    { onglet: 'resume', cible: 'apps', titre: 'Blocage des applications', texte: `Les apps choisies sont bloquées dès que son temps est fini. L'interrupteur active ou désactive le blocage.` },
+    { onglet: 'resume', cible: 'tempsEcran', titre: 'Son temps d’écran par jour', texte: 'Le temps de base, donné chaque jour sans rien faire. En option : du temps en plus en jouant.' },
+    { onglet: 'resume', cible: 'bilan', titre: 'Le bilan de la semaine', texte: 'Le temps des 7 derniers jours, comparé à la semaine d’avant.' },
+    { onglet: 'resume', cible: 'suivi', titre: 'Le suivi, jour par jour', texte: 'Touche un jour sur le graphique : tu vois son temps et tout ce qui s’est passé ce jour-là.' },
+    { onglet: 'taches', cible: 'onglet-taches', fixe: true, titre: 'Les tâches de la maison', texte: `Dans cet onglet : les tâches de ${prenom}. Quand il a fini, tu vérifies avec lui et tu valides.` },
+    { onglet: 'position', cible: 'onglet-position', fixe: true, titre: 'Sa position', texte: 'Si tu l’actives : où il est, et ses trajets des dernières 24 h.' },
+    { onglet: 'resultats', cible: 'onglet-resultats', fixe: true, titre: 'Ses résultats', texte: 'Ses jeux pour apprendre : réussite, matières, questions à revoir ensemble.' },
+    { onglet: 'reglages', cible: 'onglet-reglages', fixe: true, titre: 'Tous les réglages', texte: 'Nuit, école, pause des yeux, apps bloquées… Tout se règle ici, à ton rythme.' },
+    { onglet: 'resume', titre: 'C’est tout !', texte: 'Tu peux revoir cette visite quand tu veux : Réglages › Compte › « Revoir la visite guidée ».' },
+  ];
+}
+
 function ReglagesNuit() {
   const prog = useProgression();
   const h = prog.reglages.horaires;

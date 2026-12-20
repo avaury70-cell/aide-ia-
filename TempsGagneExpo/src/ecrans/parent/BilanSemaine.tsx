@@ -10,6 +10,7 @@ import { useEtat } from '../../etat/EtatApp';
 import { useProgression } from '../../etat/Progression';
 import { Icone } from '../../ui/Elements';
 import { TitreSection } from '../../ui/PageVive';
+import { CibleVisite } from '../../ui/VisiteGuidee';
 import { Texte } from '../../ui/Texte';
 import { Couleurs, Polices, alpha } from '../../ui/theme';
 
@@ -37,7 +38,7 @@ export function BilanDeLaSemaine() {
   const reussite = b.questions > 0 ? Math.round((b.bonnes / b.questions) * 100) : null;
 
   return (
-    <>
+    <CibleVisite id="bilan" style={{ gap: 16 }}>
       <TitreSection titre="Bilan de la semaine" compteur="7 jours" />
       <LinearGradient colors={['#4F7BFF', '#3A4FD6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.carte}>
         <View pointerEvents="none" style={styles.rond} />
@@ -76,7 +77,7 @@ export function BilanDeLaSemaine() {
           </Texte>
         ) : null}
       </LinearGradient>
-    </>
+    </CibleVisite>
   );
 }
 

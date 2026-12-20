@@ -12,6 +12,7 @@ import { MascotteVue } from './Mascottes';
 import { Texte } from './Texte';
 import { Couleurs, Polices, alpha } from './theme';
 import { TrancheContexte } from './TrancheContexte';
+import { CibleVisite, useDefilementVisite } from './VisiteGuidee';
 
 /**
  * Écran d'accueil de la charte : en-tête violet vif en haut, puis une grande feuille blanche
@@ -28,13 +29,22 @@ export function PageVive({
   pied?: ReactNode;
   tranche?: TrancheAge | null;
 }) {
+  // La visite guidée fait défiler la page jusqu'à l'élément qu'elle montre (20/12/2026).
+  const visite = useDefilementVisite();
   return (
     <TrancheContexte.Provider value={tranche ?? null}>
       <View style={[styles.plein, { backgroundColor: Couleurs.violetVif }]}>
         <SafeAreaView style={styles.plein} edges={['top', 'left', 'right']}>
           {/* Le fond de la page défilante est blanc ; le violet appartient à l'en-tête seul, quelle que soit sa hauteur
               (avant, un fond blanc fixe passait derrière les textes blancs d'un en-tête haut : illisible). */}
-          <ScrollView style={[styles.plein, { backgroundColor: Couleurs.blanc }]} contentContainerStyle={styles.defilement} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            ref={visite.ref}
+            onScroll={(e) => visite.surDefilement(e.nativeEvent.contentOffset.y)}
+            scrollEventThrottle={32}
+            style={[styles.plein, { backgroundColor: Couleurs.blanc }]}
+            contentContainerStyle={styles.defilement}
+            keyboardShouldPersistTaps="handled"
+          >
             <LinearGradient colors={[Couleurs.violetVif, Couleurs.violetVifBas]} style={styles.entete}>
               {/* Violet au-dessus, quand on tire la page vers le bas. */}
               <View style={styles.debordHaut} />
@@ -296,6 +306,8 @@ export type Onglet = {
   onPress?: () => void;
   /** Petit nombre dans une bulle orange (ex. tâches à faire) ; rien si 0. */
   pastille?: number;
+  /** Nom de l'onglet pour la visite guidée (elle peut l'éclairer). */
+  cible?: string;
 };
 
 /**
@@ -311,9 +323,9 @@ export function BarreOnglets({ onglets, actif }: { onglets: Onglet[]; actif: num
           const choisi = i === actif;
           const icone = choisi || o.icone.endsWith('-outline') ? o.icone : `${o.icone}-outline`;
           return (
+            <CibleVisite key={`${i}-${o.icone}`} id={o.cible ?? `onglet-${i}`} style={{ flex: 1 }}>
             <Pressable
-              key={`${i}-${o.icone}`}
-              onPress={o.onPress}
+                            onPress={o.onPress}
               style={({ pressed }) => [styles.onglet, choisi && styles.ongletChoisi, pressed && !choisi && { backgroundColor: Couleurs.violetClair }]}
               accessibilityRole="tab"
               accessibilityLabel={o.pastille ? `${o.libelle}, ${o.pastille} à faire` : o.libelle}
@@ -338,6 +350,7 @@ export function BarreOnglets({ onglets, actif }: { onglets: Onglet[]; actif: num
                 {o.libelle}
               </Texte>
             </Pressable>
+            </CibleVisite>
           );
         })}
       </View>
