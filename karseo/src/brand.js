@@ -45,40 +45,44 @@ function textPath(text, size, { weight = 900, letterSpacing = 0 } = {}) {
  * route en perspective avec son marquage central pointillé.
  * Boîte : 0 0 120 120
  */
+// Symbole K officiel (redessiné en vectoriel d'après la planche logo KARSÉO) :
+// jambage incliné, bras supérieur, jambe inférieure, et une route blanche en courbe.
+// Boîte : MARK_W × 120
+const MARK_W = 177;
 function kMarkInner(color = COLORS.orange, line = COLORS.ivory) {
-  // K italique massif ; une route blanche en courbe sépare le jambage des bras (référence showroom)
   return `
-  <g transform="translate(14 0) skewX(-12)">
-    <path d="M10 10 H44 V110 H10 Z" fill="${color}"/>
-    <path d="M44 58 L86 10 H124 L70 64 Z" fill="${color}"/>
-    <path d="M52 66 L72 56 L122 110 H84 Z" fill="${color}"/>
-    <path d="M30 104 C 48 72, 74 50, 120 26 L124 32 C 82 56, 58 78, 42 108 Z" fill="${line}"/>
+  <g transform="scale(${(120 / 296).toFixed(5)}) translate(-20 -24)">
+    <path d="M102 28 Q90 28 87 40 L24 290 L38 316 H100 C 140 250, 200 196, 300 152 L186 172 L215 28 Z" fill="${color}"/>
+    <path d="M340 28 H454 L342 136 L186 172 Z" fill="${color}"/>
+    <path d="M322 160 L448 316 H156 C 192 248, 246 194, 322 160 Z" fill="${color}"/>
+    <path d="M22 292 C 108 202, 228 150, 348 130 L 344 137 C 228 158, 118 214, 34 304 Z" fill="${line}"/>
   </g>`;
 }
 
 function kMarkSvg({ size = 120, color = COLORS.orange, line = COLORS.ivory } = {}) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="${size}" height="${size}" role="img" aria-label="KARSÉO">${kMarkInner(color, line)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MARK_W} 120" width="${Math.round(size * MARK_W / 120)}" height="${size}" role="img" aria-label="KARSÉO">${kMarkInner(color, line)}</svg>`;
 }
 
 /** Logo complet horizontal : K orange + KARSÉO */
 function logoSvg({ textColor = COLORS.carbon, markColor = COLORS.orange, line = COLORS.ivory, height = 120 } = {}) {
-  const t = textPath('KARSÉO', 100, { weight: 900, letterSpacing: 0.04 });
-  const gap = 26;
-  const vbW = 120 + gap + t.width + 4;
+  const t = textPath('KARSÉO', 100, { weight: 900, letterSpacing: 0.02 });
+  const gap = 34;
+  const sx = 1.2; // mot-symbole élargi (style « expanded » de la marque)
+  const vbW = MARK_W + gap + t.width * sx + 4;
   // Le mot-symbole est aligné sur la hauteur du K (capitale ~72px, centrée verticalement)
   const ty = (120 - t.height) / 2 - 2;
   const width = Math.round((vbW / 120) * height);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vbW.toFixed(1)} 120" width="${width}" height="${height}" role="img" aria-label="KARSÉO">
   <title>KARSÉO</title>${kMarkInner(markColor, line)}
-  <path transform="translate(${120 + gap} ${ty.toFixed(1)}) scale(1 1.08)" d="${t.d}" fill="${textColor}"/>
+  <path transform="translate(${MARK_W + gap} ${ty.toFixed(1)}) scale(${sx} 1.02)" d="${t.d}" fill="${textColor}"/>
 </svg>`;
 }
 
 /** Cache-plaque commercial : fond noir mat, symbole K orange, inscription KARSÉO en blanc. Format UE 520×110 mm */
 function plateSvg({ width = 1040, height = 220 } = {}) {
   const t = textPath('KARSÉO', 130, { weight: 900, letterSpacing: 0.08 });
-  const markSize = 150;
-  const total = markSize + 34 + t.width;
+  const markSize = 140, markW = markSize * MARK_W / 120;
+  const total = markW + 34 + t.width;
   const x0 = (width - total) / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
   <defs>
@@ -90,8 +94,8 @@ function plateSvg({ width = 1040, height = 220 } = {}) {
   <rect x="6" y="6" width="${width - 12}" height="${height - 12}" rx="14" fill="url(#sheen)"/>
   <rect x="6" y="6" width="${width - 12}" height="${height - 12}" rx="14" fill="none" stroke="#3a3a3a" stroke-width="3"/>
   <g transform="translate(${x0.toFixed(1)} ${(height - markSize) / 2}) scale(${markSize / 120})">${kMarkInner(COLORS.orange, '#121212')}</g>
-  <path transform="translate(${(x0 + markSize + 34).toFixed(1)} ${((height - t.height) / 2).toFixed(1)})" d="${t.d}" fill="#FFFFFF"/>
+  <path transform="translate(${(x0 + markW + 34).toFixed(1)} ${((height - t.height) / 2).toFixed(1)})" d="${t.d}" fill="#FFFFFF"/>
 </svg>`;
 }
 
-module.exports = { COLORS, textPath, kMarkSvg, kMarkInner, logoSvg, plateSvg };
+module.exports = { MARK_W, COLORS, textPath, kMarkSvg, kMarkInner, logoSvg, plateSvg };

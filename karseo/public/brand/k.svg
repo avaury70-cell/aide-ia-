@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="KARSÉO">
-  <g transform="translate(14 0) skewX(-12)">
-    <path d="M10 10 H44 V110 H10 Z" fill="#F26818"/>
-    <path d="M44 58 L86 10 H124 L70 64 Z" fill="#F26818"/>
-    <path d="M52 66 L72 56 L122 110 H84 Z" fill="#F26818"/>
-    <path d="M30 104 C 48 72, 74 50, 120 26 L124 32 C 82 56, 58 78, 42 108 Z" fill="#F5F2ED"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 177 120" width="177" height="120" role="img" aria-label="KARSÉO">
+  <g transform="scale(0.40541) translate(-20 -24)">
+    <path d="M102 28 Q90 28 87 40 L24 290 L38 316 H100 C 140 250, 200 196, 300 152 L186 172 L215 28 Z" fill="#F26818"/>
+    <path d="M340 28 H454 L342 136 L186 172 Z" fill="#F26818"/>
+    <path d="M322 160 L448 316 H156 C 192 248, 246 194, 322 160 Z" fill="#F26818"/>
+    <path d="M22 292 C 108 202, 228 150, 348 130 L 344 137 C 228 158, 118 214, 34 304 Z" fill="#F5F2ED"/>
   </g></svg>
