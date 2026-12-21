@@ -175,6 +175,13 @@ CREATE TABLE IF NOT EXISTS page_views (
 );
 `);
 
+// Migrations légères
+const cols = (t) => db.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name);
+if (!cols('showroom_views').includes('horizon_y')) {
+  // Ligne d'horizon du showroom (fraction de la hauteur) : hauteur de l'appareil photo dans la pièce
+  db.exec('ALTER TABLE showroom_views ADD COLUMN horizon_y REAL NOT NULL DEFAULT 0.42');
+}
+
 db.json = (v, fallback) => { try { return JSON.parse(v); } catch { return fallback; } };
 
 module.exports = db;

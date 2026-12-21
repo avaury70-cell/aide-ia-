@@ -18,7 +18,8 @@ const now = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
 // Photographies officielles du showroom (fournies par KARSÉO) : assets/showroom/<vue>.(webp|jpg|png)
 // Elles sont importées une seule fois et prennent le pas sur les vues de pré-visualisation.
 const OFFICIAL = {
-  face: { floor_y: 0.88, car_width: 0.6 },
+  // horizon_y mesuré sur la photo officielle (point de fuite des poutres du plafond : y ≈ 426/1024)
+  face: { floor_y: 0.88, car_width: 0.6, horizon_y: 0.416, seam_y: 0.594 },
   'trois-quarts-avant': { floor_y: 0.88, car_width: 0.58 },
   'trois-quarts-arriere': { floor_y: 0.88, car_width: 0.58 },
 };
@@ -45,7 +46,8 @@ async function ensureShowroom() {
     const row = db.prepare('SELECT * FROM showroom_views WHERE slug = ?').get(slug);
     if (!asset || !row || row.is_reference) continue;
     await replaceShowroomImage(row.id, await fs.promises.readFile(asset));
-    db.prepare('UPDATE showroom_views SET floor_y = ?, car_width = ? WHERE id = ?').run(dims.floor_y, dims.car_width, row.id);
+    db.prepare('UPDATE showroom_views SET floor_y = ?, car_width = ?, horizon_y = ? WHERE id = ?')
+      .run(dims.floor_y, dims.car_width, dims.horizon_y || 0.42, row.id);
     if (slug === 'face') db.prepare("UPDATE showroom_views SET name = 'Vue de face (photo officielle)' WHERE id = ?").run(row.id);
   }
 }
@@ -61,7 +63,8 @@ async function loadView(viewId) {
     const st = await sharp(buffer).stats();
     viewCache.set(key, { buffer, means: st.channels.slice(0, 3).map((c) => c.mean) });
   }
-  return { ...row, ...viewCache.get(key) };
+  const official = OFFICIAL[row.slug];
+  return { ...row, seam_y: row.is_reference && official ? official.seam_y : 0, ...viewCache.get(key) };
 }
 
 async function replaceShowroomImage(viewId, buffer) {

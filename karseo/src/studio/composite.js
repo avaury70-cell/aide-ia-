@@ -14,6 +14,7 @@ const DEFAULT_SETTINGS = {
   scale: 1,          // multiplicateur de la largeur par défaut du véhicule
   offsetX: 0,        // décalage horizontal (fraction de la largeur du showroom)
   offsetY: 0,        // décalage vertical (fraction de la hauteur)
+  camera: 0.73,      // hauteur de prise de vue rapportée à la hauteur du véhicule (≈ 1,1 m / 1,5 m)
   shadow: 0.7,       // intensité des ombres 0..1
   reflection: 0.35,  // intensité du reflet au sol 0..1
   brightness: 0,     // -0.3..+0.3
@@ -26,6 +27,7 @@ function normalizeSettings(s = {}) {
     scale: n(s.scale, 1, 0.3, 2),
     offsetX: n(s.offsetX, 0, -0.5, 0.5),
     offsetY: n(s.offsetY, 0, -0.3, 0.3),
+    camera: n(s.camera, DEFAULT_SETTINGS.camera, 0.35, 1.1),
     shadow: n(s.shadow, DEFAULT_SETTINGS.shadow, 0, 1),
     reflection: n(s.reflection, DEFAULT_SETTINGS.reflection, 0, 1),
     brightness: n(s.brightness, 0, -0.3, 0.3),
@@ -150,7 +152,18 @@ async function vehicleLayers(vehicle, view, sceneW, sceneH, s, maxCarWidth) {
   const car = await sharp(tinted, { raw: { width: vehicle.width, height: vehicle.height, channels: 4 } })
     .resize(carW, carH, { kernel: 'lanczos3' }).blur(0.45).png().toBuffer();
   const cx = sceneW / 2 + s.offsetX * sceneW;
-  const ground = view.floor_y * sceneH + s.offsetY * sceneH;
+  // Cohérence de perspective : un appareil à hauteur h voit l'horizon traverser le véhicule à la
+  // hauteur h. La photo du véhicule est prise à hauteur d'homme (≈ 1,1 m pour ≈ 1,5 m de haut),
+  // donc l'horizon du showroom doit couper la silhouette à ~73 % de sa hauteur. La position au sol
+  // en découle : un véhicule trop bas dans le cadre pour sa taille paraît « miniature » et collé.
+  let ground;
+  if (view.horizon_y) {
+    ground = view.horizon_y * sceneH + s.camera * carH + s.offsetY * sceneH;
+    const seam = (view.seam_y || 0) * sceneH;
+    if (seam && ground < seam + 0.03 * sceneH) ground = seam + 0.03 * sceneH; // jamais devant le mur
+  } else {
+    ground = view.floor_y * sceneH + s.offsetY * sceneH;
+  }
   const left = Math.round(cx - carW / 2), top = Math.round(ground - carH);
   const layers = [];
 
