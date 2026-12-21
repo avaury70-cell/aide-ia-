@@ -1,14 +1,11 @@
 {
   "name": "karseo",
   "version": "1.0.0",
-  "description": "KARSÉO — plateforme d'intermédiation automobile et KARSÉO Studio",
+  "description": "KARSÉO Studio — intégration réaliste de photos de véhicules dans le showroom officiel",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "admin:create": "node scripts/create-admin.js",
-    "showroom:generate": "node scripts/generate-showroom.js",
-    "seed:demo": "node scripts/seed-demo.js",
     "test": "node --test tests/"
   },
   "license": "UNLICENSED",

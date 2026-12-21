@@ -17,7 +17,7 @@ app.set('views', path.join(__dirname, 'views'));
 // En-têtes de sécurité (CSP stricte : aucune ressource tierce, aucun traceur)
 app.use((req, res, next) => {
   res.set({
-    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
@@ -34,26 +34,20 @@ app.use(express.json({ limit: '1mb' }));
 app.use(auth.loadSession);
 
 app.locals.u = util;
-app.locals.icon = require('./src/icons');
-app.locals.company = config.company;
-app.locals.siteUrl = config.siteUrl;
-app.use((req, res, next) => {
-  res.locals.path = req.path;
-  res.locals.meta = {};
-  next();
-});
+app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
 
-app.use(require('./src/routes/public'));
-app.use('/admin', require('./src/routes/admin'));
+app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
+app.get('/favicon.ico', (req, res) => res.redirect(301, '/static/brand/favicon-32.png'));
 app.use('/api/studio', require('./src/routes/studio-api'));
+app.use(require('./src/routes/app'));
 
-app.use((req, res) => res.status(404).render('404', { meta: { title: 'Page introuvable', noindex: true } }));
+app.use((req, res) => res.status(404).render('error', { message: 'Page introuvable.' }));
 app.use((err, req, res, _next) => {
   console.error(err);
   const status = err.status || (err.code === 'LIMIT_FILE_SIZE' ? 413 : 500);
   const message = err.code === 'LIMIT_FILE_SIZE' ? `Fichier trop volumineux (maximum ${config.maxUploadMb} Mo).` : (status < 500 ? err.message : 'Une erreur est survenue.');
   if (req.originalUrl.startsWith('/api/')) return res.status(status).json({ error: message });
-  res.status(status).render('404', { meta: { title: 'Erreur', noindex: true }, errorMessage: message });
+  res.status(status).render('error', { message });
 });
 
 async function start() {
@@ -63,7 +57,7 @@ async function start() {
   const users = db.prepare('SELECT COUNT(*) c FROM users').get().c;
   app.listen(config.port, () => {
     console.log(`KARSÉO en ligne sur ${config.siteUrl} (port ${config.port})`);
-    if (!users) console.log('⚠  Aucun administrateur : lancez « npm run admin:create » pour en créer un.');
+    if (!users) console.log(`Premier lancement : ouvrez ${config.siteUrl}/connexion pour créer votre compte.`);
   });
 }
 

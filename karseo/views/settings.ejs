@@ -1,0 +1,38 @@
+<%- include('partials/head', { title: 'Showroom – KARSÉO Studio' }) %>
+<%- include('partials/top', { current: 'reglages' }) %>
+<main class="wrap">
+  <div class="hero"><h1>Showroom <em>de référence</em></h1>
+    <p>Photographies fixes du showroom utilisées pour toutes les compositions. Le décor n’est jamais régénéré : la même image sert à chaque véhicule.</p></div>
+  <% if (ok) { %><div class="note ok" style="margin-bottom:16px">Réglages enregistrés. Les prochains rendus utiliseront ces valeurs (bouton « Recalculer » dans l’atelier pour les photos existantes).</div><% } %>
+  <div class="col">
+    <div class="card">
+      <h2>Services d’intelligence artificielle</h2>
+      <p><strong>Détourage :</strong> <%= aiStatus.segment.label %> — <% if (aiStatus.segment.configured) { %><span style="color:var(--ok);font-weight:700">opérationnel</span><% } else { %><span style="color:var(--err);font-weight:700">indisponible</span> — <%= aiStatus.segment.message %><% } %></p>
+      <p style="margin:0"><strong>Détection des plaques :</strong> <% if (aiStatus.plates.configured) { %><span style="color:var(--ok);font-weight:700">opérationnelle (Plate Recognizer)</span><% } else { %><span style="color:var(--orange-d);font-weight:700">non configurée</span> — <%= aiStatus.plates.message %><% } %></p>
+    </div>
+    <% views.forEach(function (v) { %>
+    <div class="card">
+      <h2><%= v.name %> <% if (v.is_default) { %><span class="badge">· vue par défaut</span><% } %></h2>
+      <div class="view-row">
+        <div>
+          <img src="/reglages/showroom/<%= v.id %>/image" alt="Showroom : <%= v.name %>" style="border-radius:8px;width:100%" loading="lazy">
+          <p class="small muted" style="margin:8px 0 0"><%= v.is_reference ? 'Photographie officielle du showroom.' : 'Vue de pré-visualisation : importez la photographie officielle (showroom vide).' %></p>
+        </div>
+        <form method="post" action="/reglages/showroom/<%= v.id %>?_csrf=<%= encodeURIComponent(csrf) %>" enctype="multipart/form-data">
+          <div><label for="img<%= v.id %>">Remplacer par la photo du showroom vide</label><input id="img<%= v.id %>" type="file" name="image" accept="image/*"></div>
+          <div><label for="hz<%= v.id %>">Ligne d’horizon (hauteur de l’appareil, 0 = haut de l’image)</label>
+            <input id="hz<%= v.id %>" type="number" step="0.001" min="0.05" max="0.95" name="horizon_y" value="<%= v.horizon_y %>"></div>
+          <div><label for="sm<%= v.id %>">Jonction mur / sol (0 = aucune)</label>
+            <input id="sm<%= v.id %>" type="number" step="0.001" min="0" max="0.98" name="seam_y" value="<%= v.seam_y %>"></div>
+          <div><label for="cw<%= v.id %>">Largeur par défaut du véhicule (fraction de l’image)</label>
+            <input id="cw<%= v.id %>" type="number" step="0.01" min="0.2" max="0.95" name="car_width" value="<%= v.car_width %>"></div>
+          <label class="switch" style="border:0;padding:0"><span>Vue utilisée par défaut</span><input type="checkbox" name="is_default" value="1" <%= v.is_default ? 'checked' : '' %>></label>
+          <button class="btn dark">Enregistrer</button>
+        </form>
+      </div>
+    </div>
+    <% }) %>
+  </div>
+  <p class="foot">KARSÉO Studio · Showroom de référence · Usage interne uniquement</p>
+</main>
+</body></html>

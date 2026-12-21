@@ -1,0 +1,15 @@
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/#atelier"><img src="/static/brand/logo.svg" alt="KARSÉO" width="170" height="30"><span>STUDIO</span></a>
+    <nav class="tabs" aria-label="Navigation du studio">
+      <a href="/#atelier" data-tab="atelier">Atelier photo</a>
+      <a href="/#photos" data-tab="photos">Photothèque<span class="count" id="libCount" hidden></span></a>
+      <a href="/reglages" data-tab="reglages" <%- typeof current !== 'undefined' && current === 'reglages' ? 'aria-current="page"' : '' %>>Showroom</a>
+    </nav>
+    <div class="top-right">
+      <span class="private">● Espace privé</span>
+      <span class="who"><%= user.name %></span>
+      <form method="post" action="/deconnexion"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="linkbtn">Déconnexion</button></form>
+    </div>
+  </div>
+</header>

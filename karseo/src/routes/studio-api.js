@@ -4,7 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 const sharp = require('sharp');
-const archiver = require('archiver');
+const { ZipArchive } = require('archiver');
 const db = require('../db');
 const config = require('../config');
 const u = require('../util');
@@ -199,7 +199,7 @@ router.get('/projets/:id/export', wrap(async (req, res) => {
     .filter((ph) => !ids || ids.includes(ph.id));
   if (!photos.length) throw httpError(400, 'Aucune photo prête à exporter.');
   res.attachment(`karseo-${u.slugify(p.title)}.zip`).type('application/zip');
-  const zip = archiver('zip', { zlib: { level: 1 } });
+  const zip = new ZipArchive({ zlib: { level: 1 } });
   zip.on('error', (e) => res.destroy(e));
   zip.pipe(res);
   let n = 1;

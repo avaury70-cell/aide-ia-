@@ -1,0 +1,138 @@
+<%- include('partials/head', { title: 'KARSÉO Studio – Atelier photo privé' }) %>
+<meta name="csrf" content="<%= csrf %>">
+<%- include('partials/top') %>
+<main class="wrap">
+  <!-- ===================== ATELIER ===================== -->
+  <section id="vue-atelier" aria-labelledby="t-atelier">
+    <div class="hero">
+      <h1 id="t-atelier">Votre showroom. <em>Vos photos.</em></h1>
+      <p>Prenez vos véhicules en photo à l’extérieur. KARSÉO les intègre dans votre showroom de référence : détourage, perspective, ombres, reflets et cache-plaque.</p>
+    </div>
+
+    <div id="aiWarn"></div>
+
+    <!-- Aucun véhicule ouvert -->
+    <div class="empty" id="emptyState">
+      <div class="card">
+        <h2>Importer des photos</h2>
+        <p class="muted small" style="margin-top:-6px">Importez une ou plusieurs photos d’un même véhicule : l’IA détoure, place la voiture dans le showroom, ajoute ombres, reflet et cache-plaque.</p>
+        <div style="margin-bottom:12px"><label for="newTitle">Véhicule / projet</label><input id="newTitle" type="text" placeholder="Ex. BMW Série 1" maxlength="120"></div>
+        <div class="drop" data-drop>
+          <div aria-hidden="true" style="font-size:1.6rem">⇧</div>
+          <strong>Glissez vos photos ici</strong>
+          <span class="muted small">Ou importez depuis votre galerie</span>
+          <div class="btns">
+            <span class="btn primary filebtn">Sélectionner mes photos<input type="file" accept="image/*,.heic,.heif" multiple data-files></span>
+            <span class="btn filebtn">Prendre une photo<input type="file" accept="image/*" capture="environment" data-files></span>
+          </div>
+          <p class="small muted" style="margin:10px 0 0">JPG, PNG, WebP et HEIC · photos iPhone acceptées · <%= maxUploadMb %> Mo max par photo</p>
+        </div>
+        <div class="note" style="margin-top:14px"><strong>Le véhicule reste authentique.</strong> La carrosserie n’est jamais régénérée : seuls le fond, les ombres, le reflet, la lumière globale et le cache-plaque sont ajoutés.</div>
+      </div>
+      <div class="col">
+        <div class="card showroom-card">
+          <h2>Showroom officiel KARSÉO</h2>
+          <img id="showroomPreview" alt="Showroom officiel KARSÉO vide, murs ivoire et tasseaux en bois" width="900" height="600">
+          <p class="small muted" style="margin:8px 0 0">Décor fixe · même showroom pour toutes vos annonces</p>
+        </div>
+        <div class="card">
+          <h2>Pour un rendu vraiment réaliste</h2>
+          <ul class="tips">
+            <li><strong>Lumière douce</strong> : ciel couvert ou à l’ombre, jamais en plein soleil (pas d’ombre dure ni de reflet de soleil sur la carrosserie).</li>
+            <li><strong>Hauteur de prise de vue</strong> : téléphone à hauteur de taille, environ 1 m du sol, tenu droit.</li>
+            <li><strong>Recul</strong> : toute la voiture dans le cadre, roues comprises, avec un peu de marge autour.</li>
+            <li><strong>Angles</strong> : face, ¾ avant, profil, ¾ arrière, arrière.</li>
+            <li><strong>Fond dégagé</strong> : évitez une autre voiture collée derrière.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Véhicule ouvert -->
+    <div class="studio" id="workState" hidden>
+      <div class="col">
+        <div class="card" style="padding:14px">
+          <label for="projTitle">Véhicule / projet</label>
+          <input id="projTitle" type="text" maxlength="120" placeholder="Nom du véhicule">
+          <div class="drop" data-drop style="margin-top:12px;padding:12px">
+            <strong style="font-size:.92rem">Ajouter des photos</strong>
+            <div class="btns">
+              <span class="btn sm primary filebtn">Galerie<input type="file" accept="image/*,.heic,.heif" multiple data-files></span>
+              <span class="btn sm filebtn">Appareil photo<input type="file" accept="image/*" capture="environment" data-files></span>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="padding:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0;font-size:1rem">Mes photos</h2><span class="muted small" id="photoCount"></span></div>
+          <div class="thumbs" id="thumbs"></div>
+          <button class="btn sm block" style="margin-top:10px" id="newProject" type="button">＋ Nouveau véhicule</button>
+        </div>
+      </div>
+
+      <div class="col">
+        <div id="progress"></div>
+        <div class="card" style="padding:14px">
+          <div class="modebar" role="toolbar" aria-label="Mode d’affichage">
+            <button class="btn sm" type="button" data-mode="compare" aria-pressed="true">Avant / après</button>
+            <button class="btn sm" type="button" data-mode="mask" aria-pressed="false">Retoucher le détourage</button>
+            <button class="btn sm" type="button" data-mode="plates" aria-pressed="false">Cache-plaques</button>
+            <span class="sep"></span>
+            <span class="muted small" id="photoName"></span>
+          </div>
+          <div class="stage" id="stage"></div>
+          <div class="tools" id="tools"></div>
+          <div id="stageNotes" style="margin-top:10px;display:grid;gap:8px"></div>
+        </div>
+      </div>
+
+      <aside class="col settings">
+        <div class="card" id="settingsCard">
+          <h2>Finaliser la photo</h2>
+          <div class="row" id="viewRow"><label for="viewSel">Vue du showroom</label><select id="viewSel"></select></div>
+          <div class="row"><div class="lbl"><label for="s-scale">Taille du véhicule</label><output data-for="scale"></output></div><input id="s-scale" type="range" min="0.5" max="1.5" step="0.01" data-set="scale"></div>
+          <div class="row"><div class="lbl"><label for="s-offsetX">Position horizontale</label><output data-for="offsetX"></output></div><input id="s-offsetX" type="range" min="-0.3" max="0.3" step="0.005" data-set="offsetX"></div>
+          <div class="row"><div class="lbl"><label for="s-camera">Hauteur de prise de vue</label><output data-for="camera"></output></div><input id="s-camera" type="range" min="0.35" max="1.1" step="0.01" data-set="camera">
+            <div class="hint">À ajuster si la photo a été prise accroupi (vers la gauche) ou de haut (vers la droite).</div></div>
+          <details class="more"><summary>Lumière, ombres et position fine</summary>
+            <div class="row"><div class="lbl"><label for="s-offsetY">Profondeur (avance / recule)</label><output data-for="offsetY"></output></div><input id="s-offsetY" type="range" min="-0.15" max="0.15" step="0.002" data-set="offsetY"></div>
+            <div class="row"><div class="lbl"><label for="s-shadow">Ombres au sol</label><output data-for="shadow"></output></div><input id="s-shadow" type="range" min="0" max="1" step="0.01" data-set="shadow"></div>
+            <div class="row"><div class="lbl"><label for="s-reflection">Reflet sur le béton</label><output data-for="reflection"></output></div><input id="s-reflection" type="range" min="0" max="1" step="0.01" data-set="reflection"></div>
+            <div class="row"><div class="lbl"><label for="s-brightness">Luminosité du véhicule</label><output data-for="brightness"></output></div><input id="s-brightness" type="range" min="-0.3" max="0.3" step="0.01" data-set="brightness"></div>
+          </details>
+          <label class="switch"><span>Cache-plaque KARSÉO</span><input type="checkbox" id="s-plate" data-set="plateEnabled"></label>
+          <div class="plate-demo" aria-hidden="true"><img src="/static/brand/k.svg" alt="">KARSÉO</div>
+          <button class="btn sm block" type="button" id="resetSettings" style="margin-top:8px">Réglages automatiques</button>
+          <hr>
+          <h2 style="font-size:1rem;margin-bottom:0">Télécharger en HD</h2>
+          <div class="formats" role="group" aria-label="Format d’export">
+            <button type="button" data-format="3:2" aria-pressed="true">3:2</button>
+            <button type="button" data-format="4:3" aria-pressed="false">4:3</button>
+            <button type="button" data-format="1:1" aria-pressed="false">1:1</button>
+            <button type="button" data-format="9:16" aria-pressed="false">9:16</button>
+          </div>
+          <p class="small muted" style="margin:-4px 0 10px">3:2 et 4:3 : annonces · 1:1 : Instagram · 9:16 : stories</p>
+          <div class="col" style="gap:8px">
+            <button class="btn primary block" type="button" id="dlOne">Télécharger cette photo</button>
+            <button class="btn dark block" type="button" id="dlAll">Tout le véhicule (.zip)</button>
+          </div>
+          <p class="small muted" style="margin:12px 0 0">Les originaux sont conservés séparément et ne sont jamais modifiés. Vérifiez qu’aucune immatriculation n’est visible avant diffusion.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== PHOTOTHÈQUE ===================== -->
+  <section id="vue-photos" hidden aria-labelledby="t-photos">
+    <div class="lib-head">
+      <div><h1 id="t-photos">Photothèque</h1><p class="muted" style="margin:6px 0 0">Retrouvez vos véhicules, leurs originaux et leurs rendus HD.</p></div>
+      <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+        <div><label for="libSearch">Rechercher un véhicule</label><input id="libSearch" type="text" placeholder="Ex. BMW Série 1"></div>
+        <a class="btn primary" href="#atelier" id="libNew">Nouveau traitement</a>
+      </div>
+    </div>
+    <div class="grid" id="libGrid"></div>
+  </section>
+  <p class="foot">KARSÉO Studio · Showroom de référence · Usage interne uniquement</p>
+</main>
+<script src="/static/js/studio.js" defer></script>
+</body></html>

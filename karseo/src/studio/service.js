@@ -20,8 +20,6 @@ const now = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
 const OFFICIAL = {
   // horizon_y mesuré sur la photo officielle (point de fuite des poutres du plafond : y ≈ 426/1024)
   face: { floor_y: 0.88, car_width: 0.6, horizon_y: 0.416, seam_y: 0.594 },
-  'trois-quarts-avant': { floor_y: 0.88, car_width: 0.58 },
-  'trois-quarts-arriere': { floor_y: 0.88, car_width: 0.58 },
 };
 function officialAsset(slug) {
   for (const ext of ['webp', 'jpg', 'jpeg', 'png']) {
@@ -32,14 +30,14 @@ function officialAsset(slug) {
 }
 
 async function ensureShowroom() {
+  // Une seule source de décor : la photographie officielle du showroom (assets/showroom/face.*).
+  // La vue de pré-visualisation dessinée n'est créée qu'en l'absence de photographie officielle.
   if (!db.prepare('SELECT COUNT(*) c FROM showroom_views').get().c) {
-    let pos = 0;
-    for (const v of PLACEHOLDER_VIEWS) {
-      const file = path.join(S.showroom, `${v.slug}-apercu.jpg`);
-      if (!fs.existsSync(file)) fs.writeFileSync(file, await renderPlaceholder({ shift: v.shift }));
-      db.prepare(`INSERT INTO showroom_views (slug, name, file, floor_y, car_width, is_reference, is_default, position)
-        VALUES (?,?,?,?,?,0,?,?)`).run(v.slug, v.name, rel(file), v.floor_y, v.car_width, pos === 0 ? 1 : 0, pos++);
-    }
+    const v = PLACEHOLDER_VIEWS[0];
+    const file = path.join(S.showroom, `${v.slug}-apercu.jpg`);
+    if (!officialAsset(v.slug) && !fs.existsSync(file)) fs.writeFileSync(file, await renderPlaceholder({ shift: v.shift }));
+    db.prepare(`INSERT INTO showroom_views (slug, name, file, floor_y, car_width, is_reference, is_default, position)
+      VALUES (?,?,?,?,?,0,1,0)`).run(v.slug, v.name, rel(file), v.floor_y, v.car_width);
   }
   for (const [slug, dims] of Object.entries(OFFICIAL)) {
     const asset = officialAsset(slug);
@@ -48,7 +46,7 @@ async function ensureShowroom() {
     await replaceShowroomImage(row.id, await fs.promises.readFile(asset));
     db.prepare('UPDATE showroom_views SET floor_y = ?, car_width = ?, horizon_y = ?, seam_y = ? WHERE id = ?')
       .run(dims.floor_y, dims.car_width, dims.horizon_y || 0.42, dims.seam_y || 0, row.id);
-    if (slug === 'face') db.prepare("UPDATE showroom_views SET name = 'Vue de face (photo officielle)' WHERE id = ?").run(row.id);
+    if (slug === 'face') db.prepare("UPDATE showroom_views SET name = 'Showroom officiel (vue de face)' WHERE id = ?").run(row.id);
   }
 }
 
@@ -158,7 +156,7 @@ async function render(id) {
   const out = await composite.renderScene(vehicle, view, '3:2');
   const file = path.join(S.processed, `${id}.jpg`);
   await fs.promises.writeFile(file, out);
-  await sharp(out).resize(900).webp({ quality: 80 }).toFile(path.join(S.processed, `${id}-apercu.webp`));
+  await sharp(out).resize(1600).webp({ quality: 82 }).toFile(path.join(S.processed, `${id}-apercu.webp`));
   setPhoto(id, { processed_file: rel(file), view_id: view.id });
 }
 
