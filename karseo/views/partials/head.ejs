@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title><%= meta.title || 'KARSÉO — L’automobile en toute confiance' %></title>
+<meta name="description" content="<%= meta.description || 'KARSÉO, intermédiaire automobile : achat et vente de véhicules entre particuliers, accompagnés de A à Z.' %>">
+<% if (meta.noindex) { %><meta name="robots" content="noindex, nofollow"><% } %>
+<% if (meta.canonical) { %><link rel="canonical" href="<%= siteUrl + meta.canonical %>"><% } %>
+<meta name="theme-color" content="#171717">
+<meta property="og:site_name" content="KARSÉO">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:type" content="<%= meta.ogType || 'website' %>">
+<meta property="og:title" content="<%= meta.title || 'KARSÉO' %>">
+<meta property="og:description" content="<%= meta.description || '' %>">
+<% if (meta.canonical) { %><meta property="og:url" content="<%= siteUrl + meta.canonical %>"><% } %>
+<meta property="og:image" content="<%= siteUrl + (meta.image || '/static/brand/og-image.png') %>">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/static/brand/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/static/brand/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
+<link rel="preload" href="/static/fonts/archivo-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/css/site.css">
+<% if (typeof jsonLd !== 'undefined' && jsonLd) { %><script type="application/ld+json"><%- JSON.stringify(jsonLd).replace(/</g, '\\u003c') %></script><% } %>
+<script src="/static/js/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>

@@ -1,0 +1,19 @@
+<header class="site-header" id="haut">
+  <nav class="container nav" aria-label="Navigation principale">
+    <a class="brand" href="/" aria-label="KARSÉO — accueil"><img src="/static/brand/logo.svg" alt="KARSÉO" width="190" height="34"></a>
+    <button class="burger" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+    <div class="nav-menu" id="menu">
+      <ul class="nav-links">
+        <li><a href="/vehicules" <%- path.startsWith('/vehicules') ? 'aria-current="page"' : '' %>>Nos véhicules</a></li>
+        <li><a href="/#services">Services</a></li>
+        <li><a href="/#fonctionnement">Fonctionnement</a></li>
+        <li><a href="/contact" <%- path === '/contact' ? 'aria-current="page"' : '' %>>Contact</a></li>
+      </ul>
+      <div class="nav-cta">
+        <a class="btn btn-ghost btn-sm" href="/vehicules">Acheter</a>
+        <a class="btn btn-orange btn-sm" href="/vendre">Vendre mon véhicule</a>
+      </div>
+    </div>
+  </nav>
+</header>
+<main id="contenu">

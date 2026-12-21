@@ -1,0 +1,178 @@
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const sharp = require('sharp');
+const db = require('../db');
+const config = require('../config');
+const ai = require('./ai');
+const composite = require('./composite');
+const { renderPlaceholder, PLACEHOLDER_VIEWS } = require('./showroom-placeholder');
+
+const S = config.storage;
+const rel = (abs) => path.relative(S.root, abs);
+const abs = (r) => path.join(S.root, r);
+const now = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
+
+// ---------- Showroom ----------
+async function ensureShowroom() {
+  const count = db.prepare('SELECT COUNT(*) c FROM showroom_views').get().c;
+  if (count) return;
+  let pos = 0;
+  for (const v of PLACEHOLDER_VIEWS) {
+    const file = path.join(S.showroom, `${v.slug}-apercu.jpg`);
+    if (!fs.existsSync(file)) fs.writeFileSync(file, await renderPlaceholder({ shift: v.shift }));
+    db.prepare(`INSERT INTO showroom_views (slug, name, file, floor_y, car_width, is_reference, is_default, position)
+      VALUES (?,?,?,?,?,0,?,?)`).run(v.slug, v.name, rel(file), v.floor_y, v.car_width, pos === 0 ? 1 : 0, pos++);
+  }
+}
+
+const viewCache = new Map();
+async function loadView(viewId) {
+  const row = (viewId && db.prepare('SELECT * FROM showroom_views WHERE id = ?').get(viewId))
+    || db.prepare('SELECT * FROM showroom_views ORDER BY is_default DESC, position LIMIT 1').get();
+  if (!row) throw new Error('Aucune vue de showroom n’est configurée.');
+  const key = `${row.id}:${row.file}`;
+  if (!viewCache.has(key)) viewCache.set(key, await fs.promises.readFile(abs(row.file)));
+  return { ...row, buffer: viewCache.get(key) };
+}
+
+async function replaceShowroomImage(viewId, buffer) {
+  const row = db.prepare('SELECT * FROM showroom_views WHERE id = ?').get(viewId);
+  if (!row) throw new Error('Vue introuvable');
+  // Image de référence normalisée en 3:2, 3000 px de large (sans recadrage aléatoire)
+  const out = await sharp(buffer).rotate().resize(3000, 2000, { fit: 'cover', position: 'centre' }).jpeg({ quality: 94 }).toBuffer();
+  const file = path.join(S.showroom, `${row.slug}-reference-${Date.now()}.jpg`);
+  await fs.promises.writeFile(file, out);
+  db.prepare('UPDATE showroom_views SET file = ?, is_reference = 1 WHERE id = ?').run(rel(file), viewId);
+}
+
+// ---------- File de traitement ----------
+const queue = [];
+let running = 0;
+function enqueue(photoId) {
+  if (!queue.includes(photoId)) queue.push(photoId);
+  pump();
+}
+function pump() {
+  while (running < config.ai.concurrency && queue.length) {
+    const id = queue.shift();
+    running++;
+    processPhoto(id).catch((e) => console.error('[studio]', e)).finally(() => { running--; pump(); });
+  }
+}
+
+function setPhoto(id, fields) {
+  const keys = Object.keys(fields);
+  db.prepare(`UPDATE studio_photos SET ${keys.map((k) => `${k} = @${k}`).join(', ')}, updated_at = @updated_at WHERE id = @id`)
+    .run({ ...fields, updated_at: now(), id });
+}
+
+async function orientedJpeg(photo) {
+  return sharp(abs(photo.original_file)).rotate().removeAlpha().jpeg({ quality: 95 }).toBuffer();
+}
+
+async function processPhoto(id) {
+  const photo = db.prepare('SELECT * FROM studio_photos WHERE id = ?').get(id);
+  if (!photo) return;
+  try {
+    setPhoto(id, { status: 'processing', step: 'Détourage IA du véhicule', error: null });
+    const jpeg = await orientedJpeg(photo);
+    const { width, height } = await sharp(jpeg).metadata();
+    const mask = await ai.segmentVehicle(jpeg, width, height);
+    const aiMask = path.join(S.cutouts, `${id}-ia.png`);
+    await fs.promises.writeFile(aiMask, mask);
+    await fs.promises.writeFile(path.join(S.cutouts, `${id}-masque.png`), mask);
+    setPhoto(id, { mask_file: rel(path.join(S.cutouts, `${id}-masque.png`)), mask_source: 'ia', width, height,
+      step: 'Détection des plaques d’immatriculation' });
+
+    let plates = [], plateSource = 'aucune', note = null;
+    try {
+      const r = await ai.detectPlates(jpeg, width, height);
+      plates = r.plates; note = r.note; plateSource = r.configured ? 'ia' : 'non-configure';
+    } catch (e) {
+      note = `Détection des plaques indisponible : ${e.message}`; plateSource = 'erreur';
+    }
+    setPhoto(id, { plates: JSON.stringify(plates), plate_source: plateSource, plate_note: note, step: 'Intégration dans le showroom' });
+    await render(id);
+    setPhoto(id, { status: 'ready', step: null });
+  } catch (e) {
+    const msg = e instanceof ai.NotConfiguredError ? e.message : `Traitement impossible : ${e.message}`;
+    setPhoto(id, { status: e instanceof ai.NotConfiguredError ? 'unavailable' : 'error', step: null, error: msg });
+  }
+}
+
+/** (Re)compose le rendu de référence 3:2 et la miniature d'aperçu. */
+async function render(id) {
+  const photo = db.prepare('SELECT * FROM studio_photos WHERE id = ?').get(id);
+  if (!photo.mask_file) throw new Error('Détourage absent');
+  const vehicle = await composite.prepareVehicle(await fs.promises.readFile(abs(photo.original_file)),
+    await fs.promises.readFile(abs(photo.mask_file)), db.json(photo.plates, []), db.json(photo.settings, {}));
+  const view = await loadView(photo.view_id);
+  const out = await composite.renderScene(vehicle, view, '3:2');
+  const file = path.join(S.processed, `${id}.jpg`);
+  await fs.promises.writeFile(file, out);
+  await sharp(out).resize(900).webp({ quality: 80 }).toFile(path.join(S.processed, `${id}-apercu.webp`));
+  setPhoto(id, { processed_file: rel(file), view_id: view.id });
+}
+
+async function exportPhoto(id, format, opts) {
+  const photo = db.prepare('SELECT * FROM studio_photos WHERE id = ?').get(id);
+  if (!photo || !photo.mask_file) throw new Error('Photo non traitée');
+  const vehicle = await composite.prepareVehicle(await fs.promises.readFile(abs(photo.original_file)),
+    await fs.promises.readFile(abs(photo.mask_file)), db.json(photo.plates, []), db.json(photo.settings, {}));
+  return composite.renderScene(vehicle, await loadView(photo.view_id), format, opts);
+}
+
+async function addPhotos(projectId, files) {
+  const ids = [];
+  const pos = db.prepare('SELECT COALESCE(MAX(position), -1) p FROM studio_photos WHERE project_id = ?').get(projectId).p;
+  let i = pos + 1;
+  for (const f of files) {
+    const meta = await sharp(f.buffer).metadata().catch(() => null);
+    if (!meta || !['jpeg', 'png', 'webp', 'heif', 'avif', 'tiff'].includes(meta.format)) {
+      throw new Error(`« ${f.originalname} » n’est pas une image prise en charge (JPEG, PNG, WebP, HEIC).`);
+    }
+    const name = `${projectId}-${crypto.randomBytes(8).toString('hex')}.${meta.format === 'jpeg' ? 'jpg' : meta.format}`;
+    const file = path.join(S.originals, name);
+    await fs.promises.writeFile(file, f.buffer); // original conservé tel quel, jamais modifié
+    const settings = JSON.stringify(composite.DEFAULT_SETTINGS);
+    const r = db.prepare(`INSERT INTO studio_photos (project_id, original_file, original_name, status, settings, position, step)
+      VALUES (?,?,?,?,?,?,?)`).run(projectId, rel(file), f.originalname.slice(0, 200), 'queued', settings, i++, 'En file d’attente');
+    ids.push(r.lastInsertRowid);
+  }
+  db.prepare("UPDATE studio_projects SET updated_at = datetime('now') WHERE id = ?").run(projectId);
+  ids.forEach(enqueue);
+  return ids;
+}
+
+async function saveManualMask(id, pngBuffer) {
+  const photo = db.prepare('SELECT * FROM studio_photos WHERE id = ?').get(id);
+  const { width, height } = photo;
+  const mask = await sharp(pngBuffer).ensureAlpha().extractChannel(3).resize(width, height, { fit: 'fill' }).png().toBuffer();
+  const file = path.join(S.cutouts, `${id}-masque.png`);
+  await fs.promises.writeFile(file, mask);
+  setPhoto(id, { mask_file: rel(file), mask_source: 'manuel' });
+  await render(id);
+}
+
+async function resetMask(id) {
+  const ia = path.join(S.cutouts, `${id}-ia.png`);
+  if (!fs.existsSync(ia)) throw new Error('Aucun détourage IA enregistré');
+  await fs.promises.copyFile(ia, path.join(S.cutouts, `${id}-masque.png`));
+  setPhoto(id, { mask_source: 'ia' });
+  await render(id);
+}
+
+function deletePhotoFiles(photo) {
+  const files = [photo.original_file, photo.mask_file, photo.processed_file].filter(Boolean).map(abs);
+  files.push(path.join(S.cutouts, `${photo.id}-ia.png`), path.join(S.processed, `${photo.id}-apercu.webp`));
+  for (const f of files) fs.promises.unlink(f).catch(() => {});
+}
+
+function resumePending() {
+  for (const r of db.prepare("SELECT id FROM studio_photos WHERE status IN ('queued','processing')").all()) enqueue(r.id);
+}
+
+module.exports = { ensureShowroom, loadView, replaceShowroomImage, addPhotos, enqueue, render, exportPhoto,
+  saveManualMask, resetMask, setPhoto, deletePhotoFiles, resumePending, abs, rel, viewCache };

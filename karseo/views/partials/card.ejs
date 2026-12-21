@@ -1,0 +1,22 @@
+<a class="card reveal" href="/vehicules/<%= v.slug %>">
+  <div class="card-media">
+    <% if (v.photos[0]) { %>
+      <img src="/media/vehicules/<%= v.photos[0].thumb %>" alt="<%= v.photos[0].alt %>" loading="lazy" decoding="async" width="720" height="480">
+      <span class="vs-tag">Showroom virtuel</span>
+    <% } else { %>
+      <div class="no-photo"><div><img src="/static/brand/k.svg" alt="" width="54" height="54">Photos en cours de réalisation</div></div>
+    <% } %>
+    <span class="badge <%= v.status %>"><%= u.STATUSES[v.status] %></span>
+  </div>
+  <div class="card-body">
+    <h3 class="card-title"><%= v.brand %> <%= v.model %></h3>
+    <% if (v.version) { %><div class="card-version"><%= v.version %></div><% } %>
+    <ul class="specs">
+      <% if (v.year) { %><li><%= v.year %></li><% } %>
+      <% if (v.mileage != null) { %><li><%= u.km(v.mileage) %></li><% } %>
+      <% if (v.fuel) { %><li><%= u.FUELS[v.fuel] %></li><% } %>
+      <% if (v.transmission) { %><li><%= u.TRANSMISSIONS[v.transmission] %></li><% } %>
+    </ul>
+    <div class="card-foot"><span class="price"><%= u.price(v.price) %></span><span class="muted" style="font-weight:700">Voir &rarr;</span></div>
+  </div>
+</a>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="KARSÉO">
+  <g transform="translate(14 0) skewX(-12)">
+    <path d="M10 10 H44 V110 H10 Z" fill="#F26818"/>
+    <path d="M44 58 L86 10 H124 L70 64 Z" fill="#F26818"/>
+    <path d="M52 66 L72 56 L122 110 H84 Z" fill="#F26818"/>
+    <path d="M30 104 C 48 72, 74 50, 120 26 L124 32 C 82 56, 58 78, 42 108 Z" fill="#F5F2ED"/>
+  </g></svg>

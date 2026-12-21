@@ -1,0 +1,33 @@
+</main>
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <img src="/static/brand/logo-blanc.svg" alt="KARSÉO" width="190" height="34" loading="lazy">
+        <p style="margin-top:18px;max-width:34ch">Intermédiaire automobile pour les particuliers. <strong style="color:#fff">L’automobile en toute confiance.</strong></p>
+      </div>
+      <div>
+        <h4>Acheter</h4>
+        <ul><li><a href="/vehicules">Tous les véhicules</a></li><li><a href="/vehicules?boite=automatique">Boîte automatique</a></li><li><a href="/vehicules?carburant=electrique">Électriques</a></li><li><a href="/vehicules?carburant=hybride">Hybrides</a></li></ul>
+      </div>
+      <div>
+        <h4>Vendre</h4>
+        <ul><li><a href="/vendre">Estimer mon véhicule</a></li><li><a href="/vendre#accompagnement">Accompagnement à la vente</a></li><li><a href="/#fonctionnement">Comment ça marche</a></li></ul>
+      </div>
+      <div>
+        <h4>KARSÉO</h4>
+        <ul>
+          <li><a href="/contact">Contact &amp; rendez-vous</a></li>
+          <% if (company.phone) { %><li><a href="tel:<%= company.phone.replace(/\s/g,'') %>"><%= company.phone %></a></li><% } %>
+          <li><a href="mailto:<%= company.email %>"><%= company.email %></a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© <%= new Date().getFullYear() %> KARSÉO. Tous droits réservés.</span>
+      <span><a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a> · Site sans cookie publicitaire ni traceur</span>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
