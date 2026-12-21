@@ -15,7 +15,7 @@ const DEFAULT_SETTINGS = {
   offsetX: 0,        // décalage horizontal (fraction de la largeur du showroom)
   offsetY: 0,        // décalage vertical (fraction de la hauteur)
   camera: 0.73,      // hauteur de prise de vue rapportée à la hauteur du véhicule (≈ 1,1 m / 1,5 m)
-  shadow: 0.7,       // intensité des ombres 0..1
+  shadow: 0.85,       // intensité des ombres 0..1
   reflection: 0.35,  // intensité du reflet au sol 0..1
   brightness: 0,     // -0.3..+0.3
   plateEnabled: true // cache-plaque KARSÉO activé par défaut
@@ -166,17 +166,24 @@ function groundAnalysis(rgba, w, h) {
     }
   }
   contacts.forEach((c) => { c.x = (c.x0 + c.x1) / 2; });
-  // ligne de sol : droite passant par le contact le plus à gauche et le plus à droite (bien séparés)
-  let g0, g1, xa, xb;
-  const sep = contacts;
-  if (sep.length >= 2 && sep[sep.length - 1].x - sep[0].x > w * 0.25) {
-    xa = sep[0].x; g0 = sep[0].y; xb = sep[sep.length - 1].x; g1 = sep[sep.length - 1].y;
-  } else { xa = 0; xb = w; g0 = g1 = bottom; }
-  const ground = new Float32Array(w);
-  for (let x = 0; x < w; x++) {
-    const lin = g0 + ((g1 - g0) * (x - xa)) / Math.max(1, xb - xa);
-    ground[x] = prof[x] >= 0 ? Math.max(lin, prof[x]) : lin;
+  // Ligne de sol : enveloppe convexe inférieure du profil. Elle passe par les points les plus bas
+  // de chaque roue visible (y compris les roues lointaines, plus hautes dans l'image en vue de ¾),
+  // sans jamais être extrapolée au-delà des roues : pas de « plaque » d'ombre sous un côté du véhicule.
+  const pts = [];
+  for (let x = 0; x < w; x++) if (prof[x] >= 0) pts.push([x, prof[x]]);
+  const hull = [];
+  const cross = (o, p1, p2) => (p1[0] - o[0]) * (p2[1] - o[1]) - (p1[1] - o[1]) * (p2[0] - o[0]);
+  for (const p of pts) {
+    while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], p) >= 0) hull.pop();
+    hull.push(p);
   }
+  const ground = new Float32Array(w).fill(-1);
+  for (let i = 0; i + 1 < hull.length; i++) {
+    const [x0, y0] = hull[i], [x1, y1] = hull[i + 1];
+    for (let x = x0; x <= x1; x++) ground[x] = y0 + ((y1 - y0) * (x - x0)) / Math.max(1, x1 - x0);
+  }
+  if (hull.length === 1) ground[hull[0][0]] = hull[0][1];
+  for (let x = 0; x < w; x++) if (ground[x] >= 0 && prof[x] >= 0) ground[x] = Math.max(ground[x], prof[x]);
   return { prof, ground, contacts, bottom };
 }
 
@@ -190,14 +197,15 @@ function shadowLayer(an, w, h, strength) {
   const top = an.bottom - padTop; // origine verticale du calque dans le repère du véhicule
   const sAmb = h * 0.07, sOcc = h * 0.022;
   for (let x = 0; x < w; x++) {
-    if (an.prof[x] < 0) continue;
+    if (an.prof[x] < 0 || an.ground[x] < 0) continue;
     const g = an.ground[x], body = an.prof[x];
     const edge = Math.min(1, Math.min(x, w - 1 - x) / (w * 0.05));
     for (let yy = 0; yy < H; yy++) {
       const y = top + yy;
       let v = 0;
       // zone de sol visible sous la caisse, entre le bas de carrosserie et la ligne de sol : très sombre
-      if (y > body && y <= g + 1) v = Math.max(v, 0.8 * edge);
+      // sol visible sous la caisse : plus sombre près des roues et du centre, jamais un aplat uniforme
+      if (y > body && y <= g + 1) v = Math.max(v, (0.72 + 0.2 * Math.min(1, (y - body) / Math.max(1, g - body + 1))) * edge);
       const d = y - g;
       if (d > -sOcc) v = Math.max(v, 0.62 * edge * Math.exp(-0.5 * (Math.max(0, d) / sOcc) ** 2) * (d < 0 ? Math.max(0, 1 + d / sOcc) : 1));
       if (d > 0) v = Math.max(v, 0.30 * (0.5 + 0.5 * edge) * Math.exp(-0.5 * (d / sAmb) ** 2));
@@ -222,11 +230,13 @@ function shadowLayer(an, w, h, strength) {
 /** Reflet sur le béton ciré : symétrie par rapport à la ligne de sol de chaque colonne, fondu et flou. */
 function reflectionLayer(car, an, w, h, strength) {
   const R = Math.round(h * 0.42);
-  const top = Math.floor(Math.min(...an.ground));
-  const H = Math.round(Math.max(...an.ground) - top) + R;
+  const gv = [...an.ground].filter((v) => v >= 0);
+  const top = Math.floor(Math.min(...gv));
+  const H = Math.round(Math.max(...gv) - top) + R;
   const out = Buffer.alloc(w * H * 4);
   for (let x = 0; x < w; x++) {
     const g = an.ground[x];
+    if (g < 0) continue;
     for (let d = 1; d < R; d++) {
       const sy = Math.round(g - d), ty = Math.round(g + d - top);
       if (sy < 0 || ty >= H) continue;
@@ -242,7 +252,11 @@ function reflectionLayer(car, an, w, h, strength) {
 }
 
 async function vehicleLayers(vehicle, view, sceneW, sceneH, s, maxCarWidth) {
-  let carW = Math.round(view.car_width * sceneW * s.scale);
+  // Échelle : la largeur visée est bornée par une hauteur réaliste (en vue de ¾, la boîte englobante
+  // est large et la voiture paraîtrait trop proche). Hauteur ≈ 46 % de la scène dans le showroom officiel.
+  const byWidth = view.car_width * sceneW;
+  const byHeight = (view.car_height || 0.46) * sceneH * (vehicle.width / vehicle.height);
+  let carW = Math.round(Math.min(byWidth, byHeight) * s.scale);
   if (maxCarWidth && carW > maxCarWidth) carW = Math.round(maxCarWidth);
   const carH = Math.round((vehicle.height / vehicle.width) * carW);
   // Intégration colorimétrique : la dominante de l'éclairage du showroom est appliquée au véhicule
@@ -295,6 +309,20 @@ async function vehicleLayers(vehicle, view, sceneW, sceneH, s, maxCarWidth) {
   if (s.shadow > 0) {
     const sh = shadowLayer(an, carW, carH, s.shadow);
     layers.push({ input: await png(sh).blur(Math.max(1, carW * 0.004)).png().toBuffer(), left: left + sh.left, top: top + sh.top });
+  }
+  // Contact des pneus : le bas de chaque roue (là où la silhouette touche la ligne de sol) est assombri
+  // sur quelques pixels, comme l'occlusion réelle pneu/sol. Masque aussi les résidus de l'ancien sol.
+  const cH = Math.max(2, carH * 0.035);
+  for (let x = 0; x < carW; x++) {
+    const g = an.ground[x], p = an.prof[x];
+    if (g < 0 || p < 0) continue;
+    const touch = Math.exp(-(((g - p) / (carH * 0.012)) ** 2));
+    if (touch < 0.02) continue;
+    for (let y = Math.max(0, Math.round(p - cH)); y <= p && y < carH; y++) {
+      const k = 1 - 0.55 * touch * ((y - (p - cH)) / cH) ** 1.5;
+      const i = (y * carW + x) * 4;
+      carRaw[i] *= k; carRaw[i + 1] *= k; carRaw[i + 2] *= k;
+    }
   }
   layers.push({ input: await sharp(carRaw, { raw: { width: carW, height: carH, channels: 4 } }).png().toBuffer(), left, top });
   return { layers, cx, carW };

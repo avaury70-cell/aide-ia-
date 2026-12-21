@@ -256,7 +256,7 @@
     $('#viewSel').addEventListener('change', (e) => queuePatch({ viewId: Number(e.target.value) }));
     $('#resetSettings').addEventListener('click', () => {
       const ph = selPhoto(); if (!ph) return;
-      const auto = { scale: 1, offsetX: 0, offsetY: 0, camera: 0.73, shadow: 0.7, reflection: 0.35, brightness: 0 };
+      const auto = { scale: 1, offsetX: 0, offsetY: 0, camera: 0.73, shadow: 0.85, reflection: 0.35, brightness: 0 };
       Object.assign(ph.settings, auto); renderSettings(); queuePatch({ settings: auto });
     });
     $$('.formats button').forEach((b) => b.addEventListener('click', () => {
