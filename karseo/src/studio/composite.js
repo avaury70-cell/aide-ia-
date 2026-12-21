@@ -110,7 +110,7 @@ async function prepareVehicle(originalBuf, maskPng, plates, settings) {
   const { width, height } = info;
   // Bords : léger resserrage du masque puis adoucissement, pour supprimer le liseré de l'ancien décor
   const mask = await sharp(maskPng).resize(width, height, { fit: 'fill' }).toColourspace('b-w').extractChannel(0)
-    .linear(1.3, -64).blur(Math.max(0.5, width / 4000)).raw().toBuffer();
+    .erode(Math.max(1, Math.round(width / 1200))).linear(1.3, -64).blur(Math.max(0.5, width / 4000)).raw().toBuffer();
   const rgb = s.plateEnabled && plates.length ? await applyPlates(rgb0, width, height, plates) : rgb0;
   const box = maskBBox(mask, width, height);
   if (!box) throw new Error('Le masque de détourage est vide.');
@@ -129,8 +129,116 @@ async function prepareVehicle(originalBuf, maskPng, plates, settings) {
       if (mask[si] > 220 && (x & 3) === 0 && (y & 3) === 0) { sums[0] += rgba[di]; sums[1] += rgba[di + 1]; sums[2] += rgba[di + 2]; n++; }
     }
   }
+  decontaminateEdges(rgba, box.width, box.height);
   const data = rgba, ci = { width: box.width, height: box.height };
   return { data, width: ci.width, height: ci.height, settings: s, means: sums.map((v) => v / Math.max(1, n)) };
+}
+
+/**
+ * Analyse du bas de la silhouette : profil inférieur par colonne, points de contact des pneus
+ * (minima locaux du profil) et ligne de sol réelle passant par ces contacts. En vue de ¾, la roue
+ * arrière est plus haute dans l'image que la roue avant : la ligne de sol suit donc la perspective.
+ */
+function groundAnalysis(rgba, w, h) {
+  const yb = new Float32Array(w).fill(-1);
+  for (let x = 0; x < w; x++) {
+    for (let y = h - 1; y >= 0; y--) if (rgba[(y * w + x) * 4 + 3] > 128) { yb[x] = y; break; }
+  }
+  // médiane glissante pour ignorer les pixels isolés
+  const prof = new Float32Array(w);
+  for (let x = 0; x < w; x++) {
+    const win = [];
+    for (let k = -3; k <= 3; k++) { const v = yb[Math.min(w - 1, Math.max(0, x + k))]; if (v >= 0) win.push(v); }
+    win.sort((p, q) => p - q);
+    prof[x] = win.length ? win[win.length >> 1] : -1;
+  }
+  const valid = [...prof].filter((v) => v >= 0);
+  const bottom = Math.max(...valid);
+  const half = Math.max(3, Math.round(w * 0.06));
+  const contacts = [];
+  for (let x = 0; x < w; x++) {
+    if (prof[x] < 0 || prof[x] < bottom - h * 0.14) continue; // pneus : bas de la silhouette
+    let m = -1;
+    for (let k = Math.max(0, x - half); k <= Math.min(w - 1, x + half); k++) m = Math.max(m, prof[k]);
+    if (prof[x] >= m - 0.5) {
+      const last = contacts[contacts.length - 1];
+      if (last && x - last.x1 <= 2) { last.x1 = x; last.y = Math.max(last.y, prof[x]); } else contacts.push({ x0: x, x1: x, y: prof[x] });
+    }
+  }
+  contacts.forEach((c) => { c.x = (c.x0 + c.x1) / 2; });
+  // ligne de sol : droite passant par le contact le plus à gauche et le plus à droite (bien séparés)
+  let g0, g1, xa, xb;
+  const sep = contacts;
+  if (sep.length >= 2 && sep[sep.length - 1].x - sep[0].x > w * 0.25) {
+    xa = sep[0].x; g0 = sep[0].y; xb = sep[sep.length - 1].x; g1 = sep[sep.length - 1].y;
+  } else { xa = 0; xb = w; g0 = g1 = bottom; }
+  const ground = new Float32Array(w);
+  for (let x = 0; x < w; x++) {
+    const lin = g0 + ((g1 - g0) * (x - xa)) / Math.max(1, xb - xa);
+    ground[x] = prof[x] >= 0 ? Math.max(lin, prof[x]) : lin;
+  }
+  return { prof, ground, contacts, bottom };
+}
+
+/** Calque d'ombres (RGBA) : occlusion sous la caisse, contact des pneus, pénombre large. */
+function shadowLayer(an, w, h, strength) {
+  const minBody = Math.min(...[...an.prof].filter((v) => v >= 0));
+  const padX = Math.round(w * 0.06), padTop = Math.round(an.bottom - minBody + h * 0.04), outH = Math.round(h * 0.32);
+  const W = w + padX * 2, H = outH + padTop;
+  const a = new Float32Array(W * H);
+  const put = (x, y, v) => { if (x >= 0 && x < W && y >= 0 && y < H) { const i = y * W + x; a[i] = 1 - (1 - a[i]) * (1 - v); } };
+  const top = an.bottom - padTop; // origine verticale du calque dans le repère du véhicule
+  const sAmb = h * 0.07, sOcc = h * 0.022;
+  for (let x = 0; x < w; x++) {
+    if (an.prof[x] < 0) continue;
+    const g = an.ground[x], body = an.prof[x];
+    const edge = Math.min(1, Math.min(x, w - 1 - x) / (w * 0.05));
+    for (let yy = 0; yy < H; yy++) {
+      const y = top + yy;
+      let v = 0;
+      // zone de sol visible sous la caisse, entre le bas de carrosserie et la ligne de sol : très sombre
+      if (y > body && y <= g + 1) v = Math.max(v, 0.8 * edge);
+      const d = y - g;
+      if (d > -sOcc) v = Math.max(v, 0.62 * edge * Math.exp(-0.5 * (Math.max(0, d) / sOcc) ** 2) * (d < 0 ? Math.max(0, 1 + d / sOcc) : 1));
+      if (d > 0) v = Math.max(v, 0.30 * (0.5 + 0.5 * edge) * Math.exp(-0.5 * (d / sAmb) ** 2));
+      if (v > 0.002) put(x + padX, yy, v * strength);
+    }
+  }
+  // contact franc sous chaque pneu
+  for (const c of an.contacts) {
+    const rx = Math.max(3, (c.x1 - c.x0) / 2 + w * 0.025), ry = Math.max(2, h * 0.012);
+    for (let yy = -Math.ceil(ry * 3); yy <= Math.ceil(ry * 3); yy++) {
+      for (let xx = -Math.ceil(rx * 2); xx <= Math.ceil(rx * 2); xx++) {
+        const v = 0.9 * Math.exp(-0.5 * ((xx / rx) ** 2 + (yy / ry) ** 2));
+        put(Math.round(c.x + xx + padX), Math.round(c.y - top + yy + ry * 0.6), v * strength);
+      }
+    }
+  }
+  const px = Buffer.alloc(W * H * 4);
+  for (let i = 0; i < a.length; i++) { px[i * 4] = 27; px[i * 4 + 1] = 24; px[i * 4 + 2] = 21; px[i * 4 + 3] = Math.round(255 * Math.min(0.93, a[i])); }
+  return { data: px, width: W, height: H, left: -padX, top };
+}
+
+/** Reflet sur le béton ciré : symétrie par rapport à la ligne de sol de chaque colonne, fondu et flou. */
+function reflectionLayer(car, an, w, h, strength) {
+  const R = Math.round(h * 0.42);
+  const top = Math.floor(Math.min(...an.ground));
+  const H = Math.round(Math.max(...an.ground) - top) + R;
+  const out = Buffer.alloc(w * H * 4);
+  for (let x = 0; x < w; x++) {
+    const g = an.ground[x];
+    for (let d = 1; d < R; d++) {
+      const sy = Math.round(g - d), ty = Math.round(g + d - top);
+      if (sy < 0 || ty >= H) continue;
+      const si = (sy * w + x) * 4, a = car[si + 3];
+      if (!a) continue;
+      const fade = Math.exp(-d / (h * 0.11)) * Math.min(1, d / (h * 0.015) + 0.3) * strength;
+      const ti = (ty * w + x) * 4;
+      out[ti] = car[si]; out[ti + 1] = car[si + 1]; out[ti + 2] = car[si + 2];
+      out[ti + 3] = Math.round(a * fade);
+    }
+  }
+  return { data: out, width: w, height: H, top };
 }
 
 async function vehicleLayers(vehicle, view, sceneW, sceneH, s, maxCarWidth) {
@@ -148,51 +256,76 @@ async function vehicleLayers(vehicle, view, sceneW, sceneH, s, maxCarWidth) {
       tinted[i + 2] = Math.min(255, tinted[i + 2] * gains[2]);
     }
   }
-  // Netteté harmonisée avec celle du décor (évite l'effet « autocollant » d'un véhicule trop net)
-  const car = await sharp(tinted, { raw: { width: vehicle.width, height: vehicle.height, channels: 4 } })
-    .resize(carW, carH, { kernel: 'lanczos3' }).blur(0.45).png().toBuffer();
+  // Redimensionnement en alpha prémultiplié : la couleur de l'ancien décor (cachée sous l'alpha 0)
+  // ne peut pas « baver » sur les contours. Netteté harmonisée avec celle du décor (léger flou).
+  for (let i = 0; i < tinted.length; i += 4) {
+    const a = tinted[i + 3] / 255;
+    tinted[i] = Math.round(tinted[i] * a); tinted[i + 1] = Math.round(tinted[i + 1] * a); tinted[i + 2] = Math.round(tinted[i + 2] * a);
+  }
+  const carRaw = await sharp(tinted, { raw: { width: vehicle.width, height: vehicle.height, channels: 4, premultiplied: true } })
+    .resize(carW, carH, { kernel: 'lanczos3' }).blur(0.45).raw().toBuffer();
+  // (sharp restitue des pixels non prémultipliés en sortie)
+  // Lumière rasante du sol : le bas de caisse reçoit un peu moins de lumière (occlusion ambiante)
+  for (let y = Math.round(carH * 0.82); y < carH; y++) {
+    const k = 1 - 0.09 * ((y - carH * 0.82) / (carH * 0.18));
+    for (let x = 0; x < carW; x++) { const i = (y * carW + x) * 4; carRaw[i] *= k; carRaw[i + 1] *= k; carRaw[i + 2] *= k; }
+  }
+  const an = groundAnalysis(carRaw, carW, carH);
   const cx = sceneW / 2 + s.offsetX * sceneW;
   // Cohérence de perspective : un appareil à hauteur h voit l'horizon traverser le véhicule à la
   // hauteur h. La photo du véhicule est prise à hauteur d'homme (≈ 1,1 m pour ≈ 1,5 m de haut),
   // donc l'horizon du showroom doit couper la silhouette à ~73 % de sa hauteur. La position au sol
   // en découle : un véhicule trop bas dans le cadre pour sa taille paraît « miniature » et collé.
-  let ground;
+  let groundY;
   if (view.horizon_y) {
-    ground = view.horizon_y * sceneH + s.camera * carH + s.offsetY * sceneH;
+    groundY = view.horizon_y * sceneH + s.camera * an.bottom + s.offsetY * sceneH;
     const seam = (view.seam_y || 0) * sceneH;
-    if (seam && ground < seam + 0.03 * sceneH) ground = seam + 0.03 * sceneH; // jamais devant le mur
+    if (seam && groundY < seam + 0.03 * sceneH) groundY = seam + 0.03 * sceneH; // jamais devant le mur
   } else {
-    ground = view.floor_y * sceneH + s.offsetY * sceneH;
+    groundY = view.floor_y * sceneH + s.offsetY * sceneH;
   }
-  const left = Math.round(cx - carW / 2), top = Math.round(ground - carH);
+  const left = Math.round(cx - carW / 2), top = Math.round(groundY - an.bottom);
   const layers = [];
+  const png = (l) => sharp(l.data, { raw: { width: l.width, height: l.height, channels: 4 } });
 
-  // Reflet sur le béton ciré : symétrie verticale + fondu dégradé
   if (s.reflection > 0) {
-    const rh = Math.round(carH * 0.45);
-    const fade = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${carW}" height="${rh}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="${(0.32 * s.reflection).toFixed(3)}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="${carW}" height="${rh}" fill="url(#g)"/></svg>`);
-    const refl = await sharp(car).flip().extract({ left: 0, top: 0, width: carW, height: Math.min(rh, carH) })
-      .composite([{ input: fade, blend: 'dest-in' }]).blur(2.5).png().toBuffer();
-    layers.push({ input: refl, left, top: Math.round(ground) - 2 });
+    const r = reflectionLayer(carRaw, an, carW, carH, 0.3 * s.reflection);
+    layers.push({ input: await png(r).blur(2.2).png().toBuffer(), left, top: top + r.top });
   }
-
   if (s.shadow > 0) {
-    // Ombre douce globale sous le véhicule
-    const sw = Math.round(carW * 1.08), sh = Math.max(20, Math.round(carW * 0.12));
-    const soft = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${sw + 200}" height="${sh + 200}"><filter id="f"><feGaussianBlur stdDeviation="${Math.round(sh * 0.35)}"/></filter><ellipse cx="${(sw + 200) / 2}" cy="${(sh + 200) / 2}" rx="${sw / 2}" ry="${sh / 2}" fill="#14110d" opacity="${(0.55 * s.shadow).toFixed(3)}" filter="url(#f)"/></svg>`);
-    layers.push({ input: await sharp(soft).png().toBuffer(), left: Math.round(cx - (sw + 200) / 2), top: Math.round(ground - (sh + 200) / 2 - sh * 0.15) });
-    // Ombre de contact (occlusion ambiante) : silhouette écrasée du bas du véhicule
-    const bandH = Math.max(6, Math.round(carH * 0.06));
-    const alpha = await sharp(car).extractChannel(3).resize(carW, bandH, { fit: 'fill' }).raw().toBuffer();
-    const ao = Buffer.alloc(carW * bandH * 4);
-    for (let i = 0; i < carW * bandH; i++) ao[i * 4 + 3] = Math.round(alpha[i] * 0.85 * s.shadow);
-    const aoPng = await sharp(ao, { raw: { width: carW, height: bandH, channels: 4 } })
-      .extend({ top: 20, bottom: 20, left: 20, right: 20, background: { r: 0, g: 0, b: 0, alpha: 0 } })
-      .blur(Math.max(2, bandH * 0.35)).png().toBuffer();
-    layers.push({ input: aoPng, left: left - 20, top: Math.round(ground - bandH * 0.55) - 20 });
+    const sh = shadowLayer(an, carW, carH, s.shadow);
+    layers.push({ input: await png(sh).blur(Math.max(1, carW * 0.004)).png().toBuffer(), left: left + sh.left, top: top + sh.top });
   }
-  layers.push({ input: car, left, top });
+  layers.push({ input: await sharp(carRaw, { raw: { width: carW, height: carH, channels: 4 } }).png().toBuffer(), left, top });
   return { layers, cx, carW };
+}
+
+/**
+ * Décontamination des bords : dans la frange semi-transparente du détourage, la couleur provient
+ * en partie de l'ancien décor (ciel, bitume…). On la remplace par celle du pixel opaque le plus proche
+ * de la carrosserie. Seuls les pixels de bord sont touchés, jamais l'intérieur du véhicule.
+ */
+function decontaminateEdges(px, w, h) {
+  const R = 4;
+  const src = Buffer.from(px);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, a = src[i + 3];
+      if (a <= 8 || a >= 245) continue;
+      let best = -1, bd = 1e9;
+      for (let dy = -R; dy <= R; dy++) {
+        const yy = y + dy; if (yy < 0 || yy >= h) continue;
+        for (let dx = -R; dx <= R; dx++) {
+          const xx = x + dx; if (xx < 0 || xx >= w) continue;
+          const j = (yy * w + xx) * 4, d = dx * dx + dy * dy;
+          if (src[j + 3] >= 245 && d < bd) { bd = d; best = j; }
+        }
+      }
+      if (best < 0) continue;
+      const t = 0.85 * (1 - a / 255) + 0.15;
+      for (let c = 0; c < 3; c++) px[i + c] = Math.round(src[i + c] * (1 - t) + src[best + c] * t);
+    }
+  }
 }
 
 function whiteBalanceGains(car, bg) {
@@ -253,4 +386,4 @@ async function renderScene(vehicle, view, format = '3:2', { quality = 92, maxWid
   return img.jpeg({ quality, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
 }
 
-module.exports = { prepareVehicle, renderScene, normalizeSettings, DEFAULT_SETTINGS, FORMATS, maskBBox };
+module.exports = { groundAnalysis, shadowLayer, reflectionLayer, prepareVehicle, renderScene, normalizeSettings, DEFAULT_SETTINGS, FORMATS, maskBBox };

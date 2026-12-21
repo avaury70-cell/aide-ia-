@@ -53,10 +53,10 @@ function destroySession(req, res) {
 function loadSession(req, res, next) {
   const token = parseCookies(req.headers.cookie)[COOKIE];
   if (token) {
-    const row = db.prepare(`SELECT s.csrf, s.expires_at, u.id, u.email, u.name, u.role
+    const row = db.prepare(`SELECT s.csrf, s.expires_at, u.id, u.email, u.name
       FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`).get(sha256(token));
     if (row && row.expires_at > Date.now()) {
-      req.user = { id: row.id, email: row.email, name: row.name, role: row.role };
+      req.user = { id: row.id, email: row.email, name: row.name};
       req.csrfToken = row.csrf;
       res.locals.user = req.user;
       res.locals.csrf = row.csrf;
@@ -70,7 +70,7 @@ function requireAdmin(req, res, next) {
   if (req.path.startsWith('/api/') || req.originalUrl.startsWith('/api/')) {
     return res.status(401).json({ error: 'Authentification requise.' });
   }
-  res.redirect('/admin/connexion?suite=' + encodeURIComponent(req.originalUrl));
+  res.redirect('/connexion');
 }
 
 /** Protection CSRF pour toutes les requêtes authentifiées qui modifient des données */

@@ -2,7 +2,6 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
-const crypto = require('crypto');
 const multer = require('multer');
 const sharp = require('sharp');
 const archiver = require('archiver');
@@ -51,7 +50,7 @@ function getProject(id) {
 router.get('/etat', (req, res) => {
   res.json({
     ai: ai.status(),
-    views: db.prepare('SELECT id, slug, name, is_reference, is_default, floor_y, car_width FROM showroom_views ORDER BY position').all(),
+    views: db.prepare('SELECT id, slug, name, is_reference, is_default FROM showroom_views ORDER BY position').all(),
     formats: Object.keys(composite.FORMATS),
   });
 });
@@ -65,39 +64,31 @@ router.get('/showroom/:id', (req, res, next) => {
 
 // ---------- Projets (classement des photos par véhicule) ----------
 router.get('/projets', (req, res) => {
-  const rows = db.prepare(`SELECT p.*, v.brand, v.model, v.version, v.year,
+  const rows = db.prepare(`SELECT p.*,
       (SELECT COUNT(*) FROM studio_photos s WHERE s.project_id = p.id) nphotos,
+      (SELECT COUNT(*) FROM studio_photos s WHERE s.project_id = p.id AND s.status = 'ready') nready,
       (SELECT id FROM studio_photos s WHERE s.project_id = p.id AND processed_file IS NOT NULL ORDER BY position LIMIT 1) cover
-    FROM studio_projects p LEFT JOIN vehicles v ON v.id = p.vehicle_id ORDER BY p.updated_at DESC`).all();
-  res.json(rows.map((r) => ({ id: r.id, title: r.title, vehicleId: r.vehicle_id,
-    vehicle: r.vehicle_id ? u.vehicleTitle(r) + (r.year ? ` (${r.year})` : '') : null,
-    photos: r.nphotos, cover: r.cover ? `/api/studio/photos/${r.cover}/apercu` : null, updatedAt: r.updated_at, createdAt: r.created_at })));
+    FROM studio_projects p ORDER BY p.updated_at DESC`).all();
+  res.json(rows.map((r) => ({ id: r.id, title: r.title, photos: r.nphotos, ready: r.nready,
+    cover: r.cover ? `/api/studio/photos/${r.cover}/apercu` : null, updatedAt: r.updated_at, createdAt: r.created_at })));
 });
 
 router.post('/projets', (req, res) => {
-  const vehicleId = u.int(req.body.vehicleId) || null;
-  let title = u.clean(req.body.title, 120);
-  if (vehicleId) {
-    const v = db.prepare('SELECT * FROM vehicles WHERE id = ?').get(vehicleId);
-    if (!v) throw httpError(400, 'Véhicule inconnu');
-    if (!title) title = u.vehicleTitle(v) + (v.year ? ` ${v.year}` : '');
-  }
-  if (!title) title = `Séance du ${new Date().toLocaleDateString('fr-FR')}`;
-  const r = db.prepare('INSERT INTO studio_projects (title, vehicle_id, created_by) VALUES (?,?,?)').run(title, vehicleId, req.user.id);
-  res.status(201).json({ id: r.lastInsertRowid });
+  const title = u.clean(req.body.title, 120) || `Véhicule du ${new Date().toLocaleDateString('fr-FR')}`;
+  const r = db.prepare('INSERT INTO studio_projects (title, created_by) VALUES (?,?)').run(title, req.user.id);
+  res.status(201).json({ id: r.lastInsertRowid, title });
 });
 
 router.get('/projets/:id', (req, res) => {
   const p = getProject(req.params.id);
   const photos = db.prepare('SELECT * FROM studio_photos WHERE project_id = ? ORDER BY position, id').all(p.id);
-  res.json({ id: p.id, title: p.title, vehicleId: p.vehicle_id, photos: photos.map(photoJson) });
+  res.json({ id: p.id, title: p.title, photos: photos.map(photoJson) });
 });
 
 router.patch('/projets/:id', (req, res) => {
   const p = getProject(req.params.id);
   const title = u.clean(req.body.title, 120) || p.title;
-  const vehicleId = req.body.vehicleId === undefined ? p.vehicle_id : (u.int(req.body.vehicleId) || null);
-  db.prepare("UPDATE studio_projects SET title = ?, vehicle_id = ?, updated_at = datetime('now') WHERE id = ?").run(title, vehicleId, p.id);
+  db.prepare("UPDATE studio_projects SET title = ?, updated_at = datetime('now') WHERE id = ?").run(title, p.id);
   res.json({ ok: true });
 });
 
@@ -121,9 +112,10 @@ router.get('/photos/:id', (req, res) => res.json(photoJson(getPhoto(req.params.i
 const sendStored = (field, type) => (req, res) => {
   const p = getPhoto(req.params.id);
   if (!p[field]) throw httpError(404, 'Fichier indisponible');
-  res.type(type).sendFile(studio.abs(p[field]));
+  if (type) res.type(type);
+  res.sendFile(studio.abs(p[field]));
 };
-router.get('/photos/:id/original', sendStored('original_file', 'image/jpeg'));
+router.get('/photos/:id/original', sendStored('original_file', null));
 router.get('/photos/:id/rendu', sendStored('processed_file', 'image/jpeg'));
 router.get('/photos/:id/masque', sendStored('mask_file', 'image/png'));
 router.get('/photos/:id/apercu', (req, res) => {
@@ -137,7 +129,7 @@ router.get('/photos/:id/source', wrap(async (req, res) => {
   const p = getPhoto(req.params.id);
   const w = Math.min(2400, u.int(req.query.w) || 1600);
   res.type('image/jpeg');
-  res.send(await sharp(studio.abs(p.original_file)).rotate().resize(w, w, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer());
+  res.send(await sharp(studio.workFile(p)).rotate().resize(w, w, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer());
 }));
 
 router.patch('/photos/:id', wrap(async (req, res) => {
@@ -195,7 +187,7 @@ router.get('/photos/:id/export', wrap(async (req, res) => {
   const format = checkFormat(req.query.format || '3:2');
   const buf = await studio.exportPhoto(p.id, format);
   const base = path.parse(p.original_name || `photo-${p.id}`).name.replace(/[^\w-]+/g, '_');
-  res.attachment(`karseo-${base}-${fmtName(format)}.jpg`).type('image/jpeg').send(buf);
+  res.attachment(`${base}-${fmtName(format)}-KARSEO.jpg`).type('image/jpeg').send(buf);
 }));
 
 router.get('/projets/:id/export', wrap(async (req, res) => {
@@ -218,34 +210,6 @@ router.get('/projets/:id/export', wrap(async (req, res) => {
     n++;
   }
   await zip.finalize();
-}));
-
-// ---------- Publication vers la galerie d'une annonce ----------
-router.post('/projets/:id/publier', wrap(async (req, res) => {
-  const p = getProject(req.params.id);
-  const vehicleId = u.int(req.body.vehicleId) || p.vehicle_id;
-  const v = vehicleId && db.prepare('SELECT * FROM vehicles WHERE id = ?').get(vehicleId);
-  if (!v) throw httpError(400, 'Choisissez la fiche véhicule à alimenter.');
-  const ids = (req.body.ids || []).map(Number);
-  const photos = db.prepare("SELECT * FROM studio_photos WHERE project_id = ? AND status = 'ready' ORDER BY position, id").all(p.id)
-    .filter((ph) => !ids.length || ids.includes(ph.id));
-  if (!photos.length) throw httpError(400, 'Aucune photo prête.');
-  const dir = path.join(config.storage.processed, 'galerie');
-  fs.mkdirSync(dir, { recursive: true });
-  let pos = db.prepare('SELECT COALESCE(MAX(position), -1) p FROM vehicle_photos WHERE vehicle_id = ?').get(v.id).p + 1;
-  const alt = `${u.vehicleTitle(v)}${v.year ? ' ' + v.year : ''} présenté dans le showroom virtuel KARSÉO`;
-  for (const ph of photos) {
-    const hd = await studio.exportPhoto(ph.id, '3:2', { maxWidth: 2400, quality: 88 });
-    const key = `${v.id}-${crypto.randomBytes(8).toString('hex')}`;
-    const file = `${key}.webp`, thumb = `${key}-m.webp`;
-    const info = await sharp(hd).webp({ quality: 86 }).toFile(path.join(dir, file));
-    await sharp(hd).resize(720).webp({ quality: 78 }).toFile(path.join(dir, thumb));
-    db.prepare('INSERT INTO vehicle_photos (vehicle_id, studio_photo_id, file, thumb, width, height, alt, position) VALUES (?,?,?,?,?,?,?,?)')
-      .run(v.id, ph.id, file, thumb, info.width, info.height, alt, pos++);
-  }
-  if (!p.vehicle_id) db.prepare('UPDATE studio_projects SET vehicle_id = ? WHERE id = ?').run(v.id, p.id);
-  db.prepare("UPDATE vehicles SET updated_at = datetime('now') WHERE id = ?").run(v.id);
-  res.json({ ok: true, count: photos.length, vehicleId: v.id });
 }));
 
 module.exports = router;

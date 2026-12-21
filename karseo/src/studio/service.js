@@ -46,8 +46,8 @@ async function ensureShowroom() {
     const row = db.prepare('SELECT * FROM showroom_views WHERE slug = ?').get(slug);
     if (!asset || !row || row.is_reference) continue;
     await replaceShowroomImage(row.id, await fs.promises.readFile(asset));
-    db.prepare('UPDATE showroom_views SET floor_y = ?, car_width = ?, horizon_y = ? WHERE id = ?')
-      .run(dims.floor_y, dims.car_width, dims.horizon_y || 0.42, row.id);
+    db.prepare('UPDATE showroom_views SET floor_y = ?, car_width = ?, horizon_y = ?, seam_y = ? WHERE id = ?')
+      .run(dims.floor_y, dims.car_width, dims.horizon_y || 0.42, dims.seam_y || 0, row.id);
     if (slug === 'face') db.prepare("UPDATE showroom_views SET name = 'Vue de face (photo officielle)' WHERE id = ?").run(row.id);
   }
 }
@@ -63,8 +63,7 @@ async function loadView(viewId) {
     const st = await sharp(buffer).stats();
     viewCache.set(key, { buffer, means: st.channels.slice(0, 3).map((c) => c.mean) });
   }
-  const official = OFFICIAL[row.slug];
-  return { ...row, seam_y: row.is_reference && official ? official.seam_y : 0, ...viewCache.get(key) };
+  return { ...row, ...viewCache.get(key) };
 }
 
 async function replaceShowroomImage(viewId, buffer) {
@@ -103,8 +102,20 @@ function setPhoto(id, fields) {
     .run({ ...fields, updated_at: now(), id });
 }
 
+// Fichier de travail : l'original, ou sa conversion JPEG s'il s'agit d'un HEIC d'iPhone
+function workFile(photo) {
+  const conv = abs(photo.original_file) + '.jpg';
+  return fs.existsSync(conv) ? conv : abs(photo.original_file);
+}
 async function orientedJpeg(photo) {
-  return sharp(abs(photo.original_file)).rotate().removeAlpha().jpeg({ quality: 95 }).toBuffer();
+  return sharp(workFile(photo)).rotate().removeAlpha().jpeg({ quality: 95 }).toBuffer();
+}
+
+const isHeic = (buf) => buf.length > 12 && buf.toString('latin1', 4, 8) === 'ftyp'
+  && /^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(buf.toString('latin1', 8, 12));
+async function heicToJpeg(buf) {
+  const convert = require('heic-convert');
+  return Buffer.from(await convert({ buffer: buf, format: 'JPEG', quality: 0.95 }));
 }
 
 async function processPhoto(id) {
@@ -141,7 +152,7 @@ async function processPhoto(id) {
 async function render(id) {
   const photo = db.prepare('SELECT * FROM studio_photos WHERE id = ?').get(id);
   if (!photo.mask_file) throw new Error('Détourage absent');
-  const vehicle = await composite.prepareVehicle(await fs.promises.readFile(abs(photo.original_file)),
+  const vehicle = await composite.prepareVehicle(await fs.promises.readFile(workFile(photo)),
     await fs.promises.readFile(abs(photo.mask_file)), db.json(photo.plates, []), db.json(photo.settings, {}));
   const view = await loadView(photo.view_id);
   const out = await composite.renderScene(vehicle, view, '3:2');
@@ -154,7 +165,7 @@ async function render(id) {
 async function exportPhoto(id, format, opts) {
   const photo = db.prepare('SELECT * FROM studio_photos WHERE id = ?').get(id);
   if (!photo || !photo.mask_file) throw new Error('Photo non traitée');
-  const vehicle = await composite.prepareVehicle(await fs.promises.readFile(abs(photo.original_file)),
+  const vehicle = await composite.prepareVehicle(await fs.promises.readFile(workFile(photo)),
     await fs.promises.readFile(abs(photo.mask_file)), db.json(photo.plates, []), db.json(photo.settings, {}));
   return composite.renderScene(vehicle, await loadView(photo.view_id), format, opts);
 }
@@ -164,13 +175,23 @@ async function addPhotos(projectId, files) {
   const pos = db.prepare('SELECT COALESCE(MAX(position), -1) p FROM studio_photos WHERE project_id = ?').get(projectId).p;
   let i = pos + 1;
   for (const f of files) {
-    const meta = await sharp(f.buffer).metadata().catch(() => null);
-    if (!meta || !['jpeg', 'png', 'webp', 'heif', 'avif', 'tiff'].includes(meta.format)) {
-      throw new Error(`« ${f.originalname} » n’est pas une image prise en charge (JPEG, PNG, WebP, HEIC).`);
+    let work = null, ext;
+    if (isHeic(f.buffer)) {
+      try { work = await heicToJpeg(f.buffer); } catch {
+        throw new Error(`« ${f.originalname} » : photo HEIC illisible. Sur iPhone, choisissez Réglages → Appareil photo → Formats → « Le plus compatible ».`);
+      }
+      ext = 'heic';
+    } else {
+      const meta = await sharp(f.buffer).metadata().catch(() => null);
+      if (!meta || !['jpeg', 'png', 'webp', 'heif', 'avif', 'tiff'].includes(meta.format)) {
+        throw new Error(`« ${f.originalname} » n’est pas une image prise en charge (JPEG, PNG, WebP, HEIC).`);
+      }
+      ext = meta.format === 'jpeg' ? 'jpg' : meta.format;
     }
-    const name = `${projectId}-${crypto.randomBytes(8).toString('hex')}.${meta.format === 'jpeg' ? 'jpg' : meta.format}`;
+    const name = `${projectId}-${crypto.randomBytes(8).toString('hex')}.${ext}`;
     const file = path.join(S.originals, name);
     await fs.promises.writeFile(file, f.buffer); // original conservé tel quel, jamais modifié
+    if (work) await fs.promises.writeFile(file + '.jpg', work);
     const settings = JSON.stringify(composite.DEFAULT_SETTINGS);
     const r = db.prepare(`INSERT INTO studio_photos (project_id, original_file, original_name, status, settings, position, step)
       VALUES (?,?,?,?,?,?,?)`).run(projectId, rel(file), f.originalname.slice(0, 200), 'queued', settings, i++, 'En file d’attente');
@@ -201,6 +222,7 @@ async function resetMask(id) {
 
 function deletePhotoFiles(photo) {
   const files = [photo.original_file, photo.mask_file, photo.processed_file].filter(Boolean).map(abs);
+  files.push(abs(photo.original_file) + '.jpg');
   files.push(path.join(S.cutouts, `${photo.id}-ia.png`), path.join(S.processed, `${photo.id}-apercu.webp`));
   for (const f of files) fs.promises.unlink(f).catch(() => {});
 }
@@ -210,4 +232,4 @@ function resumePending() {
 }
 
 module.exports = { ensureShowroom, loadView, replaceShowroomImage, addPhotos, enqueue, render, exportPhoto,
-  saveManualMask, resetMask, setPhoto, deletePhotoFiles, resumePending, abs, rel, viewCache };
+  saveManualMask, resetMask, setPhoto, deletePhotoFiles, resumePending, abs, rel, viewCache, workFile };

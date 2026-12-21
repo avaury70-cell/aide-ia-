@@ -28,16 +28,6 @@ module.exports = {
     cutouts: path.join(storageDir, 'cutouts'),       // masques de détourage (IA + corrections)
     processed: path.join(storageDir, 'processed'),   // rendus showroom
     showroom: path.join(storageDir, 'showroom'),     // images de référence du showroom
-    leads: path.join(storageDir, 'leads'),           // photos envoyées par les vendeurs
-  },
-  company: {
-    name: 'KARSÉO',
-    tagline: "L'automobile en toute confiance.",
-    email: env.COMPANY_EMAIL || 'contact@karseo.fr',
-    phone: env.COMPANY_PHONE || '',
-    address: env.COMPANY_ADDRESS || '',
-    city: env.COMPANY_CITY || '',
-    siret: env.COMPANY_SIRET || '',
   },
   ai: {
     // Détourage : "local" (modèle IA embarqué, aucune clé), "removebg", "photoroom" ou "none"
