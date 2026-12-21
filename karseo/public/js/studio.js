@@ -215,7 +215,7 @@
     const s = ph.settings;
     $$('[data-set]').forEach((el) => {
       const k = el.dataset.set;
-      if (el.type === 'checkbox') el.checked = !!s[k]; else el.value = s[k];
+      if (el.type === 'checkbox') el.checked = !!s[k]; else el.value = s[k] ?? (k === 'camera' ? 1.02 : 0);
       showValue(k, s[k]);
     });
     if (ph.viewId) $('#viewSel').value = ph.viewId;
@@ -223,7 +223,7 @@
   function showValue(k, v) {
     const o = $(`output[data-for="${k}"]`); if (!o) return;
     const pct = (x) => `${x > 0 ? '+' : ''}${Math.round(x * 100)} %`;
-    o.textContent = { scale: `${Math.round(v * 100)} %`, offsetX: pct(v), offsetY: pct(v), camera: v < 0.6 ? 'basse' : v > 0.85 ? 'haute' : 'normale', shadow: `${Math.round(v * 100)} %`, reflection: `${Math.round(v * 100)} %`, brightness: pct(v) }[k] ?? v;
+    o.textContent = { scale: `${Math.round(v * 100)} %`, offsetX: pct(v), offsetY: pct(v), camera: v == null ? 'auto' : `${Math.round(v * 100)} % du véhicule`, shadow: `${Math.round(v * 100)} %`, reflection: `${Math.round(v * 100)} %`, brightness: pct(v) }[k] ?? v;
   }
 
   // ------------------------------------------------------------------ réglages
@@ -256,7 +256,7 @@
     $('#viewSel').addEventListener('change', (e) => queuePatch({ viewId: Number(e.target.value) }));
     $('#resetSettings').addEventListener('click', () => {
       const ph = selPhoto(); if (!ph) return;
-      const auto = { scale: 1, offsetX: 0, offsetY: 0, camera: 0.73, shadow: 0.85, reflection: 0.35, brightness: 0 };
+      const auto = { scale: 1, offsetX: 0, offsetY: 0, camera: null, shadow: 0.85, reflection: 0.35, brightness: 0 };
       Object.assign(ph.settings, auto); renderSettings(); queuePatch({ settings: auto });
     });
     $$('.formats button').forEach((b) => b.addEventListener('click', () => {

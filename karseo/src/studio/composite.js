@@ -8,13 +8,14 @@
 const sharp = require('sharp');
 const brand = require('../brand');
 const { warpToQuad } = require('./homography');
+const exifReader = require('exif-reader');
 
 const FORMATS = { '3:2': [3, 2], '4:3': [4, 3], '1:1': [1, 1], '9:16': [9, 16] };
 const DEFAULT_SETTINGS = {
   scale: 1,          // multiplicateur de la largeur par défaut du véhicule
   offsetX: 0,        // décalage horizontal (fraction de la largeur du showroom)
   offsetY: 0,        // décalage vertical (fraction de la hauteur)
-  camera: 0.73,      // hauteur de prise de vue rapportée à la hauteur du véhicule (≈ 1,1 m / 1,5 m)
+  camera: null,      // hauteur de l'appareil (fraction de la hauteur du véhicule) ; null = estimation automatique
   shadow: 0.85,       // intensité des ombres 0..1
   reflection: 0.35,  // intensité du reflet au sol 0..1
   brightness: 0,     // -0.3..+0.3
@@ -27,7 +28,7 @@ function normalizeSettings(s = {}) {
     scale: n(s.scale, 1, 0.3, 2),
     offsetX: n(s.offsetX, 0, -0.5, 0.5),
     offsetY: n(s.offsetY, 0, -0.3, 0.3),
-    camera: n(s.camera, DEFAULT_SETTINGS.camera, 0.35, 1.1),
+    camera: s.camera == null || s.camera === '' ? null : n(s.camera, null, 0.2, 2),
     shadow: n(s.shadow, DEFAULT_SETTINGS.shadow, 0, 1),
     reflection: n(s.reflection, DEFAULT_SETTINGS.reflection, 0, 1),
     brightness: n(s.brightness, 0, -0.3, 0.3),
@@ -130,8 +131,28 @@ async function prepareVehicle(originalBuf, maskPng, plates, settings) {
     }
   }
   decontaminateEdges(rgba, box.width, box.height);
-  const data = rgba, ci = { width: box.width, height: box.height };
-  return { data, width: ci.width, height: ci.height, settings: s, means: sums.map((v) => v / Math.max(1, n)) };
+  // Haut de carrosserie (on ignore l'antenne et les fils : première ligne réellement « pleine »)
+  let bodyTop = 0;
+  for (let y = 0; y < box.height; y++) {
+    let c = 0;
+    for (let x = 0; x < box.width; x++) if (rgba[(y * box.width + x) * 4 + 3] > 128) c++;
+    if (c > box.width * 0.2) { bodyTop = y; break; }
+  }
+  return { data: rgba, width: box.width, height: box.height, settings: s, means: sums.map((v) => v / Math.max(1, n)),
+    origW: width, origH: height, boxLeft: box.left, boxTop: box.top, bodyTop, focal35: await focal35(originalBuf) };
+}
+
+/** Focale équivalente 24×36 lue dans l'EXIF (26 mm = objectif principal d'un smartphone, par défaut). */
+async function focal35(buf) {
+  try {
+    const { exif } = await sharp(buf).metadata();
+    if (exif) {
+      const e = exifReader(exif);
+      const f = (e.Photo || e.exif || {}).FocalLengthIn35mmFilm;
+      if (f > 8 && f < 400) return f;
+    }
+  } catch { /* EXIF absent ou illisible */ }
+  return 26;
 }
 
 /**
@@ -251,13 +272,9 @@ function reflectionLayer(car, an, w, h, strength) {
   return { data: out, width: w, height: H, top };
 }
 
-async function vehicleLayers(vehicle, view, sceneW, sceneH, s, maxCarWidth) {
-  // Échelle : la largeur visée est bornée par une hauteur réaliste (en vue de ¾, la boîte englobante
-  // est large et la voiture paraîtrait trop proche). Hauteur ≈ 46 % de la scène dans le showroom officiel.
-  const byWidth = view.car_width * sceneW;
-  const byHeight = (view.car_height || 0.46) * sceneH * (vehicle.width / vehicle.height);
-  let carW = Math.round(Math.min(byWidth, byHeight) * s.scale);
-  if (maxCarWidth && carW > maxCarWidth) carW = Math.round(maxCarWidth);
+async function vehicleLayers(vehicle, view, carW, place) {
+  const s = vehicle.settings;
+  carW = Math.max(8, Math.round(carW));
   const carH = Math.round((vehicle.height / vehicle.width) * carW);
   // Intégration colorimétrique : la dominante de l'éclairage du showroom est appliquée au véhicule
   // avec une force limitée (±4 % par canal maximum) — sa couleur réelle est préservée.
@@ -285,20 +302,7 @@ async function vehicleLayers(vehicle, view, sceneW, sceneH, s, maxCarWidth) {
     for (let x = 0; x < carW; x++) { const i = (y * carW + x) * 4; carRaw[i] *= k; carRaw[i + 1] *= k; carRaw[i + 2] *= k; }
   }
   const an = groundAnalysis(carRaw, carW, carH);
-  const cx = sceneW / 2 + s.offsetX * sceneW;
-  // Cohérence de perspective : un appareil à hauteur h voit l'horizon traverser le véhicule à la
-  // hauteur h. La photo du véhicule est prise à hauteur d'homme (≈ 1,1 m pour ≈ 1,5 m de haut),
-  // donc l'horizon du showroom doit couper la silhouette à ~73 % de sa hauteur. La position au sol
-  // en découle : un véhicule trop bas dans le cadre pour sa taille paraît « miniature » et collé.
-  let groundY;
-  if (view.horizon_y) {
-    groundY = view.horizon_y * sceneH + s.camera * an.bottom + s.offsetY * sceneH;
-    const seam = (view.seam_y || 0) * sceneH;
-    if (seam && groundY < seam + 0.03 * sceneH) groundY = seam + 0.03 * sceneH; // jamais devant le mur
-  } else {
-    groundY = view.floor_y * sceneH + s.offsetY * sceneH;
-  }
-  const left = Math.round(cx - carW / 2), top = Math.round(groundY - an.bottom);
+  const { left, top } = place(an, carW, carH);
   const layers = [];
   const png = (l) => sharp(l.data, { raw: { width: l.width, height: l.height, channels: 4 } });
 
@@ -325,7 +329,7 @@ async function vehicleLayers(vehicle, view, sceneW, sceneH, s, maxCarWidth) {
     }
   }
   layers.push({ input: await sharp(carRaw, { raw: { width: carW, height: carH, channels: 4 } }).png().toBuffer(), left, top });
-  return { layers, cx, carW };
+  return { layers, carW, carH, left, top };
 }
 
 /**
@@ -394,23 +398,138 @@ async function clipLayers(layers, W, H) {
   return out;
 }
 
+// ───────────────────────── Géométrie des deux appareils photo ─────────────────────────
+// Repère caméra : x à droite, y vers le bas, z vers l'avant. Un appareil incliné vers le bas de θ
+// voit l'horizon à cy − f·tan θ. Le décor et le véhicule partagent la même verticale (gravité) :
+// on reprojette la photo du showroom dans l'appareil qui a photographié le véhicule (rotation pure,
+// donc homographie exacte), au lieu de déformer la voiture.
+const rotX = (t) => { const c = Math.cos(t), s = Math.sin(t); return [1, 0, 0, 0, c, s, 0, -s, c]; }; // caméra → monde
+const rotY = (t) => { const c = Math.cos(t), s = Math.sin(t); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
+const mul = (A, B) => { const r = new Array(9).fill(0); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) r[i * 3 + j] += A[i * 3 + k] * B[k * 3 + j]; return r; };
+const tr = (A) => [A[0], A[3], A[6], A[1], A[4], A[7], A[2], A[5], A[8]];
+
+/** Paramètres de l'appareil du véhicule (en pixels de la photo d'origine). */
+function carCamera(vehicle) {
+  const s = vehicle.settings;
+  const diag = Math.hypot(vehicle.origW, vehicle.origH);
+  const f = (diag * vehicle.focal35) / 43.27;
+  const cy = vehicle.origH / 2, cx = vehicle.origW / 2;
+  // Horizon : par défaut au niveau du toit (photo prise debout, appareil ≈ hauteur du véhicule).
+  // Le réglage « hauteur de prise de vue » le déplace (fraction de la hauteur du véhicule depuis le sol).
+  const bodyH = vehicle.height - vehicle.bodyTop;
+  const frac = s.camera == null ? 1.02 : s.camera;
+  const yh = vehicle.boxTop + vehicle.height - frac * bodyH;
+  return { f, cx, cy, pitch: Math.atan((cy - yh) / f), yh };
+}
+
+/** Paramètres de l'appareil du showroom (horizon mesuré sur la photo, focale ≈ 24 mm). */
+function showroomCamera(view, W, H) {
+  const f = (W * (view.focal35 || 24)) / 36;
+  const yh = (view.horizon_y || 0.416) * H;
+  return { f, cx: W / 2, cy: H / 2, pitch: Math.atan((H / 2 - yh) / f) };
+}
+
+async function showroomRaw(view) {
+  if (!view._raw) {
+    const { data, info } = await sharp(view.buffer).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const blur = await sharp(view.buffer).removeAlpha().blur(8).raw().toBuffer();
+    view._raw = { data, blur, W: info.width, H: info.height };
+  }
+  return view._raw;
+}
+
 /**
  * Rendu final dans un format donné ('3:2', '4:3', '1:1', '9:16').
- * @param vehicle résultat de prepareVehicle   @param view { buffer, floor_y, car_width }
+ * Le cadre de sortie est un recadrage du plan image de l'appareil du véhicule (agrandi d'un facteur k) :
+ * le véhicule n'est donc que redimensionné, jamais déformé. Le showroom est reprojeté dans ce cadre.
  */
 async function renderScene(vehicle, view, format = '3:2', { quality = 92, maxWidth } = {}) {
-  const bg = sharp(view.buffer);
-  const { width: W, height: H } = await bg.metadata();
+  const s = vehicle.settings;
+  const { data: bgSharp, blur: bgBlur, W: Ws, H: Hs } = await showroomRaw(view);
   const [rw, rh] = FORMATS[format] || FORMATS['3:2'];
-  let cw = W, ch = Math.round((W * rh) / rw);
-  if (ch > H) { ch = H; cw = Math.round((H * rw) / rh); }
-  const { layers, cx } = await vehicleLayers(vehicle, view, W, H, vehicle.settings, cw * 0.9);
-  const left = Math.round(Math.min(W - cw, Math.max(0, cx - cw / 2)));
-  const top = H - ch; // on conserve le sol, on recadre par le haut
-  const composed = await bg.composite([...await clipLayers(layers, W, H), { input: await grainFor(W, H), blend: 'soft-light' }]).jpeg({ quality: 95 }).toBuffer();
-  let img = sharp(composed)
-    .extract({ left, top, width: cw, height: ch });
-  if (maxWidth && cw > maxWidth) img = img.resize(maxWidth);
+  const Wo = rw >= rh ? 2400 : Math.round((2400 * rw) / rh), Ho = rw >= rh ? Math.round((2400 * rh) / rw) : 2400;
+
+  const cc = carCamera(vehicle), sc = showroomCamera(view, Ws, Hs);
+  // Position du véhicule dans la pièce (lacet) : par défaut devant l'enseigne, au centre du mur.
+  const carMidX = vehicle.boxLeft + vehicle.width / 2;
+  const carYaw = Math.atan((carMidX - cc.cx) / cc.f);
+  const targetYaw = Math.atan((sc.cx * (1 + 2 * s.offsetX) - sc.cx) / sc.f);
+  // monde (repère horizontal de l'appareil du véhicule) → caméra du showroom
+  const Rc = rotX(cc.pitch);
+  const M = mul(tr(rotX(sc.pitch)), mul(rotY(-(carYaw - targetYaw)), Rc)); // caméra véhicule → caméra showroom
+
+  // Taille du véhicule dans le cadre : même règle qu'avant (largeur ≤ 60 %, hauteur ≤ 46 %), puis on
+  // agrandit si nécessaire pour que le cadre reste dans le champ réellement photographié du showroom.
+  const bottomFrac = { '3:2': 0.86, '4:3': 0.84, '1:1': 0.8, '9:16': 0.7 }[format] || 0.86;
+  const maxW = (rw >= rh ? Math.min(view.car_width || 0.6, 0.46 * Ho / Wo * (vehicle.width / vehicle.height)) : 0.8) * Wo;
+  let k = (Math.min(maxW, 0.9 * Wo) * s.scale) / vehicle.width;
+  const layout = (kk, bf = bottomFrac) => {
+    const ox = Wo / 2 - carMidX * kk;
+    const oy = Ho * (bf + s.offsetY) - (vehicle.boxTop + vehicle.height) * kk;
+    return { ox, oy, f: cc.f * kk, px: cc.cx * kk + ox, py: cc.cy * kk + oy };
+  };
+  const project = (L, u, v) => {
+    const dx = (u - L.px) / L.f, dy = (v - L.py) / L.f;
+    const x = M[0] * dx + M[1] * dy + M[2], y = M[3] * dx + M[4] * dy + M[5], z = M[6] * dx + M[7] * dy + M[8];
+    return z > 1e-6 ? [sc.f * x / z + sc.cx, sc.f * y / z + sc.cy] : [NaN, NaN];
+  };
+  const fits = (L) => {
+    for (let t = 0; t <= 1.0001; t += 0.05) {
+      for (const [u, v] of [[t * Wo, 0], [0, t * Ho], [Wo, t * Ho]]) {
+        const [xs, ys] = project(L, u, v);
+        if (!(ys >= -2)) return false;
+        // sur le sol (béton uniforme) on tolère un léger débordement latéral, prolongé par symétrie
+        const tol = ys > (view.seam_y || 0.6) * Hs + 20 ? Ws * 0.08 : 2;
+        if (!(xs >= -tol && xs <= Ws + tol)) return false;
+      }
+    }
+    return true;
+  };
+  // On cherche la plus petite taille qui tient dans le champ du showroom, en autorisant à remonter
+  // le véhicule dans le cadre (plus de sol devant lui) plutôt que de couper l'enseigne.
+  let L = null;
+  for (let i = 0; i < 40 && !L; i++, k *= 1.03) {
+    for (let bf = bottomFrac; bf >= bottomFrac - 0.16 && !L; bf -= 0.02) { const c = layout(k, bf); if (fits(c)) L = c; }
+  }
+  if (!L) { k /= 1.03; L = layout(k); }
+
+  // Reprojection du décor. Sous le bas de la photo d'origine, le sol est prolongé par symétrie
+  // (béton ciré uniforme) pour couvrir un appareil plus incliné vers le bas que celui du showroom.
+  const out = Buffer.alloc(Wo * Ho * 3);
+  const floorTop = (view.seam_y || 0.6) * Hs + 4;
+  for (let v = 0; v < Ho; v++) {
+    for (let u = 0; u < Wo; u++) {
+      let [xs, ys] = project(L, u + 0.5, v + 0.5);
+      if (!Number.isFinite(xs)) { xs = Ws / 2; ys = Hs - 1; }
+      xs -= 0.5;
+      if (xs < 0) xs = -xs; else if (xs > Ws - 1.001) xs = 2 * (Ws - 1.001) - xs;
+      xs = Math.min(Ws - 1.001, Math.max(0, xs));
+      ys -= 0.5;
+      let bg = bgSharp;
+      if (ys > Hs - 1) {
+        bg = bgBlur; // sol prolongé : version adoucie pour ne pas répéter de motif visible
+        // symétrie « aller-retour » dans la bande basse du sol (sans reflets de murs ni de boiseries)
+        const lo = Math.max(floorTop, Hs * 0.78), span = Hs - 1 - lo;
+        let d = (ys - (Hs - 1)) % (2 * span);
+        ys = d <= span ? Hs - 1 - d : lo + (d - span);
+      }
+      if (ys < 0) ys = 0;
+      const x0 = Math.floor(xs), y0 = Math.floor(ys), fx = xs - x0, fy = ys - y0;
+      const x1 = Math.min(Ws - 1, x0 + 1), y1 = Math.min(Hs - 1, y0 + 1);
+      const i00 = (y0 * Ws + x0) * 3, i10 = (y0 * Ws + x1) * 3, i01 = (y1 * Ws + x0) * 3, i11 = (y1 * Ws + x1) * 3;
+      const o = (v * Wo + u) * 3;
+      for (let c = 0; c < 3; c++) {
+        out[o + c] = (bg[i00 + c] * (1 - fx) + bg[i10 + c] * fx) * (1 - fy) + (bg[i01 + c] * (1 - fx) + bg[i11 + c] * fx) * fy + 0.5;
+      }
+    }
+  }
+
+  const { layers } = await vehicleLayers(vehicle, view, vehicle.width * k, () => ({
+    left: Math.round(L.ox + vehicle.boxLeft * k), top: Math.round(L.oy + vehicle.boxTop * k),
+  }));
+  let img = sharp(out, { raw: { width: Wo, height: Ho, channels: 3 } })
+    .composite([...await clipLayers(layers, Wo, Ho), { input: await grainFor(Wo, Ho), blend: 'soft-light' }]);
+  if (maxWidth && Wo > maxWidth) img = sharp(await img.png().toBuffer()).resize(maxWidth);
   return img.jpeg({ quality, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
 }
 
