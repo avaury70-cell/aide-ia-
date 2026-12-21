@@ -7,6 +7,7 @@ const db = require('../db');
 const config = require('../config');
 const ai = require('./ai');
 const composite = require('./composite');
+const decor = require('./decor');
 const { renderPlaceholder, PLACEHOLDER_VIEWS } = require('./showroom-placeholder');
 
 const S = config.storage;
@@ -138,6 +139,15 @@ async function processPhoto(id) {
       note = `Détection des plaques indisponible : ${e.message}`; plateSource = 'erreur';
     }
     setPhoto(id, { plates: JSON.stringify(plates), plate_source: plateSource, plate_note: note, step: 'Intégration dans le showroom' });
+    if (decor.status().configured && composite.normalizeSettings(db.json(photo.settings, {})).decor === 'ia'
+      && !db.json(db.prepare('SELECT decor FROM studio_photos WHERE id = ?').get(id).decor, {}).landscape) {
+      setPhoto(id, { step: 'Création du showroom autour de la photo (IA)' });
+      try { await generateDecor(id, 'landscape'); } catch (e) {
+        const d = db.json(db.prepare('SELECT decor FROM studio_photos WHERE id = ?').get(id).decor, {});
+        d.error = `Décor IA indisponible : ${e.message}`;
+        setPhoto(id, { decor: JSON.stringify(d) });
+      }
+    }
     await render(id);
     setPhoto(id, { status: 'ready', step: null });
   } catch (e) {
@@ -147,25 +157,88 @@ async function processPhoto(id) {
 }
 
 /** (Re)compose le rendu de référence 3:2 et la miniature d'aperçu. */
+async function vehicleOf(photo) {
+  return composite.prepareVehicle(await fs.promises.readFile(workFile(photo)),
+    await fs.promises.readFile(abs(photo.mask_file)), db.json(photo.plates, []), db.json(photo.settings, {}));
+}
+/** Décor IA disponible pour l'orientation voulue (paysage : 3:2, 4:3, 1:1 ; portrait : 9:16). */
+async function decorFor(photo, orientation) {
+  const d = db.json(photo.decor, {})[orientation];
+  if (!d || !fs.existsSync(abs(d.file))) return null;
+  return { buffer: await fs.promises.readFile(abs(d.file)),
+    info: { width: d.width, height: d.height, place: d.place, genMaskPng: await fs.promises.readFile(abs(d.mask)) } };
+}
+async function renderPhoto(photo, format, opts) {
+  const vehicle = await vehicleOf(photo);
+  if (vehicle.settings.decor === 'ia') {
+    const d = await decorFor(photo, format === '9:16' ? 'portrait' : 'landscape');
+    if (d) return { buf: await decor.renderOnDecor(vehicle, d.buffer, d.info, format, opts), mode: 'ia' };
+  }
+  return { buf: await composite.renderScene(vehicle, await loadView(photo.view_id), format, opts), mode: 'fixe' };
+}
 async function render(id) {
   const photo = db.prepare('SELECT * FROM studio_photos WHERE id = ?').get(id);
   if (!photo.mask_file) throw new Error('Détourage absent');
-  const vehicle = await composite.prepareVehicle(await fs.promises.readFile(workFile(photo)),
-    await fs.promises.readFile(abs(photo.mask_file)), db.json(photo.plates, []), db.json(photo.settings, {}));
+  const { buf: out } = await renderPhoto(photo, '3:2');
   const view = await loadView(photo.view_id);
-  const out = await composite.renderScene(vehicle, view, '3:2');
   const file = path.join(S.processed, `${id}.jpg`);
   await fs.promises.writeFile(file, out);
   await sharp(out).resize(1600).webp({ quality: 82 }).toFile(path.join(S.processed, `${id}-apercu.webp`));
   setPhoto(id, { processed_file: rel(file), view_id: view.id });
 }
 
+// ---------- Décor IA ----------
+async function officialReference() {
+  const view = await loadView(null);
+  return sharp(view.buffer).resize({ width: 1536, withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
+}
+/** Photo à donner à ChatGPT (cache-plaques KARSÉO déjà posés : aucune immatriculation n'est transmise). */
+async function chatgptPhoto(id) {
+  const photo = db.prepare('SELECT * FROM studio_photos WHERE id = ?').get(id);
+  const s = composite.normalizeSettings(db.json(photo.settings, {}));
+  return decor.preparedPhoto(await orientedJpeg(photo), s.plateEnabled ? db.json(photo.plates, []) : []);
+}
+/** Importe une image de showroom générée (ChatGPT ou API) : recalage du vrai véhicule puis rendu. */
+async function importDecor(id, buffer, orientation = 'landscape') {
+  const photo = db.prepare('SELECT * FROM studio_photos WHERE id = ?').get(id);
+  if (!photo.mask_file) throw new Error('La photo doit d’abord être détourée.');
+  const meta = await sharp(buffer).metadata().catch(() => null);
+  if (!meta || !meta.width) throw new Error('Fichier image illisible.');
+  const auto = meta.width >= meta.height ? 'landscape' : 'portrait';
+  orientation = orientation === 'auto' ? auto : orientation;
+  const png = await sharp(buffer).rotate().removeAlpha().png().toBuffer();
+  const vehicle = await vehicleOf(photo);
+  const info = await decor.analyse(png, vehicle);
+  const file = path.join(S.processed, `${id}-decor-${orientation}.png`);
+  const mask = path.join(S.processed, `${id}-decor-${orientation}-masque.png`);
+  await fs.promises.writeFile(file, png);
+  await fs.promises.writeFile(mask, info.genMaskPng);
+  const d = db.json(photo.decor, {});
+  d[orientation] = { file: rel(file), mask: rel(mask), width: info.width, height: info.height, place: info.place, at: now() };
+  delete d.error;
+  const settings = { ...db.json(photo.settings, {}), decor: 'ia' };
+  setPhoto(id, { decor: JSON.stringify(d), settings: JSON.stringify(settings) });
+  await render(id);
+  return orientation;
+}
+/** Génération automatique (API OpenAI / Gemini) si une clé est configurée. */
+async function generateDecor(id, orientation = 'landscape') {
+  const img = await decor.generate(await chatgptPhoto(id), await officialReference(), orientation);
+  return importDecor(id, img, orientation);
+}
+function removeDecor(id, orientation) {
+  const photo = db.prepare('SELECT * FROM studio_photos WHERE id = ?').get(id);
+  const d = db.json(photo.decor, {});
+  for (const o of orientation ? [orientation] : ['landscape', 'portrait']) {
+    if (d[o]) { fs.promises.unlink(abs(d[o].file)).catch(() => {}); fs.promises.unlink(abs(d[o].mask)).catch(() => {}); delete d[o]; }
+  }
+  setPhoto(id, { decor: JSON.stringify(d) });
+}
+
 async function exportPhoto(id, format, opts) {
   const photo = db.prepare('SELECT * FROM studio_photos WHERE id = ?').get(id);
   if (!photo || !photo.mask_file) throw new Error('Photo non traitée');
-  const vehicle = await composite.prepareVehicle(await fs.promises.readFile(workFile(photo)),
-    await fs.promises.readFile(abs(photo.mask_file)), db.json(photo.plates, []), db.json(photo.settings, {}));
-  return composite.renderScene(vehicle, await loadView(photo.view_id), format, opts);
+  return (await renderPhoto(photo, format, opts)).buf;
 }
 
 async function addPhotos(projectId, files) {
@@ -222,6 +295,7 @@ function deletePhotoFiles(photo) {
   const files = [photo.original_file, photo.mask_file, photo.processed_file].filter(Boolean).map(abs);
   files.push(abs(photo.original_file) + '.jpg');
   files.push(path.join(S.cutouts, `${photo.id}-ia.png`), path.join(S.processed, `${photo.id}-apercu.webp`));
+  for (const d of Object.values(db.json(photo.decor, {}))) if (d && d.file) files.push(abs(d.file), abs(d.mask));
   for (const f of files) fs.promises.unlink(f).catch(() => {});
 }
 
@@ -230,4 +304,4 @@ function resumePending() {
 }
 
 module.exports = { ensureShowroom, loadView, replaceShowroomImage, addPhotos, enqueue, render, exportPhoto,
-  saveManualMask, resetMask, setPhoto, deletePhotoFiles, resumePending, abs, rel, viewCache, workFile };
+  saveManualMask, resetMask, chatgptPhoto, officialReference, importDecor, generateDecor, removeDecor, setPhoto, deletePhotoFiles, resumePending, abs, rel, viewCache, workFile };

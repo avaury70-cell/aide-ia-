@@ -160,3 +160,16 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
 @media (max-width: 800px) { .view-row { grid-template-columns: 1fr; } }
 .view-row form { display: grid; gap: 12px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- Décor IA ---------- */
+.decor-mode, .decor-orient { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 12px; }
+.decor-mode button, .decor-orient button { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 8px; font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; color: var(--carbon); line-height: 1.2; }
+.decor-orient button { font-weight: 600; font-size: .8rem; padding: 7px 6px; }
+.decor-orient button .small { display: block; font-weight: 500; opacity: .7; font-size: .72rem; }
+.decor-mode button[aria-pressed="true"], .decor-orient button[aria-pressed="true"] { background: var(--carbon); border-color: var(--carbon); color: #fff; }
+.decor-mode button:disabled, .decor-orient button:disabled { opacity: .5; cursor: default; }
+.decor-steps { margin: 0 0 12px; padding-left: 1.2em; display: grid; gap: 8px; font-size: .86rem; }
+.decor-steps .btn { margin-top: 4px; }
+.linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--orange); font-weight: 700; text-decoration: underline; cursor: pointer; }
+.linkbtn:disabled { color: var(--muted); cursor: default; }
+.decor-ia { border-bottom: 1px solid var(--line); margin-bottom: 10px; }

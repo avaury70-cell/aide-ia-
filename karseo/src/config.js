@@ -37,6 +37,12 @@ module.exports = {
     // Détection des plaques : Plate Recognizer (https://platerecognizer.com)
     plateRecognizerKey: env.PLATE_RECOGNIZER_API_KEY || '',
     plateRecognizerUrl: env.PLATE_RECOGNIZER_URL || 'https://api.platerecognizer.com/v1/plate-reader/',
+    // Décor showroom IA autour de chaque photo : "manuel" (ChatGPT, sans clé), "openai" ou "gemini"
+    decorProvider: (env.DECOR_PROVIDER || (env.OPENAI_API_KEY ? 'openai' : env.GEMINI_API_KEY ? 'gemini' : 'manuel')).toLowerCase(),
+    openaiKey: env.OPENAI_API_KEY || '',
+    openaiImageModel: env.OPENAI_IMAGE_MODEL || 'gpt-image-1',
+    geminiKey: env.GEMINI_API_KEY || '',
+    geminiImageModel: env.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image',
     concurrency: Math.max(1, Number(env.STUDIO_CONCURRENCY || 2)),
   },
   sessionDays: 7,

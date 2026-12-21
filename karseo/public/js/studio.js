@@ -6,7 +6,7 @@
   const csrf = $('meta[name="csrf"]').content;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  const state = { ai: null, views: [], projects: [], project: null, sel: null, mode: 'compare', format: '3:2', poll: null, busy: false };
+  const state = { decorOrient: 'landscape', ai: null, views: [], projects: [], project: null, sel: null, mode: 'compare', format: '3:2', poll: null, busy: false };
   const STATUS = { queued: 'En attente', processing: 'Traitement…', ready: 'Prête', error: 'Échec', unavailable: 'IA indisponible' };
 
   async function api(method, url, body, { raw } = {}) {
@@ -201,6 +201,8 @@
       else notes.push(`<div class="note warn">${esc(ph.plateNote || 'Aucune plaque masquée.')} Si une immatriculation est visible, ouvrez « Cache-plaques » et cliquez sur « Ajouter un cache-plaque ».</div>`);
     }
     if (ph.maskSource === 'manuel') notes.push('<div class="note">Détourage retouché à la main.</div>');
+    if (ph.settings.decor !== 'fixe' && !ph.decor?.landscape) notes.push('<div class="note warn"><strong>Showroom sur mesure à créer.</strong> Aperçu provisoire avec le showroom fixe : suivez les 3 étapes à droite (ChatGPT), puis importez l’image.</div>');
+    else if (ph.settings.decor !== 'fixe') notes.push('<div class="note ok">Showroom sur mesure : votre vraie voiture a été recollée exactement à sa place sur le décor créé par l’IA.</div>');
     $('#stageNotes').innerHTML = notes.join('');
   }
 
@@ -215,15 +217,24 @@
     const s = ph.settings;
     $$('[data-set]').forEach((el) => {
       const k = el.dataset.set;
-      if (el.type === 'checkbox') el.checked = !!s[k]; else el.value = s[k] ?? (k === 'camera' ? 1.02 : 0);
+      if (el.type === 'checkbox') el.checked = !!s[k]; else el.value = s[k] ?? (k === 'camera' ? 1.02 : k === 'relight' ? 0.6 : 0);
       showValue(k, s[k]);
     });
     if (ph.viewId) $('#viewSel').value = ph.viewId;
+    const ia = s.decor !== 'fixe';
+    $$('[data-decor]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.decor === 'ia') === ia)));
+    $$('[data-orient]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.orient === state.decorOrient)));
+    $('#decorIa').hidden = !ia; $('#fixeOnly').hidden = ia;
+    $('#decorAuto').hidden = !state.ai?.decor?.configured;
+    const d = ph.decor || {};
+    const lbl = (ok) => (ok ? '<span style="color:#1d7a3a;font-weight:700">✓ importé</span>' : '<span class="muted">à faire</span>');
+    $('#decorState').innerHTML = `Décor paysage : ${lbl(d.landscape)} · portrait : ${lbl(d.portrait)}`
+      + (d.error ? `<div class="note warn" style="margin-top:6px">${esc(d.error)}</div>` : '');
   }
   function showValue(k, v) {
     const o = $(`output[data-for="${k}"]`); if (!o) return;
     const pct = (x) => `${x > 0 ? '+' : ''}${Math.round(x * 100)} %`;
-    o.textContent = { scale: `${Math.round(v * 100)} %`, offsetX: pct(v), offsetY: pct(v), camera: v == null ? 'auto' : `${Math.round(v * 100)} % du véhicule`, shadow: `${Math.round(v * 100)} %`, reflection: `${Math.round(v * 100)} %`, brightness: pct(v) }[k] ?? v;
+    o.textContent = { scale: `${Math.round(v * 100)} %`, offsetX: pct(v), offsetY: pct(v), camera: v == null ? 'auto' : `${Math.round(v * 100)} % du véhicule`, relight: `${Math.round(v * 100)} %`, shadow: `${Math.round(v * 100)} %`, reflection: `${Math.round(v * 100)} %`, brightness: pct(v) }[k] ?? v;
   }
 
   // ------------------------------------------------------------------ réglages
@@ -256,8 +267,44 @@
     $('#viewSel').addEventListener('change', (e) => queuePatch({ viewId: Number(e.target.value) }));
     $('#resetSettings').addEventListener('click', () => {
       const ph = selPhoto(); if (!ph) return;
-      const auto = { scale: 1, offsetX: 0, offsetY: 0, camera: null, shadow: 0.85, reflection: 0.35, brightness: 0 };
+      const auto = { scale: 1, offsetX: 0, offsetY: 0, camera: null, shadow: 0.85, reflection: 0.35, brightness: 0, relight: 0.6 };
       Object.assign(ph.settings, auto); renderSettings(); queuePatch({ settings: auto });
+    });
+    // ---- décor IA
+    $$('[data-decor]').forEach((b) => b.addEventListener('click', () => {
+      const ph = selPhoto(); if (!ph) return;
+      ph.settings.decor = b.dataset.decor; renderSettings(); queuePatch({ settings: { decor: b.dataset.decor } });
+    }));
+    $$('[data-orient]').forEach((b) => b.addEventListener('click', () => { state.decorOrient = b.dataset.orient; renderSettings(); }));
+    $('#dkPhoto').addEventListener('click', () => { const ph = selPhoto(); if (ph) download(`/api/studio/photos/${ph.id}/pour-chatgpt`); });
+    $('#dkRef').addEventListener('click', () => download('/api/studio/decor/reference'));
+    $('#dkCopy').addEventListener('click', async () => {
+      const { text } = await api('GET', `/api/studio/decor/texte?orientation=${state.decorOrient}`);
+      try { await navigator.clipboard.writeText(text); toast('Texte copié : collez-le dans ChatGPT avec les 2 images.'); }
+      catch { window.prompt('Copiez ce texte :', text); }
+    });
+    $('#dkImport').addEventListener('click', () => $('#dkFile').click());
+    const withBusy = async (label, fn) => {
+      const ov = document.createElement('div'); ov.className = 'busy'; ov.innerHTML = `<div><div class="spinner"></div>${esc(label)}</div>`;
+      $('#stage').append(ov);
+      try { await fn(); } catch (e) { toast(e.message); } finally { ov.parentNode && ov.parentNode.removeChild(ov); }
+    };
+    $('#dkFile').addEventListener('change', async (e) => {
+      const f = e.target.files[0]; e.target.value = '';
+      const ph = selPhoto(); if (!f || !ph) return;
+      await withBusy('Recalage de votre voiture sur le décor…', async () => {
+        const body = f.type ? f : new Blob([f], { type: 'image/png' });
+        const updated = await api('POST', `/api/studio/photos/${ph.id}/decor?orientation=${state.decorOrient}`, body);
+        Object.assign(ph, updated); renderThumbs(); renderStage(); renderSettings();
+        toast('Showroom importé.');
+      });
+    });
+    $('#dkGenerate').addEventListener('click', async () => {
+      const ph = selPhoto(); if (!ph) return;
+      await withBusy('Création du showroom par l’IA (jusqu’à 1 minute)…', async () => {
+        const updated = await api('POST', `/api/studio/photos/${ph.id}/decor/generer?orientation=${state.decorOrient}`);
+        Object.assign(ph, updated); renderThumbs(); renderStage(); renderSettings();
+      });
     });
     $$('.formats button').forEach((b) => b.addEventListener('click', () => {
       state.format = b.dataset.format;

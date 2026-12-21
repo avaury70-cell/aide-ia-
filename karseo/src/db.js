@@ -78,6 +78,9 @@ CREATE TABLE IF NOT EXISTS studio_photos (
 CREATE INDEX IF NOT EXISTS idx_photos_project ON studio_photos(project_id);
 `);
 
-db.json = (v, fallback) => { try { return JSON.parse(v); } catch { return fallback; } };
+db.json = (v, fallback) => { if (v == null || v === "") return fallback; try { const r = JSON.parse(v); return r == null ? fallback : r; } catch { return fallback; } };
+
+// Migrations légères
+try { db.exec('ALTER TABLE studio_photos ADD COLUMN decor TEXT'); } catch { /* colonne déjà présente */ }
 
 module.exports = db;

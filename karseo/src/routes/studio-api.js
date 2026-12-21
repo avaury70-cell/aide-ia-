@@ -12,6 +12,7 @@ const auth = require('../auth');
 const ai = require('../studio/ai');
 const studio = require('../studio/service');
 const composite = require('../studio/composite');
+const decor = require('../studio/decor');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxUploadMb * 1024 * 1024, files: 40 } });
@@ -27,6 +28,7 @@ function photoJson(p) {
     id: p.id, projectId: p.project_id, name: p.original_name, width: p.width, height: p.height,
     status: p.status, step: p.step, error: p.error, maskSource: p.mask_source,
     plates: db.json(p.plates, []), plateSource: p.plate_source, plateNote: p.plate_note,
+    decor: (() => { const d = db.json(p.decor, {}); return { landscape: !!d.landscape, portrait: !!d.portrait, error: d.error || null }; })(),
     settings: composite.normalizeSettings(db.json(p.settings, {})), viewId: p.view_id, position: p.position,
     urls: {
       original: `/api/studio/photos/${p.id}/original`,
@@ -49,7 +51,7 @@ function getProject(id) {
 
 router.get('/etat', (req, res) => {
   res.json({
-    ai: ai.status(),
+    ai: { ...ai.status(), decor: decor.status() },
     views: db.prepare('SELECT id, slug, name, is_reference, is_default FROM showroom_views ORDER BY position').all(),
     formats: Object.keys(composite.FORMATS),
   });
@@ -157,6 +159,38 @@ router.post('/photos/:id/masque', express.raw({ type: 'image/png', limit: '40mb'
   const p = getPhoto(req.params.id);
   if (!Buffer.isBuffer(req.body) || !req.body.length) throw httpError(400, 'Masque manquant');
   await studio.saveManualMask(p.id, req.body);
+  res.json(photoJson(getPhoto(p.id)));
+}));
+// ---------- Décor showroom IA ----------
+const ORIENT = (o) => (o === 'portrait' ? 'portrait' : o === 'auto' ? 'auto' : 'landscape');
+const attach = (res, name, type) => { res.type(type); res.set('Content-Disposition', `attachment; filename="${name}"`); };
+router.get('/decor/texte', (req, res) => res.json({ text: req.query.orientation === 'portrait' ? decor.PROMPT_PORTRAIT : decor.PROMPT }));
+router.get('/decor/reference', wrap(async (req, res) => {
+  attach(res, 'showroom-KARSEO-reference.jpg', 'image/jpeg');
+  res.send(await studio.officialReference());
+}));
+router.get('/photos/:id/pour-chatgpt', wrap(async (req, res) => {
+  const p = getPhoto(req.params.id);
+  const base = u.slugify(path.parse(p.original_name || 'photo').name) || 'photo';
+  attach(res, `${base}-pour-chatgpt.jpg`, 'image/jpeg');
+  res.send(await studio.chatgptPhoto(p.id));
+}));
+router.post('/photos/:id/decor', express.raw({ type: 'image/*', limit: '40mb' }), wrap(async (req, res) => {
+  const p = getPhoto(req.params.id);
+  if (!Buffer.isBuffer(req.body) || !req.body.length) throw httpError(400, 'Image manquante');
+  try { await studio.importDecor(p.id, req.body, ORIENT(req.query.orientation || 'auto')); } catch (e) { throw httpError(422, e.message); }
+  res.json(photoJson(getPhoto(p.id)));
+}));
+router.post('/photos/:id/decor/generer', wrap(async (req, res) => {
+  const p = getPhoto(req.params.id);
+  if (!decor.status().configured) throw httpError(409, decor.status().message);
+  try { await studio.generateDecor(p.id, req.query.orientation === 'portrait' ? 'portrait' : 'landscape'); } catch (e) { throw httpError(502, e.message); }
+  res.json(photoJson(getPhoto(p.id)));
+}));
+router.delete('/photos/:id/decor', wrap(async (req, res) => {
+  const p = getPhoto(req.params.id);
+  studio.removeDecor(p.id, req.query.orientation ? ORIENT(req.query.orientation) : null);
+  await studio.render(p.id);
   res.json(photoJson(getPhoto(p.id)));
 }));
 router.post('/photos/:id/masque/reinitialiser', wrap(async (req, res) => {

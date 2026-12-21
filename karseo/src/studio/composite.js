@@ -33,6 +33,8 @@ function normalizeSettings(s = {}) {
     reflection: n(s.reflection, DEFAULT_SETTINGS.reflection, 0, 1),
     brightness: n(s.brightness, 0, -0.3, 0.3),
     plateEnabled: s.plateEnabled === undefined ? true : !!s.plateEnabled && s.plateEnabled !== 'false',
+    decor: s.decor === 'fixe' ? 'fixe' : 'ia',          // 'ia' : décor généré autour de la photo ; 'fixe' : photo officielle
+    relight: n(s.relight, 0.6, 0, 1),                    // lumière du showroom reportée sur la voiture (décor IA)
   };
 }
 
@@ -533,4 +535,4 @@ async function renderScene(vehicle, view, format = '3:2', { quality = 92, maxWid
   return img.jpeg({ quality, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
 }
 
-module.exports = { groundAnalysis, shadowLayer, reflectionLayer, prepareVehicle, renderScene, normalizeSettings, DEFAULT_SETTINGS, FORMATS, maskBBox };
+module.exports = { applyPlatesRaw: applyPlates, grainFor, groundAnalysis, shadowLayer, reflectionLayer, prepareVehicle, renderScene, normalizeSettings, DEFAULT_SETTINGS, FORMATS, maskBBox };
