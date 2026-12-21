@@ -15,15 +15,38 @@ const abs = (r) => path.join(S.root, r);
 const now = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
 
 // ---------- Showroom ----------
+// Photographies officielles du showroom (fournies par KARSÉO) : assets/showroom/<vue>.(webp|jpg|png)
+// Elles sont importées une seule fois et prennent le pas sur les vues de pré-visualisation.
+const OFFICIAL = {
+  face: { floor_y: 0.88, car_width: 0.6 },
+  'trois-quarts-avant': { floor_y: 0.88, car_width: 0.58 },
+  'trois-quarts-arriere': { floor_y: 0.88, car_width: 0.58 },
+};
+function officialAsset(slug) {
+  for (const ext of ['webp', 'jpg', 'jpeg', 'png']) {
+    const f = path.join(config.root, 'assets', 'showroom', `${slug}.${ext}`);
+    if (fs.existsSync(f)) return f;
+  }
+  return null;
+}
+
 async function ensureShowroom() {
-  const count = db.prepare('SELECT COUNT(*) c FROM showroom_views').get().c;
-  if (count) return;
-  let pos = 0;
-  for (const v of PLACEHOLDER_VIEWS) {
-    const file = path.join(S.showroom, `${v.slug}-apercu.jpg`);
-    if (!fs.existsSync(file)) fs.writeFileSync(file, await renderPlaceholder({ shift: v.shift }));
-    db.prepare(`INSERT INTO showroom_views (slug, name, file, floor_y, car_width, is_reference, is_default, position)
-      VALUES (?,?,?,?,?,0,?,?)`).run(v.slug, v.name, rel(file), v.floor_y, v.car_width, pos === 0 ? 1 : 0, pos++);
+  if (!db.prepare('SELECT COUNT(*) c FROM showroom_views').get().c) {
+    let pos = 0;
+    for (const v of PLACEHOLDER_VIEWS) {
+      const file = path.join(S.showroom, `${v.slug}-apercu.jpg`);
+      if (!fs.existsSync(file)) fs.writeFileSync(file, await renderPlaceholder({ shift: v.shift }));
+      db.prepare(`INSERT INTO showroom_views (slug, name, file, floor_y, car_width, is_reference, is_default, position)
+        VALUES (?,?,?,?,?,0,?,?)`).run(v.slug, v.name, rel(file), v.floor_y, v.car_width, pos === 0 ? 1 : 0, pos++);
+    }
+  }
+  for (const [slug, dims] of Object.entries(OFFICIAL)) {
+    const asset = officialAsset(slug);
+    const row = db.prepare('SELECT * FROM showroom_views WHERE slug = ?').get(slug);
+    if (!asset || !row || row.is_reference) continue;
+    await replaceShowroomImage(row.id, await fs.promises.readFile(asset));
+    db.prepare('UPDATE showroom_views SET floor_y = ?, car_width = ? WHERE id = ?').run(dims.floor_y, dims.car_width, row.id);
+    if (slug === 'face') db.prepare("UPDATE showroom_views SET name = 'Vue de face (photo officielle)' WHERE id = ?").run(row.id);
   }
 }
 
@@ -33,15 +56,24 @@ async function loadView(viewId) {
     || db.prepare('SELECT * FROM showroom_views ORDER BY is_default DESC, position LIMIT 1').get();
   if (!row) throw new Error('Aucune vue de showroom n’est configurée.');
   const key = `${row.id}:${row.file}`;
-  if (!viewCache.has(key)) viewCache.set(key, await fs.promises.readFile(abs(row.file)));
-  return { ...row, buffer: viewCache.get(key) };
+  if (!viewCache.has(key)) {
+    const buffer = await fs.promises.readFile(abs(row.file));
+    const st = await sharp(buffer).stats();
+    viewCache.set(key, { buffer, means: st.channels.slice(0, 3).map((c) => c.mean) });
+  }
+  return { ...row, ...viewCache.get(key) };
 }
 
 async function replaceShowroomImage(viewId, buffer) {
   const row = db.prepare('SELECT * FROM showroom_views WHERE id = ?').get(viewId);
   if (!row) throw new Error('Vue introuvable');
   // Image de référence normalisée en 3:2, 3000 px de large (sans recadrage aléatoire)
-  const out = await sharp(buffer).rotate().resize(3000, 2000, { fit: 'cover', position: 'centre' }).jpeg({ quality: 94 }).toBuffer();
+  // Normalisation en 3:2 sans déformation ; les images trop petites sont agrandies à 2400 px
+  // (interpolation Lanczos) pour que les exports restent nets sur les sites d'annonces.
+  const meta = await sharp(buffer).rotate().metadata();
+  const w = Math.max(2400, Math.min(4000, meta.width));
+  const out = await sharp(buffer).rotate().resize(w, Math.round(w * 2 / 3), { fit: 'cover', position: 'centre', kernel: 'lanczos3' })
+    .sharpen({ sigma: 0.6 }).jpeg({ quality: 94, chromaSubsampling: '4:4:4' }).toBuffer();
   const file = path.join(S.showroom, `${row.slug}-reference-${Date.now()}.jpg`);
   await fs.promises.writeFile(file, out);
   db.prepare('UPDATE showroom_views SET file = ?, is_reference = 1 WHERE id = ?').run(rel(file), viewId);

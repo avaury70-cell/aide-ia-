@@ -106,15 +106,17 @@ async function prepareVehicle(originalBuf, maskPng, plates, settings) {
   const img = sharp(originalBuf).rotate();
   const { data: rgb0, info } = await img.removeAlpha().toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
   const { width, height } = info;
-  const mask = await sharp(maskPng).resize(width, height, { fit: 'fill' }).toColourspace('b-w').extractChannel(0).raw().toBuffer();
+  // Bords : léger resserrage du masque puis adoucissement, pour supprimer le liseré de l'ancien décor
+  const mask = await sharp(maskPng).resize(width, height, { fit: 'fill' }).toColourspace('b-w').extractChannel(0)
+    .linear(1.3, -64).blur(Math.max(0.5, width / 4000)).raw().toBuffer();
   const rgb = s.plateEnabled && plates.length ? await applyPlates(rgb0, width, height, plates) : rgb0;
   const box = maskBBox(mask, width, height);
   if (!box) throw new Error('Le masque de détourage est vide.');
   // Assemblage RGBA (pixels d'origine + masque comme canal alpha), recadré au plus près
   const rgba = Buffer.alloc(box.width * box.height * 4);
   const b = 1 + s.brightness;
-  // Intégration lumineuse : luminosité globale + légère dominante chaude de l'éclairage du showroom
-  const gains = [b * 1.015, b, b * 0.975];
+  const gains = [b, b, b];
+  const sums = [0, 0, 0]; let n = 0;
   for (let y = 0; y < box.height; y++) {
     for (let x = 0; x < box.width; x++) {
       const si = (box.top + y) * width + box.left + x, di = (y * box.width + x) * 4;
@@ -122,18 +124,31 @@ async function prepareVehicle(originalBuf, maskPng, plates, settings) {
       rgba[di + 1] = Math.min(255, rgb[si * 3 + 1] * gains[1]);
       rgba[di + 2] = Math.min(255, rgb[si * 3 + 2] * gains[2]);
       rgba[di + 3] = mask[si];
+      if (mask[si] > 220 && (x & 3) === 0 && (y & 3) === 0) { sums[0] += rgba[di]; sums[1] += rgba[di + 1]; sums[2] += rgba[di + 2]; n++; }
     }
   }
   const data = rgba, ci = { width: box.width, height: box.height };
-  return { data, width: ci.width, height: ci.height, settings: s };
+  return { data, width: ci.width, height: ci.height, settings: s, means: sums.map((v) => v / Math.max(1, n)) };
 }
 
 async function vehicleLayers(vehicle, view, sceneW, sceneH, s, maxCarWidth) {
   let carW = Math.round(view.car_width * sceneW * s.scale);
   if (maxCarWidth && carW > maxCarWidth) carW = Math.round(maxCarWidth);
   const carH = Math.round((vehicle.height / vehicle.width) * carW);
-  const car = await sharp(vehicle.data, { raw: { width: vehicle.width, height: vehicle.height, channels: 4 } })
-    .resize(carW, carH, { kernel: 'lanczos3' }).png().toBuffer();
+  // Intégration colorimétrique : la dominante de l'éclairage du showroom est appliquée au véhicule
+  // avec une force limitée (±4 % par canal maximum) — sa couleur réelle est préservée.
+  const gains = whiteBalanceGains(vehicle.means, view.means);
+  const tinted = Buffer.from(vehicle.data);
+  if (gains.some((g) => Math.abs(g - 1) > 0.002)) {
+    for (let i = 0; i < tinted.length; i += 4) {
+      tinted[i] = Math.min(255, tinted[i] * gains[0]);
+      tinted[i + 1] = Math.min(255, tinted[i + 1] * gains[1]);
+      tinted[i + 2] = Math.min(255, tinted[i + 2] * gains[2]);
+    }
+  }
+  // Netteté harmonisée avec celle du décor (évite l'effet « autocollant » d'un véhicule trop net)
+  const car = await sharp(tinted, { raw: { width: vehicle.width, height: vehicle.height, channels: 4 } })
+    .resize(carW, carH, { kernel: 'lanczos3' }).blur(0.45).png().toBuffer();
   const cx = sceneW / 2 + s.offsetX * sceneW;
   const ground = view.floor_y * sceneH + s.offsetY * sceneH;
   const left = Math.round(cx - carW / 2), top = Math.round(ground - carH);
@@ -167,6 +182,29 @@ async function vehicleLayers(vehicle, view, sceneW, sceneH, s, maxCarWidth) {
   return { layers, cx, carW };
 }
 
+function whiteBalanceGains(car, bg) {
+  if (!car || !bg) return [1, 1, 1];
+  const cg = (car[0] + car[1] + car[2]) / 3 || 1, bgg = (bg[0] + bg[1] + bg[2]) / 3 || 1;
+  return [0, 1, 2].map((c) => {
+    const target = bg[c] / bgg, current = (car[c] || 1) / cg;
+    return Math.min(1.04, Math.max(0.96, Math.pow(target / current, 0.22)));
+  });
+}
+
+// Grain photographique commun appliqué à toute l'image finale : décor et véhicule partagent la même texture
+const grainCache = new Map();
+async function grainFor(w, h) {
+  const k = `${w}x${h}`;
+  if (!grainCache.has(k)) {
+    const buf = Buffer.alloc(w * h);
+    let seed = 987654321;
+    for (let i = 0; i < buf.length; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; buf[i] = 120 + (seed % 17); }
+    grainCache.clear();
+    grainCache.set(k, await sharp(buf, { raw: { width: w, height: h, channels: 1 } }).blur(0.6).png().toBuffer());
+  }
+  return grainCache.get(k);
+}
+
 /** Clip les calques qui dépassent du cadre (exigence de sharp) */
 async function clipLayers(layers, W, H) {
   const out = [];
@@ -195,7 +233,8 @@ async function renderScene(vehicle, view, format = '3:2', { quality = 92, maxWid
   const { layers, cx } = await vehicleLayers(vehicle, view, W, H, vehicle.settings, cw * 0.9);
   const left = Math.round(Math.min(W - cw, Math.max(0, cx - cw / 2)));
   const top = H - ch; // on conserve le sol, on recadre par le haut
-  let img = sharp(await bg.composite(await clipLayers(layers, W, H)).jpeg({ quality: 95 }).toBuffer())
+  const composed = await bg.composite([...await clipLayers(layers, W, H), { input: await grainFor(W, H), blend: 'soft-light' }]).jpeg({ quality: 95 }).toBuffer();
+  let img = sharp(composed)
     .extract({ left, top, width: cw, height: ch });
   if (maxWidth && cw > maxWidth) img = img.resize(maxWidth);
   return img.jpeg({ quality, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
